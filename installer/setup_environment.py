@@ -37,8 +37,99 @@ else:
     ROOT = Path(__file__).resolve().parent.parent
 REQUIREMENTS = ROOT / "requirements.txt"
 
-# 默认本地模型（轻量，2GB 内可跑；用户可在设置中换更大的模型）
+# 默认本地模型（低端兜底；安装时按电脑配置自动推荐更合适的版本）
 DEFAULT_MODEL = "qwen2.5:1.5b"
+
+# qwen2.5 模型分级（与 core/hardware.py 一致）：[模型, 需内存GB, 需显存GB, 下载约GB]
+MODEL_TIERS = [
+    ("qwen2.5:14b", 32, 12, 9),
+    ("qwen2.5:7b", 16, 8, 4.7),
+    ("qwen2.5:3b", 8, 4, 1.9),
+    ("qwen2.5:1.5b", 4, 2, 1.0),
+]
+
+
+def _detect_ram_gb() -> float:
+    """检测内存总量（GB，纯标准库）"""
+    import ctypes
+
+    try:
+        if sys.platform == "win32":
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            ms = MEMORYSTATUSEX()
+            ms.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms)):
+                return ms.ullTotalPhys / (1024 ** 3)
+        else:
+            with open("/proc/meminfo") as f:
+                for line in f:
+                    if line.startswith("MemTotal:"):
+                        return int(line.split()[1]) / (1024 * 1024)
+    except Exception:
+        pass
+    return 0.0
+
+
+def _detect_disk_free_gb() -> float:
+    """检测磁盘剩余（GB，纯标准库）"""
+    import shutil
+
+    try:
+        return shutil.disk_usage(os.path.expanduser("~")).free / (1024 ** 3)
+    except Exception:
+        return 0.0
+
+
+def detect_and_recommend_model() -> str:
+    """
+    检测电脑配置并推荐本地模型（内存 + 磁盘双约束，纯标准库）：
+    内存满足更大档位 → 候选更大模型；磁盘不足 → 降级到磁盘能承载的最大档。
+    """
+    ram_gb = _detect_ram_gb()
+    disk_gb = _detect_disk_free_gb()
+
+    # 1) 计算资源档位（按内存）
+    compute_idx = len(MODEL_TIERS) - 1
+    for idx, t in enumerate(MODEL_TIERS):
+        if ram_gb >= t[1]:
+            compute_idx = idx
+            break
+
+    # 2) 磁盘约束：磁盘能承载的最大档（disk<=0 视为未知，不约束）
+    disk_idx = compute_idx
+    if disk_gb > 0:
+        for idx, t in enumerate(MODEL_TIERS):
+            if disk_gb >= t[3] * 1.5:
+                disk_idx = idx
+                break
+
+    # 3) 双约束同时满足 → 取 index 更大（模型更小、更保守）的档
+    return MODEL_TIERS[max(compute_idx, disk_idx)][0]
+
+
+#: 安装时按配置计算出的推荐模型（懒加载）
+RECOMMENDED_MODEL = None
+
+
+def get_recommended_model() -> str:
+    """获取按电脑配置推荐的模型（缓存）"""
+    global RECOMMENDED_MODEL
+    if RECOMMENDED_MODEL is None:
+        RECOMMENDED_MODEL = detect_and_recommend_model()
+        say(f"  💡 检测到电脑配置（内存/磁盘），推荐本地模型: {RECOMMENDED_MODEL}", C_CYAN)
+    return RECOMMENDED_MODEL
 
 # Ollama 官方 Windows 安装器（开源项目 ollama/ollama 发布页产物）
 OLLAMA_INSTALLER_URL = "https://github.com/ollama/ollama/releases/latest/download/OllamaSetup.exe"
@@ -135,7 +226,7 @@ class EnvReport:
         if self.model_list:
             say(f"  已装模型       : {', '.join(self.model_list)}", C_GREEN)
         say(
-            f"  默认模型       : {DEFAULT_MODEL}",
+            f"  推荐模型       : {get_recommended_model()}（按电脑配置）",
             C_GREEN if self.model_installed else C_YELLOW,
         )
         say(
@@ -308,35 +399,98 @@ def step_ollama(force_yes=False):
     return True
 
 
+def _modelscope_gguf_url(model: str) -> str:
+    """
+    ModelScope（魔搭）国内镜像 GGUF 下载地址。
+    阿里云 CDN，国内下载速度远快于 huggingface。
+    映射 qwen2.5 系列 → 官方 GGUF 仓库的 q4_k_m 量化文件。
+    """
+    mapping = {
+        "qwen2.5:14b": ("Qwen/Qwen2.5-14B-Instruct-GGUF", "qwen2.5-14b-instruct-q4_k_m.gguf", 9),
+        "qwen2.5:7b": ("Qwen/Qwen2.5-7B-Instruct-GGUF", "qwen2.5-7b-instruct-q4_k_m.gguf", 4.7),
+        "qwen2.5:3b": ("Qwen/Qwen2.5-3B-Instruct-GGUF", "qwen2.5-3b-instruct-q4_k_m.gguf", 1.9),
+        "qwen2.5:1.5b": ("Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf", 1.0),
+    }
+    key = model
+    if key not in mapping:
+        # 匹配前缀（如 qwen2.5:7b-instruct）
+        for m, v in mapping.items():
+            if model.startswith(m):
+                key = m
+                break
+    if key not in mapping:
+        return ""
+    repo, file, size_gb = mapping[key]
+    # ModelScope 下载直链：/resolve/master/<file>
+    return (f"https://modelscope.cn/models/{repo}/resolve/master/{file}", file, size_gb)
+
+
+def _pull_model_from_modelscope(model: str) -> bool:
+    """
+    从 ModelScope 魔搭国内镜像下载 GGUF 并用 ollama create 导入。
+    彻底绕开 huggingface 慢速源，国内用户秒装。
+    """
+    info = _modelscope_gguf_url(model)
+    if not info:
+        return False
+    url, filename, size_gb = info
+    tmp = Path(tempfile.gettempdir()) / filename
+    say(f"  🇨🇳 使用国内镜像（ModelScope 魔搭）下载 {model}（约 {size_gb} GB，阿里云 CDN 加速）…")
+    if not _download(url, tmp, filename):
+        return False
+    # 用 ollama create 从本地 GGUF 导入（离线，无需 registry）
+    modelfile = tmp.with_suffix(".Modelfile")
+    modelfile.write_text(f"FROM {tmp}\n", encoding="utf-8")
+    say("  正在导入模型到 Ollama…")
+    rc = run(["ollama", "create", model, "-f", str(modelfile)])[0]
+    try:
+        tmp.unlink(missing_ok=True)
+        modelfile.unlink(missing_ok=True)
+    except Exception:
+        pass
+    if rc == 0:
+        ok(f"模型 {model} 已通过国内镜像安装完成")
+        return True
+    fail("模型导入失败")
+    return False
+
+
 def step_model(force_yes=False):
-    """拉取默认模型。"""
-    say(f"{C_CYAN}[3/4] 拉取本地模型 {DEFAULT_MODEL}{C_END}")
+    """拉取本地模型（按电脑配置自动推荐版本；国内走魔搭镜像加速）。"""
+    model = get_recommended_model()
+    say(f"{C_CYAN}[3/4] 拉取本地模型 {model}{C_END}")
     if not which("ollama"):
         warn("Ollama 不可用，跳过模型拉取")
         return False
     rc, out, _ = run(["ollama", "list"], capture=True)
     if rc == 0 and any(
         line.split() and (
-            line.split()[0] == DEFAULT_MODEL
-            or line.split()[0].startswith(DEFAULT_MODEL + ":")
+            line.split()[0] == model
+            or line.split()[0].startswith(model + ":")
         )
         for line in (out or "").splitlines()[1:]
     ):
-        ok(f"模型 {DEFAULT_MODEL} 已就绪")
+        ok(f"模型 {model} 已就绪")
         return True
     if not confirm(
-        f"  将下载模型 {DEFAULT_MODEL}（约 1 GB，下载后可完全离线使用），继续？",
+        f"  将下载模型 {model}（约 {MODEL_TIERS[[t[0] for t in MODEL_TIERS].index(model)][3]} GB，"
+        f"下载后可完全离线使用），继续？",
         default=True,
         force_yes=force_yes,
     ):
         warn("跳过模型拉取（可在设置中随时拉取）")
         return False
-    say("  正在拉取模型，显示进度…")
-    rc = run(["ollama", "pull", DEFAULT_MODEL])[0]
+
+    # 优先官方源（已配置代理/网络通畅时快）
+    say("  正在从官方源拉取模型（若慢将自动切换国内镜像）…")
+    rc = run(["ollama", "pull", model])[0]
     if rc == 0:
-        ok(f"模型 {DEFAULT_MODEL} 拉取完成")
+        ok(f"模型 {model} 拉取完成")
         return True
-    fail("模型拉取失败，请检查网络后重试（可稍后在设置中重试）")
+    warn("官方源较慢或失败，自动切换国内镜像（ModelScope 魔搭）…")
+    if _pull_model_from_modelscope(model):
+        return True
+    fail("模型下载失败，请检查网络后重试（可稍后在设置中重试）")
     return False
 
 

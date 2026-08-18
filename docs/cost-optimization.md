@@ -21,6 +21,41 @@ Agent Workbench 通过"本地优先 + 缓存 + 裁剪"把云端 token 消耗降�
    ▼ ④ 回复存入缓存，下次相似任务命中
 ```
 
+## ④ 硬件检测 → 智能推荐本地模型（新增）
+
+**默认只下载 1.5b 是"最低门槛"而不是"最优选择"**。现在大多数电脑性能很好，
+安装时自动检测配置并推荐更大的模型——更大模型效果更好 → 云端兜底更少 → 更省成本。
+
+### 内存/磁盘双约束推荐
+
+| 内存 | 推荐模型 | 下载 | 说明 |
+|---|---|---|---|
+| ≥32GB 或 显存≥12G | qwen2.5:**14b** | 9GB | 高配 |
+| ≥16GB 或 显存≥8G | qwen2.5:**7b** | 4.7GB | 主流 |
+| ≥8GB 或 显存≥4G | qwen2.5:**3b** | 1.9GB | 入门 |
+| <8GB 且显存<4G | qwen2.5:**1.5b** | 1GB | 低端兜底 |
+
+- **双约束**：内存/显存决定"候选档位"，磁盘剩余（模型×1.5）是第二道硬约束，
+  两者取更保守的档——内存 32G 但磁盘只剩 5G → 降级 3b
+- 检测项：CPU / 内存 / 显存（torch 优先，nvidia-smi 兜底）/ 磁盘
+- 用户可在 config.json `hardware.recommended_model` 覆盖
+
+### 国内镜像下载（魔搭 ModelScope）
+
+Ollama 官方源（huggingface）国内极慢，**用户卡在模型下载 = 流失**。
+installer 自动降级方案：官方 `ollama pull` 失败/超时 → 从 **ModelScope 魔搭**
+（阿里云 CDN）下载 GGUF → `ollama create` 本地导入，国内秒装：
+
+```
+官方源 ollama pull（快则用）
+   ↓ 失败/慢
+魔搭 modelscope.cn 下载 GGUF（阿里云 CDN，国内快 10 倍+）
+   ↓
+ollama create <model> -f Modelfile（本地导入，无需 registry）
+```
+
+覆盖 qwen2.5:1.5b/3b/7b/14b 四个档位的官方 GGUF 仓库直链。
+
 ### ① 语义缓存（chromadb + sentence-transformers）
 - 请求摘要 → 向量 → chromadb（cosine 相似度）
 - 完全重复或**语义相近**（>0.88）的请求直接命中缓存，不调 LLM
@@ -79,10 +114,13 @@ Agent 可调用 `cost_guard` 工具查询，用户随时看到"帮你省了多�
 
 ## 实现位置
 
+- `core/hardware.py` — 配置检测（CPU/内存/显存/磁盘）+ 双约束推荐
+- `installer/setup_environment.py` — 一键安装：按配置推荐模型 + 魔搭国内镜像下载
+- `ui/setup_wizard.py` — 首次向导显示检测结果与推荐模型
+- `main.py` — 无用户配置时按硬件推荐默认模型；旧 1.5b 自动升级提示
 - `core/cost_guard.py` — CostGuard 引擎（缓存/路由/裁剪/统计）
 - `plugins/tools/cost_guard/` — Agent 接口（stats/route/clear/cache_info）
 - `core/agent_engine.py` — `_think` 集成（缓存→路由→裁剪→存储）
-- `main.py` — 共享 CostGuard 实例注入
 
 ## 下一步优化方向
 
