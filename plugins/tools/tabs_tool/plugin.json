@@ -1,0 +1,10 @@
+{
+    "name": "tabs_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "多标签页管理：列出/新建/切换/关闭网页标签，让 Agent 在多个网页之间穿梭（跨网页搬运流水线的基石）",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:TabsTool"
+}
