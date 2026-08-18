@@ -3,24 +3,28 @@ hide:
   - toc
 ---
 
-# 🚀 Agent Browser — 让 AI 帮你完成网页任务
+# 🛠️ Agent Workbench — 告别机械性网页点击
 
-> **一句话介绍**：一个"看得见、想得到、动得了"的 AI 浏览器。
-> 你把任务告诉它（"帮我查资料并存成表格"），它自己打开网页、阅读内容、点击操作、读写文件，把结果交给你。
+> **一句话介绍**：给办公室白领的**个人网页效率工作台**。
+> 很多工作必须在网页上完成，却充满机械性重复点击（查系统、填表格、传文件、批量下载）。
+> 你一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存，把结果交给你。
 
 <div class="grid cards" markdown>
 
 - :material-robot: **AI Agent 引擎**
-    内置浏览器 + Agent 循环（观察 → 思考 → 行动），支持本地 Ollama 与 OpenAI / DeepSeek / Claude 等多 LLM。
+    网页操作工作台 + Agent 循环（观察 → 思考 → 行动），支持本地 Ollama 与 OpenAI / DeepSeek / Claude 等多 LLM。
 
 - :material-cog-outline: **一切皆插件**
     45+ 内置工具插件，全部由成熟开源项目拼装（browser-use、Playwright、chromadb、Whisper…），可热加载第三方插件。
+
+- :material-bolt: **插件即时代工**
+    Agent 缺能力自动检索市场；市场无匹配则用你的 LLM 现场生产插件并上架，循环自愈。
 
 - :material-account-multiple: **个性化与记忆**
     用户偏好、凭据加密存储、永久记忆、跨设备同步，让 AI 越来越懂你。
 
 - :material-web: **内嵌社区**
-    社区论坛直接内嵌在浏览器标签页里，不跳出应用，粘性更强。
+    社区论坛直接内嵌在工作台标签页里，不跳出应用，粘性更强。
 
 - :material-currency-cny: **会员与订阅**
     免费 / 基础 / 专业 / 企业四级，Stripe Billing 订阅管理。
@@ -81,3 +85,4 @@ python main.py
 - 以及 trafilatura、Whisper、easyocr、edge-tts、duckdb、Stripe… 共 **46+ 开源组件**
 
 完整清单见 [内置插件清单](plugins.md)。
+

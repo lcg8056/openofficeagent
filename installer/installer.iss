@@ -1,7 +1,7 @@
 ; ============================================================================
-; Open Agent Browser (OAB) 一键安装包 —— Inno Setup 脚本
+; Agent Workbench (AWB) 一键安装包 —— Inno Setup 脚本
 ; ============================================================================
-; 生成标准 Windows 安装向导（"下一步 → 下一步 → 安装 → 完成"），
+; 个人网页效率工作台：生成标准 Windows 安装向导（"下一步 → 下一步 → 安装 → 完成"），
 ; 用户全程只需要点按钮，不需要接触命令行。
 ;
 ; 使用方式：
@@ -11,18 +11,18 @@
 ;   3. 命令行编译：
 ;      ISCC.exe installer\installer.iss
 ;    或在 Inno Setup IDE 中打开本文件直接"编译"
-;   4. 产物：installer\Output\OAB-Setup-x.x.x.exe
+;   4. 产物：installer\Output\AWB-Setup-x.x.x.exe
 ;
 ; 安装器流程（全部图形化，零命令行）：
 ;   向导页 -> 选择安装位置 -> 安装（含可选"安装本地 AI 引擎 Ollama"）-> 完成
 ; ============================================================================
 
-#define MyAppName "Open Agent Browser"
-#define MyAppShortName "OAB"
+#define MyAppName "Agent Workbench"
+#define MyAppShortName "AWB"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "Open Agent Browser Team"
+#define MyAppPublisher "Agent Workbench Team"
 #define MyAppExeName "AgentBrowser.exe"
-#define MyAppAssocName MyAppName + " 浏览器"
+#define MyAppAssocName MyAppName + " 工作台"
 
 [Setup]
 ; 应用基本信息
@@ -38,9 +38,9 @@ DisableProgramGroupPage=yes
 LanguageDetectionMethod=uilanguage
 ; 需要管理员权限（安装到 Program Files、注册 Ollama 服务等）
 PrivilegesRequired=admin
-; 安装包信息（OAB 品牌命名）
+; 安装包信息（AWB 品牌命名）
 OutputDir=Output
-OutputBaseFilename=OAB-Setup-{#MyAppVersion}
+OutputBaseFilename=AWB-Setup-{#MyAppVersion}
 SetupIconFile=..\ui\icons\oab.ico
 Compression=lzma2
 SolidCompression=yes

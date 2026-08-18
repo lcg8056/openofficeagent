@@ -1,4 +1,4 @@
-# 快速开始
+﻿# 快速开始
 
 三步上手 Agent Browser：**下载 → 安装 → 首次启动**。
 
@@ -8,7 +8,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| `OAB-Setup-x.x.x.exe` | Windows 一键安装包（推荐，Open Agent Browser） |
+| `AWB-Setup-x.x.x.exe` | Windows 一键安装包（推荐，Agent Workbench） |
 | `AgentBrowser-Win64-x.x.x.zip` | 免安装便携版（解压即用） |
 | `SHA256SUMS.txt` | 校验和文件（安全校验用） |
 
@@ -16,13 +16,13 @@
     下载后建议用 PowerShell 校验：
 
     ```powershell
-    Get-FileHash .\OAB-Setup-x.x.x.exe -Algorithm SHA256
+    Get-FileHash .\AWB-Setup-x.x.x.exe -Algorithm SHA256
     # 与 SHA256SUMS.txt 中对应行的值一致即完整
     ```
 
 ## 2. 安装
 
-双击 `OAB-Setup-x.x.x.exe`，一路 **下一步 → 下一步 → 安装 → 完成**：
+双击 `AWB-Setup-x.x.x.exe`，一路 **下一步 → 下一步 → 安装 → 完成**：
 
 ![安装向导](assets/screenshots/installer.png){ loading=lazy }
 
@@ -71,3 +71,4 @@ python main.py
 - 想配置更多 → [首次启动配置](quickstart/first-run.md)
 - 想开发插件 → [插件开发指南](plugin-development.md)
 - 遇到问题 → [FAQ](faq.md)
+

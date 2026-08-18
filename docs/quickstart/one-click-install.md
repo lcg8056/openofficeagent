@@ -1,4 +1,4 @@
-# 一键安装（傻瓜式）
+﻿# 一键安装（傻瓜式）
 
 Agent Browser 的安装面向"傻瓜式"体验：**用户全程只需要点确认按钮，不需要接触命令行，不需要进入系统层执行命令**。
 
@@ -60,3 +60,4 @@ python installer\setup_environment.py --check   # 只检测不安装
     ```bash
     Get-FileHash .\AgentBrowser-Setup-x.x.x.exe -Algorithm SHA256
     ```
+

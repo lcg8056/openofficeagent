@@ -1,4 +1,4 @@
-# 🤖 用你自己的大模型生产插件（插件工厂闭环）
+﻿# 🤖 用你自己的大模型生产插件（插件工厂闭环）
 
 Agent Browser 支持**用户用自己的大模型直接生产插件**，形成完整生态闭环：
 
@@ -112,3 +112,4 @@ python main.py
 
 管理员可在官方后台「🛡️ AutoOps」或市场 API 审核新插件：
 `POST /api/plugins/{id}/review {"status": "approved"}`。
+

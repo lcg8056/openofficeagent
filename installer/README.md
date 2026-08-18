@@ -1,4 +1,4 @@
-# 一键安装与环境搭建
+﻿# 一键安装与环境搭建
 
 Agent Browser 面向"傻瓜式安装"：**用户不需要接触命令行、不需要理解系统层**。
 全部采用成熟的开源项目拼装，本目录只是把它们编排起来。
@@ -59,7 +59,7 @@ python -m PyInstaller installer\agentbrowser.spec --noconfirm
 
 :: 3) 用 Inno Setup 生成安装包（需先安装 ISCC.exe）
 ISCC.exe installer\installer.iss
-:: 产物: installer\Output\OAB-Setup-1.0.0.exe
+:: 产物: installer\Output\AWB-Setup-1.0.0.exe
 
 :: 4) 生成 SHA256 校验和
 python installer\make_checksums.py
@@ -86,3 +86,4 @@ python installer\setup_environment.py --check   :: 只检测不安装
 5. **Git**（可选检测，用于市场插件管理）
 
 > 说明：第 2~4 步均需联网下载，总下载量约 2 GB；安装后完全离线可用。
+

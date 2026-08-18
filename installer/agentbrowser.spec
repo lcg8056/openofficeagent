@@ -1,4 +1,4 @@
-# -*- mode: python ; coding: utf-8 -*-
+﻿# -*- mode: python ; coding: utf-8 -*-
 """
 Agent Browser PyInstaller 打包配置
 ==================================
@@ -9,10 +9,10 @@ Agent Browser PyInstaller 打包配置
     python -m PyInstaller installer/agentbrowser.spec --noconfirm
 
 产物：
-    dist/AgentBrowser/AgentBrowser.exe        # 主程序（含全部依赖，Open Agent Browser / OAB）
+    dist/AgentBrowser/AgentBrowser.exe        # 主程序（含全部依赖，Agent Workbench / AWB）
     dist/AgentBrowser/data/                   # 配置/文档/插件/市场等运行时文件
     dist/AgentBrowser/installer/setup_environment.exe  # 一键环境搭建器
-安装包：installer/Output/OAB-Setup-x.x.x.exe（Inno Setup 编译）
+安装包：installer/Output/AWB-Setup-x.x.x.exe（Inno Setup 编译）
 
 提示：
   * PyQt6-WebEngine 体积较大，打包后目录约 300~500 MB 属正常。
@@ -177,3 +177,4 @@ setup_exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
 )
+
