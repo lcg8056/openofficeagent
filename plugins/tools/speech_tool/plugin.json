@@ -1,0 +1,14 @@
+{
+    "name": "speech_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "语音转文字（开源组装：OpenAI Whisper）",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:SpeechTool",
+    "default_config": {
+        "model": "base",
+        "language": "zh"
+    }
+}

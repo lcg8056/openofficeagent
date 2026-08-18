@@ -1,0 +1,14 @@
+{
+    "name": "browser_use_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "AI 浏览器 Agent（开源组装：browser-use 框架），用 LLM 自主完成网页任务",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:BrowserUseTool",
+    "default_config": {
+        "headless": true,
+        "max_steps": 10
+    }
+}

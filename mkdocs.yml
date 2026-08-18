@@ -1,0 +1,95 @@
+# Agent Browser 用户文档站配置
+# 预览：mkdocs serve    构建：mkdocs build
+site_name: Agent Browser 文档
+site_description: AI Agent 浏览器 - 让 AI 帮你完成网页任务
+site_author: Agent Browser Team
+repo_url: https://github.com/agentbrowser/agentbrowser
+repo_name: agentbrowser/agentbrowser
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: zh
+  features:
+    - navigation.tabs
+    - navigation.top
+    - navigation.expand
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - toc.integrate
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: 切换暗色模式
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: 切换亮色模式
+  icon:
+    logo: material/rocket-launch-outline
+    repo: fontawesome/brands/github
+
+plugins:
+  - search:
+      lang:
+        - zh
+        - en
+
+exclude_docs: |
+  assets/*.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - toc:
+      permalink: true
+  - attr_list
+  - md_in_html
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/agentbrowser/agentbrowser
+  generator: false
+
+copyright: Copyright &copy; 2025 Agent Browser Team · 全部能力由开源项目组装
+
+nav:
+  - 首页: index.md
+  - 快速开始:
+    - quickstart.md
+    - 一键安装: quickstart/one-click-install.md
+    - 首次启动配置: quickstart/first-run.md
+  - 功能演示: features.md
+  - 插件系统:
+    - plugin-development.md
+    - 内置插件清单: plugins.md
+    - 插件市场: market.md
+    - 用你的大模型生产插件: llm-plugin-factory.md
+  - 社区与管理:
+    - 内嵌社区: community.md
+  - FAQ: faq.md
+  - 技术文档:
+    - 业务全链路与开源分发架构: business-closed-loop-and-open-source-strategy.md
+    - Agent Browser 完整项目开发文档: "Agent Browser - 完整项目开发文档.md"
+    - Agent Browser 完整项目交付文档: "Agent Browser - 完整项目交付文档.md"
+    - 技术架构与核心功能: "Agent Browser - 技术架构与核心功能说明文档.md"
+    - 用户个性化与记忆系统: "Agent Browser 用户个性化与记忆系统 — 技术架构说明.md"
+    - 进化路线图：个人 Agent 操作系统: "Agent Browser 进化路线图：个人 Agent 操作系统.md"

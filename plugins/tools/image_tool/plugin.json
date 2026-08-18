@@ -1,0 +1,13 @@
+{
+    "name": "image_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "图片处理（开源组装：Pillow）",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:ImageTool",
+    "default_config": {
+        "save_dir": "~/AgentBrowserWorkspace/images"
+    }
+}

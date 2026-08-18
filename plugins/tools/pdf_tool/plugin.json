@@ -1,0 +1,10 @@
+{
+    "name": "pdf_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "PDF 解析（开源组装：pypdf + pdfplumber）",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:PdfTool"
+}

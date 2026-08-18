@@ -1,0 +1,13 @@
+{
+    "name": "database_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "数据库操作（开源组装：SQLite + SQLAlchemy）",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:DatabaseTool",
+    "default_config": {
+        "db_dir": "~/AgentBrowserWorkspace/db"
+    }
+}

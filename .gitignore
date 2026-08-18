@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+*.spec.bak
+
+# 虚拟环境
+venv/
+.venv/
+
+# 运行时数据（用户数据、本地数据库、日志）
+~/.agentbrowser/
+logs/
+*.db
+*.sqlite
+market/data/
+community/instance/
+community/*.sqlite
+
+# 文档/测试产物
+_site_test/
+site_test/
+_test_data/
+_test_*/
+
+# IDE / 系统
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 密钥与配置（切勿提交真实凭据）
+*.key
+*.pem
+.env
+config.local.json
+admin_password.txt

@@ -1,0 +1,10 @@
+{
+    "name": "content_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "高质量网页内容提取（开源库组装：trafilatura + readability + markdownify）",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:ContentTool"
+}

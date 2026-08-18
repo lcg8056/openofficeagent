@@ -1,0 +1,14 @@
+{
+    "name": "google_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "Google 集成（开源组装：google-api-python-client）Gmail/Calendar/Drive",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:GoogleTool",
+    "default_config": {
+        "credentials_file": "~/AgentBrowserWorkspace/google/credentials.json",
+        "token_file": "~/AgentBrowserWorkspace/google/token.json"
+    }
+}

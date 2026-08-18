@@ -1,0 +1,10 @@
+{
+    "name": "read_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "读取页面内容：文本/交互元素/HTML/完整快照/标题/URL",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:ReadTool"
+}

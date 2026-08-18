@@ -1,0 +1,35 @@
+{
+    "name": "llm_adapter",
+    "version": "1.0.0",
+    "type": "llm_adapter",
+    "description": "多 LLM 适配器插件（Ollama / OpenAI / DeepSeek / Claude），通过配置切换 Provider",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "permissions": [],
+    "entry_point": "main.py:LLMAdapterPlugin",
+    "default_config": {
+        "provider": "ollama",
+        "providers": {
+            "ollama": {
+                "base_url": "http://localhost:11434",
+                "model": "qwen2.5:1.5b"
+            },
+            "openai": {
+                "api_key": "",
+                "base_url": "https://api.openai.com/v1",
+                "model": "gpt-4o-mini"
+            },
+            "deepseek": {
+                "api_key": "",
+                "base_url": "https://api.deepseek.com/v1",
+                "model": "deepseek-chat"
+            },
+            "claude": {
+                "api_key": "",
+                "base_url": "https://api.anthropic.com/v1",
+                "model": "claude-3-5-sonnet-20241022"
+            }
+        }
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "name": "search_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "网页搜索（百度/必应/谷歌），自动打开搜索结果页",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": ["navigate_tool"],
+    "entry_point": "main.py:SearchTool"
+}

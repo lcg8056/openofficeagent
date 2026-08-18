@@ -1,0 +1,10 @@
+{
+    "name": "excel_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "Excel 读写（开源组装：openpyxl）",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:ExcelTool"
+}

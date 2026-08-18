@@ -1,0 +1,14 @@
+{
+    "name": "ocr_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "图片文字识别（开源组装：easyocr + pytesseract）",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:OcrTool",
+    "default_config": {
+        "engine": "easyocr",
+        "languages": ["ch_sim", "en"]
+    }
+}

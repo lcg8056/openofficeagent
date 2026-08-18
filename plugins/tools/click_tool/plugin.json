@@ -1,0 +1,10 @@
+{
+    "name": "click_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "点击页面上的某个元素（CSS 选择器定位）",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:ClickTool"
+}
