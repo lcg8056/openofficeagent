@@ -1,0 +1,10 @@
+{
+    "name": "workflow_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "标准工作流协议：把用户自然语言任务解析成标准工作单（目标/输入/步骤/逻辑/验收/汇报），确认后按单执行，可存模板复用",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:WorkflowTool"
+}

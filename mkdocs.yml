@@ -83,6 +83,7 @@ nav:
     - 内置插件清单: plugins.md
     - 插件市场: market.md
     - 用你的大模型生产插件: llm-plugin-factory.md
+    - 标准工作流协议: task-blueprint.md
   - 社区与管理:
     - 内嵌社区: community.md
   - FAQ: faq.md
