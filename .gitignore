@@ -19,12 +19,18 @@ logs/
 market/data/
 community/instance/
 community/*.sqlite
+ops/data/                  # AutoOps 运行时报告/关键词库
+installer/Output/          # Inno Setup 打包产物（安装包）
+profiles/                  # 浏览器 Profile（会话数据）
+downloads/                 # 下载目录
 
-# 文档/测试产物
-_site_test/
-site_test/
+# 测试产物
 _test_data/
 _test_*/
+site_test/
+_tmp/
+public_repo/           # 公开仓库快照（由 scripts/export_public.py 生成，单独作为 GitHub 仓库发布）
+scripts/__pycache__/
 
 # IDE / 系统
 .idea/

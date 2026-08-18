@@ -1,8 +1,8 @@
 # Agent Browser 用户文档站配置
 # 预览：mkdocs serve    构建：mkdocs build
-site_name: Agent Browser 文档
-site_description: AI Agent 浏览器 - 让 AI 帮你完成网页任务
-site_author: Agent Browser Team
+site_name: Open Agent Browser (OAB) 文档
+site_description: Open Agent Browser - AI Agent 浏览器，让 AI 帮你完成网页任务
+site_author: Open Agent Browser Team
 repo_url: https://github.com/agentbrowser/agentbrowser
 repo_name: agentbrowser/agentbrowser
 edit_uri: edit/main/docs/

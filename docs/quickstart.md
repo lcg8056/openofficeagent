@@ -8,7 +8,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| `AgentBrowser-Setup-x.x.x.exe` | Windows 一键安装包（推荐） |
+| `OAB-Setup-x.x.x.exe` | Windows 一键安装包（推荐，Open Agent Browser） |
 | `AgentBrowser-Win64-x.x.x.zip` | 免安装便携版（解压即用） |
 | `SHA256SUMS.txt` | 校验和文件（安全校验用） |
 
@@ -16,13 +16,13 @@
     下载后建议用 PowerShell 校验：
 
     ```powershell
-    Get-FileHash .\AgentBrowser-Setup-x.x.x.exe -Algorithm SHA256
+    Get-FileHash .\OAB-Setup-x.x.x.exe -Algorithm SHA256
     # 与 SHA256SUMS.txt 中对应行的值一致即完整
     ```
 
 ## 2. 安装
 
-双击 `AgentBrowser-Setup-x.x.x.exe`，一路 **下一步 → 下一步 → 安装 → 完成**：
+双击 `OAB-Setup-x.x.x.exe`，一路 **下一步 → 下一步 → 安装 → 完成**：
 
 ![安装向导](assets/screenshots/installer.png){ loading=lazy }
 

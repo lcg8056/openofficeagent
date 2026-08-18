@@ -170,12 +170,20 @@ agentbrowser.com/download
 
 ## 四、落地路线
 
-1. **代码收敛**（发布前）：
-   - 把 `core/ agent_engine.py`、`admin/`、`ops/`、`membership` 敏感逻辑标记为商业层
-   - `admin` 默认密码改为安装随机生成；`ops` 管理令牌从环境变量读取（已有）
-2. **公开仓库准备**（已基本就绪）：
+1. **代码收敛**（已落地）：
+   - 默认密码随机化：`admin/`、`community/` 不再硬编码 admin123，改为 secrets 随机生成 + 环境变量覆盖 ✅
+   - 公开/私有拆分：`scripts/export_public.py` 一键生成 `public_repo/` 公开仓库快照 ✅
+     - 公开：sdk / plugins（除 membership_tool）/ market / community / docs（除 ops.md·admin.md）/ installer / examples / core/plugin_manager.py
+     - 私有：core 核心引擎 / ui / main.py / admin / ops / membership_tool
+     - 内置隐私审计：自动拦截公开快照中对私有模块的顶层 import ✅
+   - `admin` 默认密码改为安装随机生成；`ops` 管理令牌从环境变量读取 ✅
+2. **公开仓库准备**（已就绪）：
    - README / LICENSE / CONTRIBUTING / issue 模板 ✅
    - 文档站 mkdocs ✅
+   - **Git 仓库初始化与首次 commit 完成** ✅
+     - `public_repo/`：公开仓库（144 文件，root-commit `a118ade`）
+     - 主目录：私有仓库（191 文件，root-commit `8c70a97`，含公开层 + 商业核心）
+     - 工作区均干净，运行时产物（installer/Output、ops/data、public_repo 快照）已排除
 3. **二进制发布**（已就绪）：
    - PyInstaller + Inno Setup + SHA256 ✅
    - Release Notes ✅

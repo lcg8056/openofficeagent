@@ -59,7 +59,7 @@ python -m PyInstaller installer\agentbrowser.spec --noconfirm
 
 :: 3) 用 Inno Setup 生成安装包（需先安装 ISCC.exe）
 ISCC.exe installer\installer.iss
-:: 产物: installer\Output\AgentBrowser-Setup-1.0.0.exe
+:: 产物: installer\Output\OAB-Setup-1.0.0.exe
 
 :: 4) 生成 SHA256 校验和
 python installer\make_checksums.py

@@ -562,7 +562,7 @@ class MarketHandler(BaseHTTPRequestHandler):
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<title>Agent Browser 插件市场</title>
+<title>Open Agent Browser 插件市场</title>
 <style>
 body {{ font-family: "Segoe UI", sans-serif; margin: 40px; color: #222; }}
 h1 {{ color: #4285f4; }}
@@ -572,7 +572,7 @@ th {{ background: #f5f5f5; }}
 </style>
 </head>
 <body>
-<h1>🛒 Agent Browser 插件市场</h1>
+<h1>🛒 Open Agent Browser 插件市场</h1>
 <p>共 {len(items)} 个插件（仅显示已审核） · API 见 <code>market/server.py</code></p>
 <table>
 <tr><th>名称</th><th>版本</th><th>类型</th><th>作者</th><th>下载</th><th>评分</th><th></th></tr>

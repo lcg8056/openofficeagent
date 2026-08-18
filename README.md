@@ -1,13 +1,14 @@
-# Agent Browser · 插件生态仓库（开源层）
+# Open Agent Browser（OAB）· 插件生态仓库（开源层）
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Agent Browser** 是一个"看得见、想得到、动得了"的 AI 浏览器：把任务告诉它，
-它自己打开网页、阅读内容、点击操作、读写文件，把结果交给你。
+**Open Agent Browser（简称 OAB）** 是一个"看得见、想得到、动得了"的 AI 浏览器：
+把任务告诉它，它自己打开网页、阅读内容、点击操作、读写文件，把结果交给你。
+驾驶舱霓虹 UI · 插件化架构 · 本地 LLM 兜底 · 一切插件皆由开源项目组装。
 
-> ⚠️ 本仓库是 Agent Browser 的 **开源层（插件生态）**。
+> ⚠️ 本仓库是 OAB 的 **开源层（插件生态）**。
 > 完整应用（含核心 Agent 引擎、官方后台、会员系统）通过官方安装包分发：
-> **请到 [官网/Releases] 下载 `AgentBrowser-Setup-*.exe` 一键安装**。
+> **请到 [官网/Releases](https://github.com/agentbrowser/agentbrowser/releases) 下载 `OAB-Setup-*.exe` 一键安装**。
 
 ## 本仓库包含什么（MIT 开源）
 
@@ -101,4 +102,4 @@ curl -X POST http://127.0.0.1:8765/api/plugins \
 
 ## 许可证
 
-[MIT](LICENSE) © Agent Browser Team（第三方组件保留各自许可证，见 docs/plugins.md）
+[MIT](LICENSE) © Open Agent Browser Team（第三方组件保留各自许可证，见 docs/plugins.md）
