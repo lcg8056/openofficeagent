@@ -86,6 +86,7 @@ nav:
     - 标准工作流协议: task-blueprint.md
   - 社区与管理:
     - 内嵌社区: community.md
+    - 省成本架构: cost-optimization.md
   - FAQ: faq.md
   - 技术文档:
     - 业务全链路与开源分发架构: business-closed-loop-and-open-source-strategy.md

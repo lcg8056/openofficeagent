@@ -1,0 +1,10 @@
+{
+    "name": "cost_guard",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "省成本引擎：语义缓存 + 分层路由 + 上下文裁剪统计。Agent 可查询 token 节省情况，重复任务自动命中缓存不调 LLM",
+    "author": "AgentBrowser",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:CostGuardTool"
+}
