@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "高级定时调度（开源组装：apscheduler），支持 cron 表达式",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:CronTool"

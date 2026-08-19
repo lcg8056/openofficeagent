@@ -1,5 +1,5 @@
 """
-插件管理器 - Agent Browser 的核心中枢
+插件管理器 - Open Office Agent 的核心中枢
 参考架构文档 v2.0 第二部分 2.1 实现
 支持：插件发现、热加载、依赖解析、配置覆盖、事件钩子、市场安装/卸载
 """
@@ -22,7 +22,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class PluginType(Enum):
@@ -78,7 +78,7 @@ class PluginManager:
         self,
         plugins_dir: str = "./plugins",
         config_dir: str = "./config",
-        market_url: str = "https://market.agentbrowser.com",
+        market_url: str = "https://market.openofficeagent.com",
     ):
         self.plugins_dir = plugins_dir
         self.config_dir = config_dir

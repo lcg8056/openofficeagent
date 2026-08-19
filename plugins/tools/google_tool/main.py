@@ -24,7 +24,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class GoogleTool(ToolPlugin):
@@ -33,9 +33,9 @@ class GoogleTool(ToolPlugin):
     def __init__(self):
         self.config: dict = {}
         self.credentials_file: str = os.path.expanduser(
-            "~/AgentBrowserWorkspace/google/credentials.json"
+            "~/OOAWorkspace/google/credentials.json"
         )
-        self.token_file: str = os.path.expanduser("~/AgentBrowserWorkspace/google/token.json")
+        self.token_file: str = os.path.expanduser("~/OOAWorkspace/google/token.json")
 
     def get_name(self) -> str:
         return "google_tool"
@@ -46,10 +46,10 @@ class GoogleTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.credentials_file = os.path.expanduser(
-            self.config.get("credentials_file", "~/AgentBrowserWorkspace/google/credentials.json")
+            self.config.get("credentials_file", "~/OOAWorkspace/google/credentials.json")
         )
         self.token_file = os.path.expanduser(
-            self.config.get("token_file", "~/AgentBrowserWorkspace/google/token.json")
+            self.config.get("token_file", "~/OOAWorkspace/google/token.json")
         )
 
     def get_description(self) -> str:

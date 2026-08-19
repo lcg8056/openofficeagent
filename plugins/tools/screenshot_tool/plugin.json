@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "截取当前页面截图并保存到本地",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:ScreenshotTool",
     "default_config": {
-        "save_dir": "~/AgentBrowserWorkspace/screenshots"
+        "save_dir": "~/OOAWorkspace/screenshots"
     }
 }

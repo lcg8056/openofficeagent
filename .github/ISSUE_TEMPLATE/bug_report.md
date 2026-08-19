@@ -1,6 +1,6 @@
 ---
 name: 🐛 Bug 报告
-about: 报告一个问题，帮助我们改进 Agent Browser
+about: 报告一个问题，帮助我们改进 Open Office Agent
 title: "[Bug] 简短的 Bug 描述"
 labels: bug
 assignees: ''
@@ -12,7 +12,7 @@ assignees: ''
 
 ## 复现步骤
 
-1. 打开 Agent Browser
+1. 打开 Open Office Agent
 2. 执行 '...'
 3. 点击 '...'
 4. 看到报错
@@ -39,7 +39,7 @@ assignees: ''
 
 ## 日志
 
-<!-- 请附上日志（安装目录 logs/ 或 ~/.agentbrowser/logs/，或运行日志尾部） -->
+<!-- 请附上日志（安装目录 logs/ 或 ~/.openofficeagent/logs/，或运行日志尾部） -->
 
 ```
 （粘贴日志）

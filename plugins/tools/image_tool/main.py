@@ -19,7 +19,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class ImageTool(ToolPlugin):
@@ -27,7 +27,7 @@ class ImageTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.save_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/images")
+        self.save_dir: str = os.path.expanduser("~/OOAWorkspace/images")
 
     def get_name(self) -> str:
         return "image_tool"
@@ -38,7 +38,7 @@ class ImageTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.save_dir = os.path.expanduser(
-            self.config.get("save_dir", "~/AgentBrowserWorkspace/images")
+            self.config.get("save_dir", "~/OOAWorkspace/images")
         )
         os.makedirs(self.save_dir, exist_ok=True)
 
@@ -122,7 +122,7 @@ class ImageTool(ToolPlugin):
                     out = self._resolve_output(kwargs.get("output"), f"rotated_{os.path.basename(path)}")
                     img.rotate(degrees, expand=True).save(out)
                 elif action == "watermark":
-                    text = kwargs.get("text", "AgentBrowser")
+                    text = kwargs.get("text", "OpenOfficeAgent")
                     out = self._resolve_output(kwargs.get("output"), f"wm_{os.path.basename(path)}")
                     from PIL import ImageDraw, ImageFont
 

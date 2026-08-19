@@ -17,7 +17,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class SshTool(ToolPlugin):
@@ -112,7 +112,7 @@ SSH 远程连接（paramiko 开源库组装）
                 if not kwargs.get("remote_path"):
                     return {"success": False, "error": "缺少 remote_path 参数"}
                 local = kwargs.get("local_path") or os.path.join(
-                    os.path.expanduser("~/AgentBrowserWorkspace/ssh"),
+                    os.path.expanduser("~/OOAWorkspace/ssh"),
                     os.path.basename(kwargs["remote_path"]),
                 )
                 client = self._connect(host, user, password, port)

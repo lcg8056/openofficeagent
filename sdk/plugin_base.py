@@ -1,5 +1,5 @@
 """
-Agent Browser 插件开发 SDK - 插件基类
+Open Office Agent 插件开发 SDK - 插件基类
 参考交付文档 v2.0 第三部分 3.1
 开发者引用此包来开发插件：
     from sdk.plugin_base import ToolPlugin

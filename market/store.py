@@ -24,7 +24,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser.market")
+    logger = logging.getLogger("openofficeagent.market")
 
 #: 审核状态
 STATUS_PENDING = "pending"      # 待审核（新上传默认）

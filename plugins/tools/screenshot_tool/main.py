@@ -13,7 +13,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class ScreenshotTool(ToolPlugin):
@@ -21,7 +21,7 @@ class ScreenshotTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.save_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/screenshots")
+        self.save_dir: str = os.path.expanduser("~/OOAWorkspace/screenshots")
 
     def get_name(self) -> str:
         return "screenshot_tool"
@@ -32,7 +32,7 @@ class ScreenshotTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.save_dir = os.path.expanduser(
-            self.config.get("save_dir", "~/AgentBrowserWorkspace/screenshots")
+            self.config.get("save_dir", "~/OOAWorkspace/screenshots")
         )
         os.makedirs(self.save_dir, exist_ok=True)
 

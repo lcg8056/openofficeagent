@@ -12,7 +12,7 @@ venv/
 .venv/
 
 # 运行时数据（用户数据、本地数据库、日志）
-~/.agentbrowser/
+~/.openofficeagent/
 logs/
 *.db
 *.sqlite

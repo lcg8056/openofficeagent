@@ -1,4 +1,4 @@
-# 🛒 Agent Browser 插件市场服务端
+# 🛒 Open Office Agent 插件市场服务端
 
 基于 **Python 标准库**（`http.server`）实现的插件市场服务端，零额外依赖。
 任何人可运行本服务托管插件，用户可在浏览器「🛒 市场」窗口或 `core/plugin_manager.py` 中浏览/搜索/安装插件。

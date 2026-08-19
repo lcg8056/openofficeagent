@@ -32,13 +32,13 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 # ---------------------------------------------------------------------------
 # few-shot 模板：教 LLM 生成符合 SDK 的插件
 # ---------------------------------------------------------------------------
 
-SYSTEM_PROMPT = """你是一位专业插件工程师，负责把用户需求实现为 Agent Browser 插件。
+SYSTEM_PROMPT = """你是一位专业插件工程师，负责把用户需求实现为 Open Office Agent 插件。
 插件必须符合以下 SDK 规范：
 
 ```python

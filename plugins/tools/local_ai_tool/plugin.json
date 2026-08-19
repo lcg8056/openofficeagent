@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "本地 AI 模型（开源组装：transformers + sentence-transformers）情感/分类/摘要/向量",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:LocalAiTool",
     "default_config": {
-        "model_cache": "~/AgentBrowserWorkspace/models"
+        "model_cache": "~/OOAWorkspace/models"
     }
 }

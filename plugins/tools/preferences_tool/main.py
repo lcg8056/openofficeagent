@@ -1,6 +1,6 @@
 """
 用户偏好工具插件 - 由 pyyaml 开源库组装
-读写 ~/.agentbrowser/preferences/user_preferences.yaml（人类可读 YAML）
+读写 ~/.openofficeagent/preferences/user_preferences.yaml（人类可读 YAML）
 - get: 读取偏好（参数: key，支持点号路径如 user.name）
 - set: 写入/更新偏好（参数: key, value）
 - get_all: 获取全部偏好
@@ -19,7 +19,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 #: 默认偏好模板（文档规格）
@@ -31,7 +31,7 @@ DEFAULT_PREFERENCES = {
         "timezone": "Asia/Shanghai",
     },
     "work": {
-        "default_workspace": "~/AgentBrowserWorkspace",
+        "default_workspace": "~/OOAWorkspace",
         "default_browser": "pyqt",  # pyqt | playwright
     },
     "output": {
@@ -57,7 +57,7 @@ class PreferencesTool(ToolPlugin):
     def __init__(self):
         self.config: dict = {}
         self.file_path: str = os.path.expanduser(
-            "~/.agentbrowser/preferences/user_preferences.yaml"
+            "~/.openofficeagent/preferences/user_preferences.yaml"
         )
 
     def get_name(self) -> str:
@@ -69,7 +69,7 @@ class PreferencesTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.file_path = os.path.expanduser(
-            self.config.get("file", "~/.agentbrowser/preferences/user_preferences.yaml")
+            self.config.get("file", "~/.openofficeagent/preferences/user_preferences.yaml")
         )
         parent = os.path.dirname(self.file_path)
         if parent:

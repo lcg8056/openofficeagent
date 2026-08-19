@@ -134,7 +134,7 @@ def cmd_top(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Agent Browser 插件市场工具")
+    parser = argparse.ArgumentParser(description="Open Office Agent 插件市场工具")
     sub = parser.add_subparsers(dest="command", required=True)
 
     # serve

@@ -1,12 +1,12 @@
 ﻿# 一键安装与环境搭建
 
-Agent Browser 面向"傻瓜式安装"：**用户不需要接触命令行、不需要理解系统层**。
+Open Office Agent 面向"傻瓜式安装"：**用户不需要接触命令行、不需要理解系统层**。
 全部采用成熟的开源项目拼装，本目录只是把它们编排起来。
 
 ## 用户看到的安装流程（全部"下一步/确认"按钮）
 
 ```
-双击 AgentBrowser-Setup-1.0.0.exe
+双击 OpenOfficeAgent-Setup-1.0.0.exe
    ↓
 欢迎页 → 下一步
    ↓
@@ -43,7 +43,7 @@ Agent Browser 面向"傻瓜式安装"：**用户不需要接触命令行、不�
 | 文件 | 说明 |
 |------|------|
 | `setup_environment.py` | **一键环境搭建器**：检测+自动安装依赖/Ollama/模型/浏览器内核。双击或 `python setup_environment.py --yes` |
-| `agentbrowser.spec` | PyInstaller 打包配置（含 WebEngine 资源、动态插件、FlaskBB 隐藏模块） |
+| `ooa.spec` | PyInstaller 打包配置（含 WebEngine 资源、动态插件、FlaskBB 隐藏模块） |
 | `installer.iss` | Inno Setup 安装向导脚本（中文界面、Ollama 可选勾选、快捷方式、卸载器） |
 | `make_checksums.py` | 发布产物 SHA256 校验和生成器（默认扫描 installer/Output 与 dist） |
 | `README.md` | 本文档 |
@@ -54,12 +54,12 @@ Agent Browser 面向"傻瓜式安装"：**用户不需要接触命令行、不�
 :: 1) 先保证依赖装好
 python -m pip install -r requirements.txt pyinstaller
 
-:: 2) 打包主程序（产物在 dist\AgentBrowser\）
-python -m PyInstaller installer\agentbrowser.spec --noconfirm
+:: 2) 打包主程序（产物在 dist\OpenOfficeAgent\）
+python -m PyInstaller installer\ooa.spec --noconfirm
 
 :: 3) 用 Inno Setup 生成安装包（需先安装 ISCC.exe）
 ISCC.exe installer\installer.iss
-:: 产物: installer\Output\AWB-Setup-1.0.0.exe
+:: 产物: installer\Output\OOA-Setup-1.0.0.exe
 
 :: 4) 生成 SHA256 校验和
 python installer\make_checksums.py

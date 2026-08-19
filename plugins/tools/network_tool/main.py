@@ -17,7 +17,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class NetworkTool(ToolPlugin):
@@ -25,7 +25,7 @@ class NetworkTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.save_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/network")
+        self.save_dir: str = os.path.expanduser("~/OOAWorkspace/network")
 
     def get_name(self) -> str:
         return "network_tool"
@@ -36,7 +36,7 @@ class NetworkTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.save_dir = os.path.expanduser(
-            self.config.get("save_dir", "~/AgentBrowserWorkspace/network")
+            self.config.get("save_dir", "~/OOAWorkspace/network")
         )
         os.makedirs(self.save_dir, exist_ok=True)
 

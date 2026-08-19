@@ -7,7 +7,7 @@
 - get_history: 获取历史任务（参数: limit 可选）
 - forget: 忘记一条信息（参数: key）
 
-存储：~/.agentbrowser/memory/memory.db（结构化）+ chromadb（语义索引）
+存储：~/.openofficeagent/memory/memory.db（结构化）+ chromadb（语义索引）
 """
 
 import os
@@ -23,7 +23,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class MemoryTool(ToolPlugin):
@@ -31,7 +31,7 @@ class MemoryTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.memory_dir: str = os.path.expanduser("~/.agentbrowser/memory")
+        self.memory_dir: str = os.path.expanduser("~/.openofficeagent/memory")
         self._client = None
         self._collection = None
 
@@ -44,7 +44,7 @@ class MemoryTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.memory_dir = os.path.expanduser(
-            self.config.get("memory_dir", "~/.agentbrowser/memory")
+            self.config.get("memory_dir", "~/.openofficeagent/memory")
         )
         os.makedirs(self.memory_dir, exist_ok=True)
         self._init_db()

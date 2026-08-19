@@ -37,7 +37,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 #: 工作单解析提示词（教 LLM 把自然语言转成六要素）
 PARSE_PROMPT = """你是一位流程工程师，把用户的自然语言工作描述解析为标准工作单 JSON。

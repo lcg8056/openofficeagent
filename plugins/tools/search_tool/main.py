@@ -12,7 +12,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 SEARCH_URLS = {
     "baidu": "https://www.baidu.com/s?wd={query}",

@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "批量数据采集（开源组装：scrapy 选择器 + requests 并发抓取）",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:CrawlerTool",
     "default_config": {
-        "save_dir": "~/AgentBrowserWorkspace/crawls"
+        "save_dir": "~/OOAWorkspace/crawls"
     }
 }

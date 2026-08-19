@@ -36,7 +36,7 @@
 - `create description="用户原话"` — 用 LLM 解析为六要素工作单
 - `show` — 展示工作单文本（确认）
 - `run confirm=true` — 按单执行（未确认会拦截）
-- `save name=xxx` / `list` / `load name=xxx` — 模板管理（`~/.agentbrowser/workflows/`）
+- `save name=xxx` / `list` / `load name=xxx` — 模板管理（`~/.openofficeagent/workflows/`）
 - `validate` — 校验完整性（objective/steps/acceptance 必填，依赖检查）
 
 ## 关键设计

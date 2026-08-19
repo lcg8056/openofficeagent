@@ -14,7 +14,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class DownloadImagesSkill(SkillPlugin):
@@ -55,7 +55,7 @@ class DownloadImagesSkill(SkillPlugin):
             return {"success": False, "error": "当前页面没有找到图片"}
 
         save_dir = os.path.expanduser(
-            self.config.get("save_dir", "~/AgentBrowserWorkspace/images")
+            self.config.get("save_dir", "~/OOAWorkspace/images")
         )
         os.makedirs(save_dir, exist_ok=True)
 

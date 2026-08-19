@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "在输入框中填入内容（自动触发 input/change 事件）",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:FillTool"

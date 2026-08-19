@@ -24,7 +24,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class SchedulerTool(ToolPlugin):
@@ -32,7 +32,7 @@ class SchedulerTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.persist_file: str = os.path.expanduser("~/AgentBrowserWorkspace/scheduler_tasks.json")
+        self.persist_file: str = os.path.expanduser("~/OOAWorkspace/scheduler_tasks.json")
         self.command_handler: Optional[Callable] = None
         self._thread: Optional[threading.Thread] = None
         self._running = False
@@ -48,7 +48,7 @@ class SchedulerTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.persist_file = os.path.expanduser(
-            self.config.get("persist_file", "~/AgentBrowserWorkspace/scheduler_tasks.json")
+            self.config.get("persist_file", "~/OOAWorkspace/scheduler_tasks.json")
         )
         parent = os.path.dirname(self.persist_file)
         if parent:

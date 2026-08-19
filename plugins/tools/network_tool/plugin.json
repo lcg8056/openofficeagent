@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "网络文件传输（开源组装：ftplib + paramiko(SFTP) + smbprotocol(SMB)）",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:NetworkTool",
     "default_config": {
-        "save_dir": "~/AgentBrowserWorkspace/network"
+        "save_dir": "~/OOAWorkspace/network"
     }
 }

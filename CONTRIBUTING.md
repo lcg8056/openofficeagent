@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你愿意为 Agent Browser 贡献代码！本项目由开源项目拼装而成，欢迎任何形式的贡献：
+感谢你愿意为 Open Office Agent 贡献代码！本项目由开源项目拼装而成，欢迎任何形式的贡献：
 报告 Bug、提交功能、改进文档、翻译、测试。
 
 ## 行为准则
@@ -10,7 +10,7 @@
 ## 项目结构速览
 
 ```
-agentbrowser/
+openofficeagent/
 ├── main.py               # 应用入口（GUI）
 ├── core/                 # 核心：插件管理 / Agent 引擎 / 用户 / 历史
 ├── sdk/                  # 插件 SDK（BasePlugin 等基类）
@@ -27,8 +27,8 @@ agentbrowser/
 
 ```bash
 # 1. 克隆并创建虚拟环境
-git clone https://github.com/agentbrowser/agentbrowser.git
-cd agentbrowser
+git clone https://github.com/openofficeagent/ooa.git
+cd openofficeagent
 python -m venv venv
 venv\Scripts\activate            # Windows（Linux/macOS: source venv/bin/activate）
 
@@ -46,9 +46,9 @@ python main.py
 
 ### 1. 报告 Bug
 
-- 先搜索 [Issues](https://github.com/agentbrowser/agentbrowser/issues) 是否已存在
+- 先搜索 [Issues](https://github.com/openofficeagent/ooa/issues) 是否已存在
 - 使用 [Bug 报告模板](.github/ISSUE_TEMPLATE/bug_report.md)
-- 尽量附带：版本号、系统环境、复现步骤、日志（`logs/` 或 `~/.agentbrowser/logs/`）
+- 尽量附带：版本号、系统环境、复现步骤、日志（`logs/` 或 `~/.openofficeagent/logs/`）
 
 ### 2. 提交功能 / 改进
 

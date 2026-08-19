@@ -22,7 +22,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class PlaywrightTool(ToolPlugin):
@@ -30,7 +30,7 @@ class PlaywrightTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.save_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/playwright")
+        self.save_dir: str = os.path.expanduser("~/OOAWorkspace/playwright")
         self.headless: bool = True
 
     def get_name(self) -> str:
@@ -42,7 +42,7 @@ class PlaywrightTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.save_dir = os.path.expanduser(
-            self.config.get("save_dir", "~/AgentBrowserWorkspace/playwright")
+            self.config.get("save_dir", "~/OOAWorkspace/playwright")
         )
         self.headless = bool(self.config.get("headless", True))
         os.makedirs(self.save_dir, exist_ok=True)

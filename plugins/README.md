@@ -1,6 +1,6 @@
-# 📦 Agent Browser 内置插件清单
+# 📦 Open Office Agent 内置插件清单
 
-所有插件随源码打包在 `plugins/` 目录，安装 Agent Browser 后自动发现并加载，**无需额外安装**。
+所有插件随源码打包在 `plugins/` 目录，安装 Open Office Agent 后自动发现并加载，**无需额外安装**。
 用户可通过「🛒 市场」安装更多第三方插件，或自行开发新插件。
 
 > 🧩 **开源组装原则**：本项目核心能力大量复用 GitHub/PyPI 成熟开源项目
@@ -158,12 +158,12 @@ python -m community.server
 | 文件 | 说明 |
 |---|---|
 | `setup_environment.py` | 一键环境搭建：自动装依赖 / Ollama（静默）/ 本地模型 / 浏览器内核。`--yes` 全自动，`--check` 只检测 |
-| `agentbrowser.spec` | PyInstaller 打包配置（含 WebEngine / 插件 / FlaskBB 隐藏模块） |
+| `ooa.spec` | PyInstaller 打包配置（含 WebEngine / 插件 / FlaskBB 隐藏模块） |
 | `installer.iss` | Inno Setup 安装向导（中文界面、Ollama 可选勾选、快捷方式、卸载器） |
 
 ```bash
 python -m pip install -r requirements.txt pyinstaller
-python -m PyInstaller installer\agentbrowser.spec --noconfirm   # 打包主程序
+python -m PyInstaller installer\ooa.spec --noconfirm   # 打包主程序
 ISCC.exe installer\installer.iss                                 # 生成安装包
 ```
 

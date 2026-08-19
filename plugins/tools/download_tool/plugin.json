@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "下载文件/图片到本地，保存当前页面文本/HTML/截图",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:DownloadTool",
     "default_config": {
-        "save_dir": "~/AgentBrowserWorkspace/downloads"
+        "save_dir": "~/OOAWorkspace/downloads"
     }
 }

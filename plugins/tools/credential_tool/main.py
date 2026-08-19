@@ -24,7 +24,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class CredentialTool(ToolPlugin):
@@ -32,7 +32,7 @@ class CredentialTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.dir_path: str = os.path.expanduser("~/.agentbrowser/credentials")
+        self.dir_path: str = os.path.expanduser("~/.openofficeagent/credentials")
         self.backend: str = "auto"  # auto | keyring | file
         self._fernet = None
         self._keyring_available: Optional[bool] = None
@@ -56,7 +56,7 @@ class CredentialTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.dir_path = os.path.expanduser(
-            self.config.get("dir", "~/.agentbrowser/credentials")
+            self.config.get("dir", "~/.openofficeagent/credentials")
         )
         os.makedirs(self.dir_path, exist_ok=True)
         self.backend = self.config.get("backend", "auto")
@@ -73,7 +73,7 @@ class CredentialTool(ToolPlugin):
             import keyring
 
             # 尝试实际访问（无 GUI/无密钥链服务时会抛异常）
-            keyring.get_password("agentbrowser", "_probe")
+            keyring.get_password("openofficeagent", "_probe")
             self._keyring_available = True
         except Exception:
             self._keyring_available = False
@@ -111,12 +111,12 @@ class CredentialTool(ToolPlugin):
     def _save_keyring(self, domain, record: dict):
         import keyring
 
-        keyring.set_password("agentbrowser", domain, json.dumps(record, ensure_ascii=False))
+        keyring.set_password("openofficeagent", domain, json.dumps(record, ensure_ascii=False))
 
     def _get_keyring(self, domain: str) -> Optional[dict]:
         import keyring
 
-        raw = keyring.get_password("agentbrowser", domain)
+        raw = keyring.get_password("openofficeagent", domain)
         if not raw:
             return None
         return json.loads(raw)
@@ -125,7 +125,7 @@ class CredentialTool(ToolPlugin):
         import keyring
 
         try:
-            keyring.delete_password("agentbrowser", domain)
+            keyring.delete_password("openofficeagent", domain)
         except Exception:
             pass
 
@@ -192,7 +192,7 @@ class CredentialTool(ToolPlugin):
             try:
                 import keyring
 
-                for item in keyring.get_credential("agentbrowser", None) or []:
+                for item in keyring.get_credential("openofficeagent", None) or []:
                     pass
             except Exception:
                 pass

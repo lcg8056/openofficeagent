@@ -3,7 +3,7 @@
 ## 安装与运行
 
 ### Q：需要安装 Python 吗？
-不需要。正式安装包（`AgentBrowser-Setup-*.exe`）用 PyInstaller 打包，自带 Python 运行时。从源码运行才需要 Python 3.10+。
+不需要。正式安装包（`OpenOfficeAgent-Setup-*.exe`）用 PyInstaller 打包，自带 Python 运行时。从源码运行才需要 Python 3.10+。
 
 ### Q：安装时"本地 AI 引擎 Ollama"是什么？必须装吗？
 Ollama 是本地大模型引擎（[ollama/ollama](https://github.com/ollama/ollama)），装了之后可以**完全离线**使用 AI，无需云端 API、数据不出本机。可选：不勾选则用云端 Provider（OpenAI / DeepSeek / Claude）。
@@ -13,9 +13,9 @@ Ollama 约 700 MB + 默认模型 `qwen2.5:1.5b` 约 1 GB + Chromium 内核约 16
 
 ### Q：安装完成后打不开 / 闪退？
 1. 先跑一次环境检测：`python installer\setup_environment.py --check`
-2. 查看日志（安装目录 `logs/` 或 `~/.agentbrowser/logs/`）
+2. 查看日志（安装目录 `logs/` 或 `~/.openofficeagent/logs/`）
 3. 确认显卡驱动与 [VC 运行库](https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist) 正常
-4. 到 [GitHub Issues](https://github.com/agentbrowser/agentbrowser/issues) 提交 Bug 报告（附日志）
+4. 到 [GitHub Issues](https://github.com/openofficeagent/ooa/issues) 提交 Bug 报告（附日志）
 
 ## LLM 配置
 
@@ -40,7 +40,7 @@ Ollama 默认监听 `http://localhost:11434`。检查：
 
 ### Q：文件保存在哪里？
 - Agent 默认工作目录：安装目录 `work/`（可设置）
-- 用户数据：`~/.agentbrowser/users/<用户名>/`（偏好 / 凭据 / 记忆 / 文件）
+- 用户数据：`~/.openofficeagent/users/<用户名>/`（偏好 / 凭据 / 记忆 / 文件）
 - 下载目录：系统"下载"文件夹
 
 ### Q：知识库（RAG）怎么用？
@@ -82,7 +82,7 @@ Ollama 默认监听 `http://localhost:11434`。检查：
 - 多用户：数据目录相互隔离
 
 ### Q：如何更新到新版本？
-下载新安装包覆盖安装即可，用户数据（`~/.agentbrowser/`）保留。
+下载新安装包覆盖安装即可，用户数据（`~/.openofficeagent/`）保留。
 
 ### Q：如何卸载？
-控制面板 → 卸载程序 → Agent Browser（安装包自带卸载器，用户数据默认保留）。
+控制面板 → 卸载程序 → Open Office Agent（安装包自带卸载器，用户数据默认保留）。

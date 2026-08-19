@@ -1,6 +1,6 @@
 ﻿# 一键安装（傻瓜式）
 
-Agent Browser 的安装面向"傻瓜式"体验：**用户全程只需要点确认按钮，不需要接触命令行，不需要进入系统层执行命令**。
+Open Office Agent 的安装面向"傻瓜式"体验：**用户全程只需要点确认按钮，不需要接触命令行，不需要进入系统层执行命令**。
 
 ## 一键环境搭建器
 
@@ -28,7 +28,7 @@ python installer\setup_environment.py --check   # 只检测不安装
 输出示例：
 
 ```
-===== Agent Browser 环境检测报告 =====
+===== Open Office Agent 环境检测报告 =====
   Python        : C:\...\venv\Scripts\python.exe
   依赖包         : 齐全
   Ollama        : C:\Users\...\Ollama\ollama.EXE
@@ -45,19 +45,19 @@ python installer\setup_environment.py --check   # 只检测不安装
 
     ```bash
     python -m pip install -r requirements.txt pyinstaller
-    python -m PyInstaller installer\agentbrowser.spec --noconfirm
+    python -m PyInstaller installer\ooa.spec --noconfirm
     ```
 
 - **Inno Setup**（[jrsoftware/issrc](https://github.com/jrsoftware/issrc)）生成标准 Windows 安装向导：
 
     ```bash
     ISCC.exe installer\installer.iss
-    # 产物: installer\Output\AgentBrowser-Setup-x.x.x.exe
+    # 产物: installer\Output\OpenOfficeAgent-Setup-x.x.x.exe
     ```
 
 - 校验和：
 
     ```bash
-    Get-FileHash .\AgentBrowser-Setup-x.x.x.exe -Algorithm SHA256
+    Get-FileHash .\OpenOfficeAgent-Setup-x.x.x.exe -Algorithm SHA256
     ```
 

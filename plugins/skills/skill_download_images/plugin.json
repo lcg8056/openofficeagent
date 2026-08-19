@@ -3,12 +3,12 @@
     "version": "1.0.0",
     "type": "skill",
     "description": "下载当前页面上的所有图片到本地目录",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:DownloadImagesSkill",
     "default_config": {
-        "save_dir": "~/AgentBrowserWorkspace/images",
+        "save_dir": "~/OOAWorkspace/images",
         "max_images": 50
     }
 }

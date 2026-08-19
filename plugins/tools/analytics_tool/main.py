@@ -18,7 +18,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class AnalyticsTool(ToolPlugin):
@@ -26,7 +26,7 @@ class AnalyticsTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.db_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/db")
+        self.db_dir: str = os.path.expanduser("~/OOAWorkspace/db")
 
     def get_name(self) -> str:
         return "analytics_tool"
@@ -37,7 +37,7 @@ class AnalyticsTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.db_dir = os.path.expanduser(
-            self.config.get("db_dir", "~/AgentBrowserWorkspace/db")
+            self.config.get("db_dir", "~/OOAWorkspace/db")
         )
         os.makedirs(self.db_dir, exist_ok=True)
 

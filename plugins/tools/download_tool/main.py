@@ -15,7 +15,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class DownloadTool(ToolPlugin):
@@ -23,7 +23,7 @@ class DownloadTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.save_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/downloads")
+        self.save_dir: str = os.path.expanduser("~/OOAWorkspace/downloads")
 
     def get_name(self) -> str:
         return "download_tool"
@@ -34,7 +34,7 @@ class DownloadTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.save_dir = os.path.expanduser(
-            self.config.get("save_dir", "~/AgentBrowserWorkspace/downloads")
+            self.config.get("save_dir", "~/OOAWorkspace/downloads")
         )
         os.makedirs(self.save_dir, exist_ok=True)
 

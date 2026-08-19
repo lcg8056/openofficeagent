@@ -3,12 +3,12 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "无头浏览器自动化（开源组装：Microsoft Playwright）",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:PlaywrightTool",
     "default_config": {
-        "save_dir": "~/AgentBrowserWorkspace/playwright",
+        "save_dir": "~/OOAWorkspace/playwright",
         "headless": true
     }
 }

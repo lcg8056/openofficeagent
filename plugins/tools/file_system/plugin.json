@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "读写本地磁盘文件：读取/写入/列目录/创建/删除/移动/文件信息（带权限沙箱）",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:FileSystemTool",
     "default_config": {
-        "workspace": "~/AgentBrowserWorkspace"
+        "workspace": "~/OOAWorkspace"
     }
 }

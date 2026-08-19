@@ -115,7 +115,7 @@ curl http://127.0.0.1:8765/api/plugins/my_tool/ratings
 }
 ```
 
-## 客户端集成（Agent Browser 内置）
+## 客户端集成（Open Office Agent 内置）
 
 主程序通过 `config.json` 的 `market_url` 连接市场，插件市场界面支持：
 

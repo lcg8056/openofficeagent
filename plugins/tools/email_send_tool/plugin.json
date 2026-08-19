@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "发送邮件（开源组装：smtplib 标准库），支持附件",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:EmailSendTool",

@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "滚动页面：向上/向下/顶部/底部/滚动到指定元素",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:ScrollTool"

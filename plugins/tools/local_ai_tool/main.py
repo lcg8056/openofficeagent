@@ -19,7 +19,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class LocalAiTool(ToolPlugin):
@@ -27,7 +27,7 @@ class LocalAiTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.model_cache: str = os.path.expanduser("~/AgentBrowserWorkspace/models")
+        self.model_cache: str = os.path.expanduser("~/OOAWorkspace/models")
         self._sentiment_pipeline = None
         self._embedder = None
 
@@ -40,7 +40,7 @@ class LocalAiTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.model_cache = os.path.expanduser(
-            self.config.get("model_cache", "~/AgentBrowserWorkspace/models")
+            self.config.get("model_cache", "~/OOAWorkspace/models")
         )
         os.makedirs(self.model_cache, exist_ok=True)
         os.environ.setdefault("HF_HOME", self.model_cache)

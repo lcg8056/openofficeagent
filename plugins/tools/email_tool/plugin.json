@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "邮件处理（开源组装：imap-tools），读取/搜索邮箱邮件",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:EmailTool"

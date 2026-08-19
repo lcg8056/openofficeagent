@@ -1,18 +1,18 @@
 ﻿# -*- mode: python ; coding: utf-8 -*-
 """
-Agent Browser PyInstaller 打包配置
+Open Office Agent PyInstaller 打包配置
 ==================================
 把整个应用（Python 解释器 + 全部依赖）打包成单个可执行文件，
 用户无需安装 Python 即可运行。
 
 构建命令（在项目根目录，使用项目 venv）：
-    python -m PyInstaller installer/agentbrowser.spec --noconfirm
+    python -m PyInstaller installer/ooa.spec --noconfirm
 
 产物：
-    dist/AgentBrowser/AgentBrowser.exe        # 主程序（含全部依赖，Agent Workbench / AWB）
-    dist/AgentBrowser/data/                   # 配置/文档/插件/市场等运行时文件
-    dist/AgentBrowser/installer/setup_environment.exe  # 一键环境搭建器
-安装包：installer/Output/AWB-Setup-x.x.x.exe（Inno Setup 编译）
+    dist/OpenOfficeAgent/OpenOfficeAgent.exe        # 主程序（含全部依赖，Open Office Agent / OOA）
+    dist/OpenOfficeAgent/data/                   # 配置/文档/插件/市场等运行时文件
+    dist/OpenOfficeAgent/installer/setup_environment.exe  # 一键环境搭建器
+安装包：installer/Output/OOA-Setup-x.x.x.exe（Inno Setup 编译）
 
 提示：
   * PyQt6-WebEngine 体积较大，打包后目录约 300~500 MB 属正常。
@@ -124,7 +124,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="AgentBrowser",
+    name="OpenOfficeAgent",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -144,7 +144,7 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name="AgentBrowser",
+    name="OpenOfficeAgent",
 )
 
 # 附带的一键环境搭建器（独立小工具，带控制台）

@@ -14,7 +14,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class TtsTool(ToolPlugin):
@@ -23,7 +23,7 @@ class TtsTool(ToolPlugin):
     def __init__(self):
         self.config: dict = {}
         self.voice: str = "zh-CN-XiaoxiaoNeural"
-        self.save_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/tts")
+        self.save_dir: str = os.path.expanduser("~/OOAWorkspace/tts")
 
     def get_name(self) -> str:
         return "tts_tool"
@@ -35,7 +35,7 @@ class TtsTool(ToolPlugin):
         super().configure(config)
         self.voice = self.config.get("voice", "zh-CN-XiaoxiaoNeural")
         self.save_dir = os.path.expanduser(
-            self.config.get("save_dir", "~/AgentBrowserWorkspace/tts")
+            self.config.get("save_dir", "~/OOAWorkspace/tts")
         )
         os.makedirs(self.save_dir, exist_ok=True)
 

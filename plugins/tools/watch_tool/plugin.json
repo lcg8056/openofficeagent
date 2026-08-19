@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "页面监听：等待某页面出现指定内容或内容变化（实现“当 A 有新内容时”的触发），配合搬运流水线使用",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:WatchTool"

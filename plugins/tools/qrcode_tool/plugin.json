@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "二维码生成与识别（开源组装：qrcode + pyzbar）",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:QrcodeTool",
     "default_config": {
-        "save_dir": "~/AgentBrowserWorkspace/qrcodes"
+        "save_dir": "~/OOAWorkspace/qrcodes"
     }
 }

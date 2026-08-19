@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "定时任务（开源组装：schedule），定时执行 Agent 指令",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:SchedulerTool",
     "default_config": {
-        "persist_file": "~/AgentBrowserWorkspace/scheduler_tasks.json"
+        "persist_file": "~/OOAWorkspace/scheduler_tasks.json"
     }
 }

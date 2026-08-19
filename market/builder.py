@@ -22,7 +22,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser.market")
+    logger = logging.getLogger("openofficeagent.market")
 
 
 #: 打包时排除的目录/文件

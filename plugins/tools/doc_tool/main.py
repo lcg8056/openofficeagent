@@ -14,7 +14,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class DocTool(ToolPlugin):
@@ -22,7 +22,7 @@ class DocTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.save_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/docs")
+        self.save_dir: str = os.path.expanduser("~/OOAWorkspace/docs")
 
     def get_name(self) -> str:
         return "doc_tool"
@@ -33,7 +33,7 @@ class DocTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.save_dir = os.path.expanduser(
-            self.config.get("save_dir", "~/AgentBrowserWorkspace/docs")
+            self.config.get("save_dir", "~/OOAWorkspace/docs")
         )
         os.makedirs(self.save_dir, exist_ok=True)
 

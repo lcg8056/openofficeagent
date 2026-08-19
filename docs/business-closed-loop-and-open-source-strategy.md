@@ -1,4 +1,4 @@
-﻿# Agent Browser 业务全链路与开源分发架构设计
+﻿# Open Office Agent 业务全链路与开源分发架构设计
 
 > 版本：v1.0 ｜ 本文档整理完整业务闭环、开源/闭源分层策略、代码下载与分发架构。
 
@@ -10,7 +10,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                       用户端（Agent Browser 应用）                    │
+│                       用户端（Open Office Agent 应用）                    │
 │                                                                     │
 │  安装（一键/Inno Setup）                                             │
 │    → 自动装 Ollama + qwen2.5:1.5b（本地兜底 LLM）                    │
@@ -100,7 +100,7 @@
 ### 2.4 开源仓库规划（GitHub）
 
 ```
-agentbrowser/agentbrowser        # 🟢 公开仓库（MIT）
+openofficeagent/ooa        # 🟢 公开仓库（MIT）
 ├── README.md                    # 介绍 + 快速开始 + 开源组件清单
 ├── LICENSE                      # MIT
 ├── sdk/                         # 插件开发 SDK（开放）
@@ -110,7 +110,7 @@ agentbrowser/agentbrowser        # 🟢 公开仓库（MIT）
 ├── installer/                   # 打包配置（开放）
 └── .github/                     # 贡献指南/issue 模板
 
-agentbrowser/core-private        # 🔴 私有仓库（商业授权）
+openofficeagent/core-private        # 🔴 私有仓库（商业授权）
 └── core/ admin/ ops/            # 核心引擎/官方后台/AutoOps
 ```
 
@@ -122,7 +122,7 @@ agentbrowser/core-private        # 🔴 私有仓库（商业授权）
 
 | 分发对象 | 用户 | 开发者/插件作者 | 运营方 |
 |---|---|---|---|
-| **二进制安装包** | GitHub Releases / 官网下载站（`AgentBrowser-Setup-*.exe` + SHA256） | 同左 | 构建产物归档 |
+| **二进制安装包** | GitHub Releases / 官网下载站（`OpenOfficeAgent-Setup-*.exe` + SHA256） | 同左 | 构建产物归档 |
 | **源码（开源层）** | — | GitHub 公开仓库 clone | 只读 |
 | **源码（商业层）** | — | 授权后私有仓库 / 源码订阅 | 读写 |
 | **插件** | 应用内插件市场（一键安装） | 上传 → 审核 → 发布 | 市场服务器 |
@@ -132,7 +132,7 @@ agentbrowser/core-private        # 🔴 私有仓库（商业授权）
 ### 3.2 下载中心设计（官网）
 
 ```
-agentbrowser.com/download
+openofficeagent.com/download
 ├── 最新版安装包（Windows / macOS / Linux 按需）
 ├── SHA256SUMS.txt（校验）
 ├── 版本历史 / Release Notes

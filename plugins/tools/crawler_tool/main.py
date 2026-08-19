@@ -20,7 +20,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class CrawlerTool(ToolPlugin):
@@ -28,7 +28,7 @@ class CrawlerTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.save_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/crawls")
+        self.save_dir: str = os.path.expanduser("~/OOAWorkspace/crawls")
 
     def get_name(self) -> str:
         return "crawler_tool"
@@ -39,7 +39,7 @@ class CrawlerTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.save_dir = os.path.expanduser(
-            self.config.get("save_dir", "~/AgentBrowserWorkspace/crawls")
+            self.config.get("save_dir", "~/OOAWorkspace/crawls")
         )
         os.makedirs(self.save_dir, exist_ok=True)
 
@@ -72,7 +72,7 @@ class CrawlerTool(ToolPlugin):
 
     @staticmethod
     def _fetch(url: str, timeout: int = 20) -> str:
-        resp = requests.get(url, headers={"User-Agent": "AgentBrowser/1.0"}, timeout=timeout)
+        resp = requests.get(url, headers={"User-Agent": "OpenOfficeAgent/1.0"}, timeout=timeout)
         resp.raise_for_status()
         return resp.text
 

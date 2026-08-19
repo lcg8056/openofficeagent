@@ -1,1 +1,1 @@
-"""Agent Browser 内置开源社区包"""
+"""Open Office Agent 内置开源社区包"""

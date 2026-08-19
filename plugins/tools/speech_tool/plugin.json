@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "语音转文字（开源组装：OpenAI Whisper）",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:SpeechTool",

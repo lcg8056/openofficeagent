@@ -1,15 +1,15 @@
-# Agent Workbench（AWB）· 插件生态仓库（开源层）
+# Open Office Agent（OOA）· 插件生态仓库（开源层）
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Agent Workbench（简称 AWB）** 是给办公室白领的**网页效率工作台**：
+**Open Office Agent（OOA，中文名：开源办公助手）** 是给办公室白领的**网页效率工作台**：
 很多工作必须在网页上完成，却充满了机械性重复点击——查系统、填表格、传文件、批量下载。
-AWB 让 AI Agent 替你做这些事：一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存。
+OOA 让 AI Agent 替你做这些事：一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存。
 驾驶舱霓虹 UI · 插件化架构 · 本地 LLM 兜底 · 一切插件皆由开源项目组装。
 
-> ⚠️ 本仓库是 AWB 的 **开源层（插件生态）**。
+> ⚠️ 本仓库是 OOA 的 **开源层（插件生态）**。
 > 完整应用（含核心 Agent 引擎、官方后台、会员系统）通过官方安装包分发：
-> **请到 [官网/Releases](https://github.com/agentbrowser/agentbrowser/releases) 下载 `AWB-Setup-*.exe` 一键安装**。
+> **请到 [官网/Releases](https://github.com/openofficeagent/ooa/releases) 下载 `OOA-Setup-*.exe` 一键安装**。
 
 ## 本仓库包含什么（MIT 开源）
 
@@ -27,8 +27,8 @@ AWB 让 AI Agent 替你做这些事：一句话描述目标，Agent 自己打开
 ## 快速开始：开发你的第一个插件
 
 ```bash
-git clone https://github.com/agentbrowser/agentbrowser.git
-cd agentbrowser
+git clone https://github.com/openofficeagent/ooa.git
+cd openofficeagent
 pip install -r requirements.txt
 ```
 
@@ -103,4 +103,4 @@ curl -X POST http://127.0.0.1:8765/api/plugins \
 
 ## 许可证
 
-[MIT](LICENSE) © Agent Workbench Team（第三方组件保留各自许可证，见 docs/plugins.md）
+[MIT](LICENSE) © Open Office Agent Team（第三方组件保留各自许可证，见 docs/plugins.md）

@@ -1,9 +1,9 @@
-# 💰 省成本架构（Cost Guard）— Agent Workbench 的护城河
+# 💰 省成本架构（Cost Guard）— Open Office Agent 的护城河
 
 ## 为什么省成本是护城河
 
 用户对 token 消耗高度敏感。**同样的功能，谁便宜用户用谁**。
-Agent Workbench 通过"本地优先 + 缓存 + 裁剪"把云端 token 消耗降到最低，
+Open Office Agent 通过"本地优先 + 缓存 + 裁剪"把云端 token 消耗降到最低，
 实现：**0 基础小白用 Agent 自动化工作，还便宜** → 用户规模 → 护城河。
 
 ## 三大策略（全部本地优先，开源组件组装）

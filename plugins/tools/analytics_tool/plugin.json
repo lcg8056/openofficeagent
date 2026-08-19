@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "分析型数据库（开源组装：duckdb），SQL 分析 CSV/Parquet/已有数据",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:AnalyticsTool",
     "default_config": {
-        "db_dir": "~/AgentBrowserWorkspace/db"
+        "db_dir": "~/OOAWorkspace/db"
     }
 }

@@ -1,10 +1,10 @@
-# Agent Browser 用户文档站配置
+# Open Office Agent 用户文档站配置
 # 预览：mkdocs serve    构建：mkdocs build
-site_name: Agent Workbench (AWB) 文档
-site_description: Agent Workbench - 个人网页效率工作台，让 AI 替你在网页上完成重复操作
-site_author: Agent Workbench Team
-repo_url: https://github.com/agentbrowser/agentbrowser
-repo_name: agentbrowser/agentbrowser
+site_name: Open Office Agent (OOA) 文档
+site_description: Open Office Agent - 个人网页效率工作台，让 AI 替你在网页上完成重复操作
+site_author: Open Office Agent Team
+repo_url: https://github.com/openofficeagent/ooa
+repo_name: openofficeagent/ooa
 edit_uri: edit/main/docs/
 
 theme:
@@ -66,13 +66,14 @@ markdown_extensions:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/agentbrowser/agentbrowser
+      link: https://github.com/openofficeagent/ooa
   generator: false
 
-copyright: Copyright &copy; 2025 Agent Browser Team · 全部能力由开源项目组装
+copyright: Copyright &copy; 2025 Open Office Agent Team · 全部能力由开源项目组装
 
 nav:
   - 首页: index.md
+  - OOA V1.0 白皮书: WHITEPAPER.md
   - 快速开始:
     - quickstart.md
     - 一键安装: quickstart/one-click-install.md
@@ -90,8 +91,8 @@ nav:
   - FAQ: faq.md
   - 技术文档:
     - 业务全链路与开源分发架构: business-closed-loop-and-open-source-strategy.md
-    - Agent Browser 完整项目开发文档: "Agent Browser - 完整项目开发文档.md"
-    - Agent Browser 完整项目交付文档: "Agent Browser - 完整项目交付文档.md"
-    - 技术架构与核心功能: "Agent Browser - 技术架构与核心功能说明文档.md"
-    - 用户个性化与记忆系统: "Agent Browser 用户个性化与记忆系统 — 技术架构说明.md"
-    - 进化路线图：个人 Agent 操作系统: "Agent Browser 进化路线图：个人 Agent 操作系统.md"
+    - Open Office Agent 完整项目开发文档: "Open Office Agent - 完整项目开发文档.md"
+    - Open Office Agent 完整项目交付文档: "Open Office Agent - 完整项目交付文档.md"
+    - 技术架构与核心功能: "Open Office Agent - 技术架构与核心功能说明文档.md"
+    - 用户个性化与记忆系统: "Open Office Agent 用户个性化与记忆系统 — 技术架构说明.md"
+    - 进化路线图：个人 Agent 操作系统: "Open Office Agent 进化路线图：个人 Agent 操作系统.md"

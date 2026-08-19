@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "导航到新的 URL",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:NavigateTool"

@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "示例插件：回显文本（插件开发入门模板）",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:ExampleEchoTool"

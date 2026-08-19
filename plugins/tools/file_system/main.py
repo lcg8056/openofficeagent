@@ -3,7 +3,7 @@
 参考架构文档"文件系统能力"章节设计
 
 安全模型：
-- 默认沙箱：只能访问工作目录（默认 ~/AgentBrowserWorkspace）
+- 默认沙箱：只能访问工作目录（默认 ~/OOAWorkspace）
 - 默认拒绝：沙箱外的路径需要用户授权（permission_handler 弹窗确认）
 - 路径校验：normpath 规范化，防目录穿越
 - 操作日志：所有文件操作记录日志
@@ -24,7 +24,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class FileSystemTool(ToolPlugin):
@@ -32,7 +32,7 @@ class FileSystemTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.workspace: str = os.path.expanduser("~/AgentBrowserWorkspace")
+        self.workspace: str = os.path.expanduser("~/OOAWorkspace")
         self.allowed_paths: List[str] = []
         self.permission_handler: Optional[Callable] = None
 
@@ -44,7 +44,7 @@ class FileSystemTool(ToolPlugin):
 
     def configure(self, config: dict):
         super().configure(config)
-        workspace = self.config.get("workspace", "~/AgentBrowserWorkspace")
+        workspace = self.config.get("workspace", "~/OOAWorkspace")
         self.workspace = os.path.abspath(os.path.expanduser(workspace))
         os.makedirs(self.workspace, exist_ok=True)
         self.allowed_paths = [self.workspace]

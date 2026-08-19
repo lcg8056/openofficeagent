@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "llm_adapter",
     "description": "多 LLM 适配器插件（Ollama / OpenAI / DeepSeek / Claude），通过配置切换 Provider",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "permissions": [],

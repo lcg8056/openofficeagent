@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "skill",
     "description": "自动登录微博（账号密码在插件配置中设置）",
-    "author": "AgentBrowser",
+    "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": ["navigate_tool", "fill_tool", "click_tool"],
     "entry_point": "main.py:WeiboLoginSkill",

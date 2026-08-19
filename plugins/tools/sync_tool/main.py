@@ -26,7 +26,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class SyncTool(ToolPlugin):
@@ -34,7 +34,7 @@ class SyncTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.sync_dir: str = os.path.expanduser("~/.agentbrowser/users/default")
+        self.sync_dir: str = os.path.expanduser("~/.openofficeagent/users/default")
         self.include: list = ["preferences", "memory"]
         self.remote_url: str = ""
 
@@ -47,7 +47,7 @@ class SyncTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.sync_dir = os.path.expanduser(
-            self.config.get("sync_dir", "~/.agentbrowser/users/default")
+            self.config.get("sync_dir", "~/.openofficeagent/users/default")
         )
         self.include = self.config.get("include", ["preferences", "memory"])
         self.remote_url = self.config.get("remote_url", "")
@@ -89,9 +89,9 @@ class SyncTool(ToolPlugin):
     def _ensure_identity(self, repo):
         """确保 git 有提交者身份（缺失时用默认）"""
         if not repo.config_reader().get_value("user", "name", None):
-            repo.config_writer().set_value("user", "name", "Agent Browser").release()
+            repo.config_writer().set_value("user", "name", "Open Office Agent").release()
         if not repo.config_reader().get_value("user", "email", None):
-            repo.config_writer().set_value("user", "email", "agent@agentbrowser.local").release()
+            repo.config_writer().set_value("user", "email", "agent@openofficeagent.local").release()
 
     def _collect_sync_files(self) -> list:
         """收集要同步的目录内容（含 .gitignore 排除凭据）"""

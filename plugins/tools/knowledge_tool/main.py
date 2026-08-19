@@ -17,7 +17,7 @@ except ImportError:
     import logging
 
     logging.basicConfig(level=logging.INFO)
-    logger = logging.getLogger("agentbrowser")
+    logger = logging.getLogger("openofficeagent")
 
 
 class KnowledgeTool(ToolPlugin):
@@ -25,7 +25,7 @@ class KnowledgeTool(ToolPlugin):
 
     def __init__(self):
         self.config: dict = {}
-        self.db_dir: str = os.path.expanduser("~/AgentBrowserWorkspace/knowledge")
+        self.db_dir: str = os.path.expanduser("~/OOAWorkspace/knowledge")
         self._client = None
         self._collection = None
 
@@ -38,7 +38,7 @@ class KnowledgeTool(ToolPlugin):
     def configure(self, config: dict):
         super().configure(config)
         self.db_dir = os.path.expanduser(
-            self.config.get("db_dir", "~/AgentBrowserWorkspace/knowledge")
+            self.config.get("db_dir", "~/OOAWorkspace/knowledge")
         )
         os.makedirs(self.db_dir, exist_ok=True)
 
