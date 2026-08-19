@@ -48,7 +48,16 @@ Open Office Agent 面向"傻瓜式安装"：**用户不需要接触命令行、�
 | `make_checksums.py` | 发布产物 SHA256 校验和生成器（默认扫描 installer/Output 与 dist） |
 | `README.md` | 本文档 |
 
-## 开发者构建流程
+## 一键构建（推荐）
+
+在 Windows 上**双击 `build.bat`**（或命令行 `build.bat`）即可自动完成：
+PyInstaller 打包 → Inno Setup 编译 → SHA256 校验和，产物 `installer\Output\OOA-Setup-1.0.0.exe`。
+
+前置条件：
+- Python venv（`python -m venv venv` + `venv\Scripts\activate` + `pip install -r requirements-all.txt pyinstaller`）
+- Inno Setup 6（[官网下载](https://jrsoftware.org/isinfo.php)）+ [中文语言包](https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation)
+
+## 开发者构建流程（手动）
 
 ```bat
 :: 1) 先保证依赖装好
