@@ -13,7 +13,9 @@
     data-click-info 的 extra.url（双层 URL 编码）解出，避免拿到 m.baidu.com 跳转链。
 - api（预留）：配 api_url+api_key 走结构化 JSON，未来接 API 不改上层动作。
 
-合规：正常 UA、单请求超时、无并发轰炸；不绕验证码/不破反爬；高频商用请改 API 后端。
+合规：正常 UA、单请求超时、单请求串行、无并发/批量；不绕验证码/不破反爬。
+产品原则：用户按真人节奏使用，系统永远只是"人的助手"，不做高频批量检索；
+若未来接入平台官方 API，可切换 api 后端，但仍遵守单任务真人节奏。
 
 动作：
 - search:       query 搜索（engine=bing|baidu|auto 默认 bing，top_k=10，site=，dedup=true，sort=relevance|none）
