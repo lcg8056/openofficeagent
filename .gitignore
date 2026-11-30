@@ -67,6 +67,8 @@ core/workflow.py
 core/cost_guard.py
 core/_extracted_*.txt
 ui/
+gateway/
+data/
 tools/*
 !tools/align_guard/
 tools/align_guard/*

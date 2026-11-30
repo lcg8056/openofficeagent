@@ -48,7 +48,7 @@ PUBLIC_WHITELIST_PREFIXES = [
 PUBLIC_WHITELIST_FILES = {
     "README.md", "LICENSE", "CONTRIBUTING.md", "requirements.txt",
     "mkdocs.yml", "build.bat", ".gitignore", "core/plugin_manager.py",
-    "config.example.json",
+    "config.example.json", "ARCHITECTURE.md",
 }
 # 白名单前缀内仍需排除（含核心源码的文档 / 生成脚本等）
 PUBLIC_DENY = [
