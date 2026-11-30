@@ -1,0 +1,17 @@
+{
+    "name": "search_engine",
+    "version": "1.1.0",
+    "type": "tool",
+    "description": "统一搜索服务（零成本网页抓取后端 + 可插拔 API 后端）：search(query) 直接返回结构化的标题/链接/摘要并筛选，Bing 默认、百度移动页可回退",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:SearchEngineTool",
+    "default_config": {
+        "timeout": 20,
+        "default_engine": "bing",
+        "cache_dir": "~/.openofficeagent/search_cache",
+        "api_url": "",
+        "api_key": ""
+    }
+}
