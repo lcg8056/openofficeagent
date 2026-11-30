@@ -1,6 +1,6 @@
 {
     "name": "preferences_tool",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "type": "tool",
     "description": "用户偏好（开源组装：pyyaml），持久化用户画像与输出偏好",
     "author": "OpenOfficeAgent",

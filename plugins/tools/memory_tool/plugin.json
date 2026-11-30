@@ -1,6 +1,6 @@
 {
     "name": "memory_tool",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "type": "tool",
     "description": "永久记忆（开源组装：SQLite + chromadb），结构化记忆 + 语义检索",
     "author": "OpenOfficeAgent",

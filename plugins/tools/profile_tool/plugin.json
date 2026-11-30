@@ -1,0 +1,15 @@
+{
+    "name": "profile_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "用户画像统一聚合（开源组装：pyyaml + sqlite3，聚合 preferences_tool 与 memory_tool）",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:ProfileTool",
+    "default_config": {
+        "preferences_file": "~/.openofficeagent/preferences/user_preferences.yaml",
+        "memory_dir": "~/.openofficeagent/memory",
+        "profile_dir": "~/.openofficeagent/profile"
+    }
+}

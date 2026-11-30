@@ -1,6 +1,6 @@
 {
     "name": "knowledge_tool",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "type": "tool",
     "description": "本地语义知识库（开源组装：chromadb 向量数据库）",
     "author": "OpenOfficeAgent",
