@@ -1,5 +1,11 @@
 ﻿# 首次启动配置
 
+> ⚠️ **先确认运行入口**：所有 Python 命令必须用项目级虚拟环境 `.venv` 的解释器
+> （`.venv\Scripts\python.exe`），不要用系统 Python。系统 Python 常缺 playwright/openai/loguru
+> 等依赖，会导致环境检测不通过、换机即瘫。建法：`py -3.12 -m venv .venv`，再用
+> `.venv\Scripts\python.exe -m pip install -r requirements.txt` 装依赖。
+> `python run_headless.py --check` 可对自检，非 `.venv` 解释器会收到显著警告。
+
 首次启动的配置向导共 4 步，全部图形化操作。
 
 ## 步骤 1：欢迎页
@@ -16,6 +22,10 @@
 - 浏览器内核 Chromium（Playwright）
 
 点击 **⚡ 一键安装缺失组件** 自动补齐，输出实时回显。也可直接跳过。
+
+> ℹ️ **已知环境例外**：Windows + Python 3.12 且未装 MSVC C++ 构建工具时，`misaka`（内嵌社区 FlaskBB 的
+> Markdown 依赖）无预编译 wheel，源码编译会失败并使整批安装中断。它只影响内嵌社区，不影响 Agent 主链路。
+> 可装 Visual Studio Build Tools 后补齐，或暂不使用社区功能时跳过该项。详见仓库 README 的「已知环境例外」。
 
 ## 步骤 3：选择默认 LLM Provider
 
