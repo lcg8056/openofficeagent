@@ -47,6 +47,10 @@ Thumbs.db
 config.local.json
 admin_password.txt
 
+# 运行时目录（原文件内的行尾注释不会被 git 识别为注释，这里补纯模式）
+profiles/
+downloads/
+
 # 商业核心层（仅本地/服务器私域/加密桶，禁止进入公开 GitHub）
 main.py
 run_headless.py
