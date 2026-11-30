@@ -52,7 +52,7 @@ profiles/
 downloads/
 
 # 商业核心层（仅本地/服务器私域/加密桶，禁止进入公开 GitHub）
-main.py
+/main.py
 run_headless.py
 verify_gui.py
 agent_service.py

@@ -1,0 +1,12 @@
+{
+  "name": "browser_kit",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "浏览器自动化工具箱：网页识别、智能填表、点击、下拉、复选、截图、登录态、等待、iframe、弹窗、表格抓取、无限滚动",
+  "author": "OpenOfficeAgent",
+  "license": "MIT",
+  "dependencies": [],
+  "permissions": [],
+  "entry_point": "main.py:BrowserKitTool",
+  "default_config": {}
+}
