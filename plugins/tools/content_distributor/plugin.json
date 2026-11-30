@@ -1,0 +1,10 @@
+{
+    "name": "content_distributor",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "内容批量分发引流：一次编辑，自动发布到多个web平台（复用持久化登录态+语义化Agent，抗页面改版）",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:ContentDistributorTool"
+}
