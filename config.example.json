@@ -1,0 +1,31 @@
+{
+  "_notice": "公开模板：禁止填入真实密钥。真实 Key 只走服务端凭证或本地环境变量。",
+  "app_name": "Open Office Agent",
+  "version": "1.0.0",
+  "market_url": "http://127.0.0.1:8765",
+  "default_llm": "llm_adapter",
+  "default_session": "default",
+  "agent_max_steps": 30,
+  "theme": "cockpit",
+  "llm": {
+    "provider": "deepseek",
+    "providers": {
+      "deepseek": {
+        "api_key": "${DEEPSEEK_API_KEY}",
+        "base_url": "https://api.deepseek.com/v1",
+        "model": "deepseek-chat"
+      },
+      "ollama": {
+        "base_url": "http://127.0.0.1:11434/v1",
+        "model": "qwen2.5:1.5b"
+      }
+    }
+  },
+  "browser": {
+    "headless": true,
+    "max_steps": 10
+  },
+  "security": {
+    "require_confirm_for_publish": true
+  }
+}

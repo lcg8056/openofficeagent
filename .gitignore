@@ -67,7 +67,10 @@ core/workflow.py
 core/cost_guard.py
 core/_extracted_*.txt
 ui/
-tools/
+tools/*
+!tools/align_guard/
+tools/align_guard/*
+!tools/align_guard/align_guard.py
 private-docs/
 private-state/
 sync-state/
