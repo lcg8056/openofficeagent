@@ -55,6 +55,8 @@ downloads/
 main.py
 run_headless.py
 verify_gui.py
+agent_service.py
+core/browser_backend.py
 requirements-all.txt
 RESTORE_STATUS.md
 config.json
