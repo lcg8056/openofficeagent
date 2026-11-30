@@ -1,0 +1,13 @@
+{
+    "name": "knowledge_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "本地语义知识库（开源组装：chromadb 向量数据库）",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:KnowledgeTool",
+    "default_config": {
+        "db_dir": "~/OOAWorkspace/knowledge"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "name": "skill_baidu_search",
+    "version": "1.0.0",
+    "type": "skill",
+    "description": "在百度搜索关键词，并把搜索结果保存到本地文件",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": ["navigate_tool", "fill_tool", "click_tool"],
+    "entry_point": "main.py:BaiduSearchSkill",
+    "default_config": {
+        "keyword": "Open Office Agent",
+        "save_dir": "~/OOAWorkspace"
+    }
+}

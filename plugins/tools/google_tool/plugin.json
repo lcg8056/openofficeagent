@@ -1,0 +1,14 @@
+{
+    "name": "google_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "Google 集成（开源组装：google-api-python-client）Gmail/Calendar/Drive",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:GoogleTool",
+    "default_config": {
+        "credentials_file": "~/OOAWorkspace/google/credentials.json",
+        "token_file": "~/OOAWorkspace/google/token.json"
+    }
+}

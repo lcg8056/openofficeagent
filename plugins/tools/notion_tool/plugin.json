@@ -1,0 +1,13 @@
+{
+    "name": "notion_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "Notion 读写（开源组装：notion-client）",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:NotionTool",
+    "default_config": {
+        "token": ""
+    }
+}

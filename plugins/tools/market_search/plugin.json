@@ -1,0 +1,10 @@
+{
+    "name": "market_search",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "语义检索插件市场：用自然语言描述需求找到合适插件，可自动安装后调用（Agent 任务缺工具时自动补工具）",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:MarketSearchTool"
+}

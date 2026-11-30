@@ -1,0 +1,14 @@
+{
+    "name": "tts_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "文字转语音（开源组装：Microsoft edge-tts）",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:TtsTool",
+    "default_config": {
+        "voice": "zh-CN-XiaoxiaoNeural",
+        "save_dir": "~/OOAWorkspace/tts"
+    }
+}

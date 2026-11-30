@@ -1,0 +1,10 @@
+{
+    "name": "clipboard_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "剪贴板操作：读取/写入剪贴板、粘贴内容到页面输入框、上传本地文件到网页",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:ClipboardTool"
+}

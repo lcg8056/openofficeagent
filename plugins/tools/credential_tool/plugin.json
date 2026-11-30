@@ -1,0 +1,14 @@
+{
+    "name": "credential_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "凭据安全存储（开源组装：keyring + cryptography），加密保存密码并自动填充表单",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:CredentialTool",
+    "default_config": {
+        "dir": "~/.openofficeagent/credentials",
+        "backend": "auto"
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "name": "email_send_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "发送邮件（开源组装：smtplib 标准库），支持附件",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:EmailSendTool",
+    "default_config": {
+        "smtp_host": "",
+        "smtp_port": 465,
+        "user": "",
+        "password": ""
+    }
+}

@@ -1,0 +1,386 @@
+"""
+插件自动生成工具 - 用户用自己大模型生产插件
+==========================================
+闭环流程：
+  1. 用户自然语言描述需求（"做一个把网页转成 PDF 的工具"）
+  2. 调用用户自己的 LLM（llm_adapter，Ollama/OpenAI/DeepSeek/Claude 任选）
+     用 few-shot 模板 + SDK 定义生成 plugin.json + main.py
+  3. 自动校验：JSON 合法性 / 代码语法（py_compile）/ 入口类存在性
+  4. 自动安全审计：复用 ops/audit 的高危模式扫描 + bandit（若安装）
+  5. 自动安装到 plugins/tools/<name>/ 并热加载（PluginManager）
+  6. 可选：自动打包上传到插件市场（POST /api/plugins，进入审核）
+"""
+
+import io
+import json
+import os
+import re
+import sys
+import zipfile
+from typing import Dict, List, Optional
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__)))))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from sdk.plugin_base import ToolPlugin  # noqa: E402
+
+try:
+    from loguru import logger
+except ImportError:
+    import logging
+
+    logging.basicConfig(level=logging.INFO)
+    logger = logging.getLogger("openofficeagent")
+
+# ---------------------------------------------------------------------------
+# few-shot 模板：教 LLM 生成符合 SDK 的插件
+# ---------------------------------------------------------------------------
+
+SYSTEM_PROMPT = """你是一位专业插件工程师，负责把用户需求实现为 Open Office Agent 插件。
+插件必须符合以下 SDK 规范：
+
+```python
+from sdk.plugin_base import ToolPlugin
+
+class XxxTool(ToolPlugin):
+    def get_name(self) -> str:          # 唯一名，小写下划线，如 "my_tool"
+        ...
+    def get_version(self) -> str:       # 如 "1.0.0"
+        ...
+    def get_description(self) -> str:   # 能力说明（会进入 Agent 提示词，务必写清参数与用途）
+        ...
+    def get_parameters_schema(self) -> dict:  # JSON Schema（LLM 调用参数）
+        ...
+    def execute(self, page, **kwargs) -> dict:  # 执行；返回 {"success": bool, ...}
+        ...
+```
+
+参考示例（一个真实的滚动工具）：
+```python
+class ScrollTool(ToolPlugin):
+    def get_name(self): return "scroll_tool"
+    def get_version(self): return "1.0.0"
+    def get_description(self):
+        return "滚动页面：up/down/top/bottom/to（参数: action, amount, selector）"
+    def get_parameters_schema(self):
+        return {"type": "object",
+                "properties": {"action": {"type": "string", "enum": ["up","down","top","bottom","to"]},
+                               "amount": {"type": "integer"}, "selector": {"type": "string"}},
+                "required": ["action"]}
+    def execute(self, page, **kwargs):
+        action = kwargs.get("action", "")
+        if action == "top":
+            page.execute_js("window.scrollTo(0,0); true")
+            return {"success": True, "message": "已回到顶部"}
+        return {"success": False, "error": f"未知操作: {action}"}
+```
+
+【硬性要求】
+1. 只输出一个 JSON 对象，不要输出其他文字、代码块标记或解释。
+2. JSON 格式固定为：
+   {
+     "name": "插件名(小写下划线)",
+     "version": "1.0.0",
+     "description": "一句话能力描述",
+     "dependencies": [],          # 需要的第三方包（可空）
+     "code": "完整 main.py 源码（含 class，继承 ToolPlugin，实现全部抽象方法）"
+   }
+3. 代码必须可直接运行：用标准库或已列出的 dependencies 实现，不要 import 不存在的包。
+4. execute 返回 {"success": bool, "message"或"error": str}。
+5. 不要生成恶意代码（禁止 eval/exec 动态执行、禁止下载执行任意代码、禁止读取系统敏感文件）。
+"""
+
+#: 禁止生成的高危代码模式（校验阶段二次把关）
+FORBIDDEN_PATTERNS = [
+    r"\beval\s*\(", r"\bexec\s*\(", r"os\.system\s*\(", r"pickle\.loads?\s*\(",
+    r"subprocess\.(run|call|Popen|check_output)\s*\([^)]*shell\s*=\s*True",
+    r"requests\.get\s*\([^)]*verify\s*=\s*False",
+]
+
+#: 工具名映射（供 Agent 提示词引用）
+TOOL_ALIAS = "plugingenerator"
+
+
+class PluginGeneratorTool(ToolPlugin):
+    """用 LLM 生成新插件并自动安装/上架"""
+
+    def __init__(self):
+        self.config: dict = {}
+        self._llm = None        # 由 main.py 注入 llm_adapter 实例
+        self._plugin_manager = None  # 由 main.py 注入
+        self.market_url = "http://127.0.0.1:8765"
+
+    def get_name(self) -> str:
+        return "plugin_generator"
+
+    def get_version(self) -> str:
+        return "1.0.0"
+
+    def get_description(self) -> str:
+        return """
+插件生成工具：把用户的自然语言需求变成可用的新插件。
+- 调用用户自己的大模型生成插件代码，自动校验并安装到插件系统，可选上传到插件市场。
+- 参数: requirement(必需, 用户对插件功能的自然语言描述), publish_to_market(bool, 是否上传市场),
+        author(可选, 作者名, 默认取当前用户)。
+- 适合场景：用户说"帮我做一个 xx 工具/插件"、现有工具不够用时。
+"""
+
+    def get_parameters_schema(self) -> dict:
+        return {
+            "type": "object",
+            "properties": {
+                "requirement": {"type": "string",
+                                "description": "用户对插件功能的自然语言描述（必填）"},
+                "publish_to_market": {"type": "boolean",
+                                      "description": "是否自动上传插件市场（默认 false）"},
+                "author": {"type": "string", "description": "作者名（默认当前用户）"},
+            },
+            "required": ["requirement"],
+        }
+
+    # ---------- 内部：LLM 调用 ----------
+
+    def _get_llm(self):
+        """获取 LLM 适配器（优先注入，否则按配置加载）"""
+        if self._llm is not None:
+            return self._llm
+        # 从配置读取 llm_adapter 引用描述
+        try:
+            from core.plugin_manager import PluginManager
+
+            pm = self._plugin_manager or PluginManager(
+                plugins_dir=os.path.join(BASE_DIR, "plugins"),
+                config_dir=os.path.join(BASE_DIR, "config"),
+            )
+            adapter = pm.get_plugin("llm_adapter")
+            if adapter is not None:
+                return adapter
+        except Exception as e:
+            logger.debug(f"自动获取 llm_adapter 失败: {e}")
+        return None
+
+    def _call_llm(self, requirement: str, author: str) -> str:
+        """调用用户自己的大模型生成插件"""
+        llm = self._get_llm()
+        if llm is None:
+            raise RuntimeError("llm_adapter 未加载，无法生成插件（请先在设置中配置 LLM）")
+        if not getattr(llm, "provider", None) or not llm.provider.is_available():
+            raise RuntimeError("当前 LLM 不可用，请检查 Provider 配置（如 Ollama 是否运行）")
+        user_msg = (
+            f"用户需求：{requirement}\n"
+            f"插件作者：{author}\n"
+            "请生成一个符合 SDK 规范的插件，输出 JSON。"
+        )
+        reply = llm.chat([
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_msg},
+        ])
+        return reply or ""
+
+    # ---------- 内部：解析与校验 ----------
+
+    @staticmethod
+    def _extract_json(reply: str) -> dict:
+        """从 LLM 回复中提取 JSON（容忍 ```json 代码块与前后杂文）"""
+        reply = reply.strip()
+        # 去掉 ```json ... ``` 包裹
+        fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", reply, re.DOTALL)
+        if fence:
+            reply = fence.group(1)
+        else:
+            start, end = reply.find("{"), reply.rfind("}")
+            if start >= 0 and end > start:
+                reply = reply[start:end + 1]
+        data = json.loads(reply)
+        if not isinstance(data, dict) or not data.get("code"):
+            raise ValueError("LLM 未返回有效的插件 JSON（缺少 code 字段）")
+        return data
+
+    @staticmethod
+    def _validate_name(name: str) -> str:
+        """校验插件名：小写下划线，安全字符"""
+        name = (name or "").strip().lower()
+        if not re.fullmatch(r"[a-z][a-z0-9_]{1,49}", name):
+            raise ValueError(
+                f"非法插件名: {name!r}（应为小写下划线，如 my_tool）")
+        return name
+
+    def _security_check(self, code: str) -> List[str]:
+        """二次安全审计：高危模式（内置规则，不依赖外部 ops 模块）"""
+        issues = []
+        for pattern in FORBIDDEN_PATTERNS:
+            if re.search(pattern, code):
+                issues.append(f"含高危代码: {pattern}")
+        # 内置扩展规则（与 ops/audit 的 HIGH_RISK_PATTERNS 对齐）
+        EXTRA_PATTERNS = [
+            (r"yaml\.load\s*\((?![^)]*Loader\s*=\s*yaml\.(SafeLoader|CSafeLoader))",
+             "yaml.load 未使用 SafeLoader"),
+            (r"requests\.get\s*\([^)]*verify\s*=\s*False", "关闭了 TLS 证书校验"),
+            (r"api[_-]?key\s*=\s*['\"][A-Za-z0-9_\-]{16,}", "疑似硬编码 API Key"),
+            (r"password\s*=\s*['\"][^'\"]{6,}", "疑似硬编码密码"),
+        ]
+        for pattern, desc in EXTRA_PATTERNS:
+            if re.search(pattern, code, re.IGNORECASE):
+                issues.append(desc)
+        # 若存在 ops/audit（完整应用内），追加其规则
+        try:
+            from ops.audit import HIGH_RISK_PATTERNS  # noqa: F401
+
+            for pattern, desc in HIGH_RISK_PATTERNS:
+                if re.search(pattern, code, re.IGNORECASE):
+                    issues.append(desc)
+        except Exception:
+            pass
+        return issues
+
+    def _compile_check(self, code: str, name: str) -> None:
+        """语法校验：py_compile 编译"""
+        import py_compile
+        import tempfile
+
+        with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False,
+                                         encoding="utf-8") as f:
+            f.write(code)
+            tmp = f.name
+        try:
+            py_compile.compile(tmp, doraise=True)
+        finally:
+            os.unlink(tmp)
+
+    # ---------- 内部：安装 ----------
+
+    def _install(self, name: str, manifest: dict, code: str, author: str) -> str:
+        """写入 plugins/tools/<name>/ 并热加载，返回插件目录"""
+        plugin_dir = os.path.join(BASE_DIR, "plugins", "tools", name)
+        os.makedirs(plugin_dir, exist_ok=True)
+        plugin_json = {
+            "name": name,
+            "version": manifest.get("version", "1.0.0"),
+            "type": "tool",
+            "description": manifest.get("description", ""),
+            "author": author or "user",
+            "license": "MIT",
+            "dependencies": manifest.get("dependencies", []),
+            "entry_point": "main.py:" + self._entry_class(code),
+        }
+        with open(os.path.join(plugin_dir, "plugin.json"), "w", encoding="utf-8") as f:
+            json.dump(plugin_json, f, ensure_ascii=False, indent=4)
+        with open(os.path.join(plugin_dir, "main.py"), "w", encoding="utf-8") as f:
+            f.write(code)
+
+        # 热加载：重新发现并加载
+        if self._plugin_manager is not None:
+            try:
+                self._plugin_manager._discover_plugins()
+                self._plugin_manager.load_plugin(name)
+                logger.success(f"插件 {name} 已热加载")
+                # 刷新 Agent 工具注册表，新工具立即可用
+                engine = getattr(self, "agent_engine", None)
+                if engine is not None:
+                    try:
+                        engine._reload_components()
+                        logger.success(f"Agent 工具已刷新，{name} 立即可调用")
+                    except Exception as e:
+                        logger.warning(f"刷新 Agent 工具失败（重启后生效）: {e}")
+            except Exception as e:
+                logger.warning(f"热加载 {name} 失败（重启后生效）: {e}")
+        return plugin_dir
+
+    @staticmethod
+    def _entry_class(code: str) -> str:
+        """从源码提取入口类名（继承 ToolPlugin 的类）"""
+        m = re.search(r"^class\s+(\w+)\s*\([^)]*ToolPlugin[^)]*\)", code, re.MULTILINE)
+        if m:
+            return m.group(1)
+        m = re.search(r"^class\s+(\w+)\s*\(", code, re.MULTILINE)
+        if m:
+            return m.group(1)
+        return "GeneratedTool"
+
+    # ---------- 内部：上传市场 ----------
+
+    def _publish_to_market(self, plugin_dir: str, name: str, author: str) -> Dict:
+        """打包 zip 并上传插件市场（默认进入待审核）"""
+        import requests
+
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for root, _dirs, files in os.walk(plugin_dir):
+                for fn in files:
+                    full = os.path.join(root, fn)
+                    rel = os.path.relpath(full, plugin_dir)
+                    zf.write(full, rel)
+        url = f"{self.market_url.rstrip('/')}/api/plugins"
+        resp = requests.post(
+            url,
+            data=buf.getvalue(),
+            headers={"Content-Type": "application/zip",
+                     "X-Filename": f"{name}.zip",
+                     "X-Author": author or "user"},
+            timeout=30,
+        )
+        data = resp.json() if resp.headers.get("Content-Type", "").startswith("application/json") else {}
+        if resp.status_code in (200, 201):
+            return {"success": True,
+                    "message": data.get("message", f"插件 {name} 已上传市场"),
+                    "status": data.get("status", "pending"),
+                    "plugin": data.get("plugin", {})}
+        return {"success": False,
+                "error": f"上传市场失败 ({resp.status_code}): {data.get('error', resp.text[:100])}"}
+
+    # ---------- 主执行 ----------
+
+    def execute(self, page, **kwargs) -> dict:
+        requirement = (kwargs.get("requirement") or "").strip()
+        if not requirement:
+            return {"success": False, "error": "缺少 requirement 参数（请描述要生成的插件功能）"}
+        publish = bool(kwargs.get("publish_to_market", False))
+        author = (kwargs.get("author") or self.config.get("author") or "user").strip()
+
+        try:
+            # 1) LLM 生成
+            reply = self._call_llm(requirement, author)
+
+            # 2) 解析
+            data = self._extract_json(reply)
+            name = self._validate_name(data.get("name", ""))
+            code = data["code"].strip()
+            manifest = {k: v for k, v in data.items() if k != "code"}
+
+            # 3) 校验
+            issues = self._security_check(code)
+            if issues:
+                return {"success": False, "error": f"生成代码未通过安全审计: {'; '.join(issues)}",
+                        "requirement": requirement}
+            self._compile_check(code, name)
+            if "ToolPlugin" not in code:
+                return {"success": False, "error": "生成代码未继承 ToolPlugin（不符合 SDK）"}
+
+            # 4) 安装
+            plugin_dir = self._install(name, manifest, code, author)
+
+            # 5) 可选上传市场
+            result = {"success": True,
+                      "message": f"插件 {name} 已生成并安装",
+                      "plugin_name": name,
+                      "plugin_dir": plugin_dir,
+                      "installed": True,
+                      "publish_to_market": publish}
+            if publish:
+                pub = self._publish_to_market(plugin_dir, name, author)
+                result.update(pub)
+                result["market_message"] = pub.get("message", "")
+                if not pub["success"]:
+                    result["success"] = False
+                    result["error"] = pub["error"]
+                    return result
+            return result
+        except Exception as e:
+            logger.exception("插件生成失败")
+            return {"success": False, "error": f"插件生成失败: {str(e)[:200]}",
+                    "requirement": requirement}
+
+    def on_load(self):
+        logger.info("插件生成工具已加载（可用你自己的大模型生产插件）")

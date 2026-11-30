@@ -1,0 +1,13 @@
+{
+    "name": "chart_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "数据可视化（开源组装：matplotlib）",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:ChartTool",
+    "default_config": {
+        "save_dir": "~/OOAWorkspace/charts"
+    }
+}

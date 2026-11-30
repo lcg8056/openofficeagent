@@ -1,0 +1,10 @@
+{
+    "name": "rss_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "RSS 订阅阅读（开源组装：feedparser）",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:RssTool"
+}

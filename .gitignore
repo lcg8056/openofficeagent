@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+*.spec.bak
+
+# 虚拟环境
+venv/
+.venv/
+
+# 运行时数据（用户数据、本地数据库、日志）
+~/.openofficeagent/
+logs/
+*.db
+*.sqlite
+market/data/
+community/instance/
+community/*.sqlite
+ops/data/                  # AutoOps 运行时报告/关键词库
+installer/Output/          # Inno Setup 打包产物（安装包）
+profiles/                  # 浏览器 Profile（会话数据）
+downloads/                 # 下载目录
+
+# 测试产物
+_test_data/
+_test_*/
+site_test/
+_tmp/
+public_repo/           # 公开仓库快照（由 scripts/export_public.py 生成，单独作为 GitHub 仓库发布）
+scripts/__pycache__/
+
+# IDE / 系统
+.workbuddy/
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 密钥与配置（切勿提交真实凭据）
+*.key
+*.pem
+.env
+config.local.json
+admin_password.txt
+
+# 商业核心层（仅本地/服务器私域/加密桶，禁止进入公开 GitHub）
+main.py
+run_headless.py
+verify_gui.py
+requirements-all.txt
+RESTORE_STATUS.md
+config.json
+config/
+deepseek key.txt
+core/agent_engine.py
+core/browser_engine.py
+core/session_manager.py
+core/workflow.py
+core/cost_guard.py
+core/_extracted_*.txt
+ui/
+tools/
+private-docs/
+private-state/
+sync-state/
+闭环测试页.html

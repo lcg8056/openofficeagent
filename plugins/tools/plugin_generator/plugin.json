@@ -1,0 +1,10 @@
+{
+    "name": "plugin_generator",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "用你自己的大模型生成新插件：自然语言描述需求 → LLM 生成 plugin.json+main.py → 自动校验（语法/安全审计）→ 自动安装并热加载 → 可选自动上传插件市场",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:PluginGeneratorTool"
+}

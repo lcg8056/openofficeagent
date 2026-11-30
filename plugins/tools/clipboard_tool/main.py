@@ -1,0 +1,141 @@
+"""
+剪贴板工具插件 - 复制 / 粘贴 / 上传
+- get: 读取系统剪贴板文本
+- set: 把文本复制到系统剪贴板
+- paste: 把剪贴板内容（或指定文本）填入页面输入框
+- upload: 上传本地文件到网页（配合 BrowserEngine 的文件选择器）
+"""
+
+import os
+from typing import Optional
+
+from sdk.plugin_base import ToolPlugin
+
+try:
+    from loguru import logger
+except ImportError:
+    import logging
+
+    logging.basicConfig(level=logging.INFO)
+    logger = logging.getLogger("openofficeagent")
+
+
+class ClipboardTool(ToolPlugin):
+    """剪贴板 / 粘贴 / 上传工具"""
+
+    def get_name(self) -> str:
+        return "clipboard_tool"
+
+    def get_version(self) -> str:
+        return "1.0.0"
+
+    def get_description(self) -> str:
+        return """
+剪贴板与上传工具
+- get: 读取系统剪贴板文本
+- set: 复制文本到系统剪贴板（参数: text）
+- paste: 把文本填入页面输入框（参数: selector, text 可选，缺省用剪贴板内容）
+- upload: 上传本地文件到网页（参数: selector 为 <input type=file> 的选择器, path 为本地文件路径）
+"""
+
+    def get_parameters_schema(self) -> dict:
+        return {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "description": "操作: get, set, paste, upload",
+                    "enum": ["get", "set", "paste", "upload"],
+                },
+                "selector": {"type": "string", "description": "页面元素 CSS 选择器（paste/upload 用）"},
+                "text": {"type": "string", "description": "要复制/粘贴的文本"},
+                "path": {"type": "string", "description": "要上传的本地文件路径"},
+            },
+            "required": ["action"],
+        }
+
+    # ---------- 剪贴板 ----------
+
+    @staticmethod
+    def _clipboard():
+        from PyQt6.QtWidgets import QApplication
+
+        app = QApplication.instance()
+        if app is None:
+            raise RuntimeError("剪贴板需要 GUI 环境（QApplication）")
+        return app.clipboard()
+
+    def _get_clipboard(self) -> dict:
+        # 优先 QClipboard，回退 pyperclip（开源组装）
+        try:
+            text = self._clipboard().text() or ""
+        except Exception:
+            try:
+                import pyperclip
+
+                text = pyperclip.paste()
+            except Exception as e:
+                return {"success": False, "error": f"剪贴板不可用: {e}"}
+        return {"success": True, "content": text, "length": len(text)}
+
+    def _set_clipboard(self, text: str) -> dict:
+        try:
+            self._clipboard().setText(text)
+        except Exception:
+            try:
+                import pyperclip
+
+                pyperclip.copy(text)
+            except Exception as e:
+                return {"success": False, "error": f"剪贴板不可用: {e}"}
+        return {"success": True, "message": f"已复制到剪贴板: {text[:50]}"}
+
+    def _paste_to_page(self, page, selector: str, text: Optional[str]) -> dict:
+        if text is None:
+            try:
+                text = self._clipboard().text() or ""
+            except Exception as e:
+                return {"success": False, "error": f"读取剪贴板失败: {e}"}
+        if not selector:
+            return {"success": False, "error": "缺少 selector 参数"}
+        filled = page.fill(selector, text)
+        if filled:
+            return {"success": True, "message": f"已粘贴 {len(text)} 字符到 {selector}"}
+        return {"success": False, "error": f"未找到输入框: {selector}"}
+
+    def _upload_file(self, page, selector: str, path: str) -> dict:
+        """上传本地文件到网页（<input type=file>）"""
+        if not selector:
+            return {"success": False, "error": "缺少 selector 参数"}
+        if not path:
+            return {"success": False, "error": "缺少 path 参数"}
+        path = os.path.abspath(os.path.expanduser(path))
+        if not os.path.exists(path):
+            return {"success": False, "error": f"文件不存在: {path}"}
+
+        # 预设文件选择器路径，然后点击触发文件选择
+        page.set_file_picker_paths([path])
+        clicked = page.click(selector)
+        if not clicked:
+            return {"success": False, "error": f"未找到文件上传控件: {selector}"}
+        return {"success": True, "message": f"已上传文件 {path} 到 {selector}"}
+
+    # ---------- 执行 ----------
+
+    def execute(self, page, **kwargs) -> dict:
+        action = kwargs.get("action", "")
+        if action == "get":
+            return self._get_clipboard()
+        elif action == "set":
+            return self._set_clipboard(kwargs.get("text", ""))
+        elif action == "paste":
+            return self._paste_to_page(page, kwargs.get("selector", ""), kwargs.get("text"))
+        elif action == "upload":
+            return self._upload_file(page, kwargs.get("selector", ""), kwargs.get("path", ""))
+        return {"success": False, "error": f"未知操作: {action}"}
+
+    def on_load(self):
+        logger.info("剪贴板工具已加载")
+
+    def on_unload(self):
+        logger.info("剪贴板工具已卸载")

@@ -1,0 +1,96 @@
+# Open Office Agent - 依赖清单
+# 说明：核心由开源项目组装，带 "组装" 标注的是从开源市场引入的现成组件
+
+# ---------- GUI / 浏览器壳 ----------
+PyQt6>=6.6.0
+PyQt6-WebEngine>=6.6.0
+
+# ---------- 组装：AI 浏览器 Agent 框架（browser-use）----------
+browser-use==0.13.8
+openai==2.16.0                # browser-use 依赖锁定
+langchain-openai==1.1.7       # browser-use 指定的 LLM 绑定
+playwright>=1.40.0            # 微软浏览器自动化（browser-use 底层）
+
+# ---------- 组装：网页内容提取 ----------
+trafilatura>=2.0.0            # 正文提取（去除导航/广告）
+readability-lxml>=0.8.0       # Mozilla Readability 正文提取
+markdownify>=0.14.0           # HTML 转 Markdown
+
+# ---------- 组装：文档 / 数据格式 ----------
+pypdf>=4.0.0                  # PDF 解析
+pdfplumber>=0.11.0            # PDF 表格提取
+openpyxl>=3.1.0               # Excel 读写
+python-docx>=1.1.0            # Word 生成
+fpdf2>=2.7.0                  # PDF 生成（中文需系统中文字体）
+
+# ---------- 组装：OCR / 语音 ----------
+easyocr>=1.7.0                # 深度学习 OCR（自动下载模型）
+pytesseract>=0.3.10           # Tesseract OCR（需系统安装 tesseract）
+Pillow>=10.0.0                # 图像处理
+openai-whisper>=20231117      # OpenAI Whisper 语音转文字
+edge-tts>=6.1.0               # Microsoft 文字转语音
+
+# ---------- 组装：知识库 / 数据库 / 定时 / 爬虫 / 邮件 / 其他 ----------
+chromadb>=0.5.0               # 向量数据库（本地语义知识库）
+sqlalchemy>=2.0.0             # 数据库 ORM（SQLite/MySQL/Postgres 等）
+schedule>=1.2.0               # 定时任务
+scrapy>=2.11.0                # 爬虫框架
+imap-tools>=1.4.0             # IMAP 邮件读写
+feedparser>=6.0.0             # RSS 订阅解析
+pyperclip>=1.8.0              # 系统剪贴板
+matplotlib>=3.8.0             # 数据可视化
+qrcode>=7.4.0                 # 二维码生成
+pyzbar>=0.1.9                 # 二维码识别（Windows 需 VC 运行库）
+paramiko>=3.4.0               # SSH/SFTP 文件传输
+smbprotocol>=1.11.0           # SMB 网络共享协议
+
+# ---------- 组装：用户个性化与记忆系统 ----------
+pyyaml>=6.0.0                # preferences_tool：YAML 偏好读写
+cryptography>=42.0.0         # credential_tool：Fernet 加密
+keyring>=24.0.0              # credential_tool：系统密钥链（Windows Credential Manager / macOS Keychain / Linux Secret Service）
+gitpython>=3.1.0             # sync_tool：跨设备 Git 同步（需系统安装 git）
+
+# ---------- 组装：个人操作系统（进化路线图 v3.0） ----------
+duckdb>=1.0.0                 # analytics_tool：嵌入式分析型数据库
+apscheduler>=3.10.0           # cron_tool：cron 表达式高级调度
+google-api-python-client>=2.0.0  # google_tool：Gmail/Calendar/Drive
+google-auth-oauthlib>=1.0.0   # google_tool：OAuth 授权
+notion-client>=2.0.0          # notion_tool：Notion 读写
+transformers>=4.40.0          # local_ai_tool：本地 HuggingFace 模型
+sentence-transformers>=3.0.0  # local_ai_tool：语义向量
+
+# ---------- 组装：会员与订阅管理 ----------
+stripe>=9.0.0                 # membership_tool：Stripe Billing（订阅/发票/支付/Webhook）
+
+# ---------- 组装：官方管理后台 ----------
+flask>=3.0.0                  # Web 框架
+flask-admin==1.6.1            # 管理后台框架（认证/CRUD/搜索过滤）
+flask-sqlalchemy>=3.1.0       # ORM（后台数据模型）
+
+# ---------- 组装：内嵌开源社区（FlaskBB 论坛） ----------
+flaskbb==2.2.0                # 开源论坛引擎，内嵌在浏览器标签页内
+flask-login>=0.6.3            # FlaskBB 依赖
+flask-wtf>=1.2.0              # FlaskBB 依赖（CSRF 表单）
+flask-themes2>=0.2.0          # FlaskBB 主题支持
+misaka>=2.1.1                 # FlaskBB 依赖（Markdown）
+cryptography>=42.0.0          # FlaskBB 依赖（密码哈希）
+
+# ---------- 打包工具（仅构建期需要） ----------
+pyinstaller>=6.0.0            # 应用打包成独立 exe（用户无需安装 Python）
+
+# ---------- 文档站（仅构建期需要） ----------
+mkdocs>=1.6.0                 # 用户文档站生成器
+mkdocs-material>=9.5.0        # Material 主题（docs/ 文档站）
+
+# ---------- AutoOps 运维管家（DeepSeek Harness 自动管理后端） ----------
+bandit>=1.9.0                 # 插件安全静态分析（危险调用检测）
+pyflakes>=3.2.0               # 插件静态错误检查
+pip-audit>=2.10.0             # 依赖漏洞扫描（PYSEC/CVE）
+
+# ---------- 通用 ----------
+requests>=2.31.0
+loguru>=0.7.0
+packaging>=23.0
+
+# ---------- 可选：云端 LLM SDK ----------
+anthropic>=0.18.0

@@ -1,0 +1,13 @@
+{
+    "name": "doc_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "文档生成（开源组装：python-docx 生成 Word + fpdf2 生成 PDF）",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:DocTool",
+    "default_config": {
+        "save_dir": "~/OOAWorkspace/docs"
+    }
+}

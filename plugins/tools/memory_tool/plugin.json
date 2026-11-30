@@ -1,0 +1,13 @@
+{
+    "name": "memory_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "永久记忆（开源组装：SQLite + chromadb），结构化记忆 + 语义检索",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:MemoryTool",
+    "default_config": {
+        "memory_dir": "~/.openofficeagent/memory"
+    }
+}

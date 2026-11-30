@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 用户文档
+    url: https://openofficeagent.github.io/ooa/
+    about: 先查阅文档与 FAQ，常见问题都有解答
+  - name: 💬 内嵌社区
+    url: http://127.0.0.1:8767
+    about: 本地社区（需运行 python -m community.server），可交流使用心得

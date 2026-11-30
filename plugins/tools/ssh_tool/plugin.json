@@ -1,0 +1,10 @@
+{
+    "name": "ssh_tool",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "SSH 远程连接（开源组装：paramiko），执行命令/文件传输",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:SshTool"
+}
