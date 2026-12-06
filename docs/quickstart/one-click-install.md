@@ -1,35 +1,50 @@
-﻿# 一键安装（傻瓜式）
+﻿# 环境准备与安装说明
 
-Open Office Agent 的安装面向"傻瓜式"体验：**用户全程只需要点确认按钮，不需要接触命令行，不需要进入系统层执行命令**。
+!!! note "当前没有可下载的正式安装包"
+    OOA 版本单一事实源为 `installer/version.json` 的 **1.0.1**。
+    GitHub Releases 尚无已发布安装包，官网也没有下载入口。本机 `installer/Output/` 里只有
+    未上传、未打 tag 的便携 ZIP（1.0.0 / 1.0.1）与签名、校验和文件，仅供内部测试。
+    `OOA-Setup-*.exe` **不存在**——本机未安装 Inno Setup 6，无法生成该产物；
+    `tools/smoke/verify_release_readiness.py` 当前 **FAIL**（工作树不干净、缺少 tag `v1.0.1`）。
+    下文凡提到"安装包"，均指设计流程，**不代表已经有可下载的正式产物**。
 
-## 一键环境搭建器
+## 用户实际体验
 
-安装包内置 `setup_environment.exe`（开源编排：Ollama 官方安装器静默安装 + Playwright 官方安装命令 + pip），自动完成 4 件事：
+OOA 面向"傻瓜式"体验：用户不需要接触命令行，也不需要理解系统层。
+启动软件后按提示完成环境确认即可；模型与算力由账号服务统一提供，
+用户**不用填接口地址、模型名或密钥**。
 
-| # | 步骤 | 开源组件 | 下载量 |
-|---|---|---|---|
-| 1 | 安装 Python 依赖 | pip（`requirements.txt` 锁定版本） | — |
-| 2 | 安装本地 AI 引擎 Ollama | [ollama/ollama](https://github.com/ollama/ollama) 官方 `OllamaSetup.exe /S` 静默安装 | 约 700 MB |
-| 3 | 拉取本地模型 `qwen2.5:1.5b` | `ollama pull` | 约 1 GB |
-| 4 | 安装浏览器内核 Chromium | [microsoft/playwright](https://github.com/microsoft/playwright) `playwright install chromium` | 约 160 MB |
+## 本地小模型（可选增强，绝不静默安装）
 
-!!! info "一键流程"
-    双击安装包 → 勾选"安装本地 AI 引擎 Ollama"（默认勾选）→ 下一步 → 安装 → 完成。
-    安装完成后自动运行一键环境搭建，进度实时显示，全程零命令行。
+本地 Ollama 是给愿意在本机跑模型的用户准备的可选能力：
 
-## 从源码使用一键搭建器
+- 由**用户主动**在软件的"能力"页点按钮下载安装包、运行安装程序，并由用户本人确认系统弹窗；
+  软件不会替用户点击确认，也不会静默安装。
+- 检测到用户已装 Ollama 时，只做启动服务 / 拉取模型，不会覆盖已有安装。
+- **没有本地小模型也能正常使用**：登录账号后任务自动走官方云端。
+- 想离线使用，需要用户本人先装好本地服务并下载模型；软件不会自动拉取模型，
+  也不会承诺"装完即完全离线"。
+
+!!! warning "真人助手边界"
+    OOA 不做批量、不用接口替代界面操作、不碰风控对抗、不做无人值守循环。
+    验证码、扫码、支付、实名必须由用户本人完成。
+
+## 源码环境下的环境搭建器（开发者）
+
+`installer/setup_environment.py` 是给开发者 / 维护者在源码环境使用的脚本，
+**不是随用户安装包运行的东西**。需在项目虚拟环境中执行：
 
 ```bash
-python installer\setup_environment.py            # 交互式，每步只需回车
-python installer\setup_environment.py --yes     # 全自动（安装包内调用）
-python installer\setup_environment.py --check   # 只检测不安装
+.venv\Scripts\python.exe installer\setup_environment.py            # 交互式，每步只需回车
+.venv\Scripts\python.exe installer\setup_environment.py --yes     # 全自动（维护者自测用）
+.venv\Scripts\python.exe installer\setup_environment.py --check   # 只检测不安装
 ```
 
 输出示例：
 
 ```
 ===== Open Office Agent 环境检测报告 =====
-  Python        : C:\...\venv\Scripts\python.exe
+  Python        : C:\...\.venv\Scripts\python.exe
   依赖包         : 齐全
   Ollama        : C:\Users\...\Ollama\ollama.EXE
   已装模型       : qwen2.5:1.5b
@@ -37,27 +52,24 @@ python installer\setup_environment.py --check   # 只检测不安装
   Git（可选）    : C:\Program Files\Git\cmd\git.EXE
 ```
 
-缺失项会自动补齐，全部完成后直接 `python main.py` 即可使用。
+缺失的依赖与浏览器内核可在脚本中补齐；本地引擎与模型仍由用户按上述"可选增强"流程自行决定。
 
-## 打包发布（面向维护者）
+## 打包发布（面向维护者，当前未完成）
 
-- **PyInstaller**（[pyinstaller/pyinstaller](https://github.com/pyinstaller/pyinstaller)）把应用 + 全部依赖打包成独立 exe，用户无需安装 Python：
-
+- **PyInstaller**（[pyinstaller/pyinstaller](https://github.com/pyinstaller/pyinstaller)）把应用与依赖打包：
     ```bash
-    python -m pip install -r requirements.txt pyinstaller
-    python -m PyInstaller installer\ooa.spec --noconfirm
+    .venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller
+    .venv\Scripts\python.exe -m PyInstaller installer\ooa.spec --noconfirm
     ```
 
-- **Inno Setup**（[jrsoftware/issrc](https://github.com/jrsoftware/issrc)）生成标准 Windows 安装向导：
+- **Inno Setup**（[jrsoftware/issrc](https://github.com/jrsoftware/issrc)）用于生成 Windows 安装向导，
+  但**本机尚未安装 Inno Setup 6，因此 `OOA-Setup-*.exe` 目前不会产出**，不要把它写成已有产物。
 
+- 正式发布前还需：工作区干净、`v1.0.1` tag 指向当前 HEAD、`verify_release_readiness.py` 返回 PASS，
+  并由维护者把产物上传到 Releases 附 `SHA256SUMS.txt`。在此之前**没有可下载的正式版**。
+
+- 校验和（内部测试包）：
     ```bash
-    ISCC.exe installer\installer.iss
-    # 产物: installer\Output\OpenOfficeAgent-Setup-x.x.x.exe
+    Get-FileHash .\OpenOfficeAgent-Win64-1.0.1.zip -Algorithm SHA256
+    # 与 SHA256SUMS.txt 中对应行的值一致即完整
     ```
-
-- 校验和：
-
-    ```bash
-    Get-FileHash .\OpenOfficeAgent-Setup-x.x.x.exe -Algorithm SHA256
-    ```
-

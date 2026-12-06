@@ -58,6 +58,7 @@
 
 ## 6. 相关文档
 
+- [Open Office Agent 生态架构决策记录（2026-12-06）](OPEN_OFFICE_AGENT-ECOSYSTEM-20261206.md)
 - [业务全链路与开源分发架构](business-closed-loop-and-open-source-strategy.md)
 - [白皮书](WHITEPAPER.md)
 - [快速开始](quickstart.md)

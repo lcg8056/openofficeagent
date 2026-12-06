@@ -1,14 +1,16 @@
 {
     "name": "browser_use_tool",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "type": "tool",
-    "description": "AI 浏览器 Agent（开源组装：browser-use 框架），用 LLM 自主完成网页任务",
+    "description": "AI 浏览器 Agent：默认本地直驱 Playwright（已验证闭环），可选 browser-use 引擎",
     "author": "OpenOfficeAgent",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:BrowserUseTool",
     "default_config": {
         "headless": true,
-        "max_steps": 10
+        "max_steps": 10,
+        "engine": "playwright",
+        "browser_backend": null
     }
 }

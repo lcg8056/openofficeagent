@@ -100,7 +100,7 @@
 ### 2.4 开源仓库规划（GitHub）
 
 ```
-openofficeagent/ooa        # 🟢 公开仓库（MIT）
+lcg8056/openofficeagent        # 🟢 公开仓库（MIT）
 ├── README.md                    # 介绍 + 快速开始 + 开源组件清单
 ├── LICENSE                      # MIT
 ├── sdk/                         # 插件开发 SDK（开放）

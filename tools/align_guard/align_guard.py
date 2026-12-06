@@ -49,6 +49,9 @@ PUBLIC_WHITELIST_FILES = {
     "README.md", "LICENSE", "CONTRIBUTING.md", "requirements.txt",
     "mkdocs.yml", "build.bat", ".gitignore", "core/plugin_manager.py",
     "config.example.json", "ARCHITECTURE.md",
+    # RELEASE_NOTES.md 是 GUI 运行时版本源 + 安装包随附说明，必须入库受版本门禁校验。
+    # 判据改动理由见 private-state/versioning/justifications/2026-12-02-version-guard-intro.json
+    "RELEASE_NOTES.md",
 }
 # 白名单前缀内仍需排除（含核心源码的文档 / 生成脚本等）
 PUBLIC_DENY = [

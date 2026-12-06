@@ -29,24 +29,29 @@ class BrowserUseTool(ToolPlugin):
         self.config: dict = {}
         self.headless: bool = True
         self.max_steps: int = 10
+        # 默认走已验证的本地直驱闭环；browser-use 0.13.x 依赖常驻 daemon，
+        # daemon 起不来会 30s 超时，不能作为默认引擎（违反"装了就能用"）。
+        self.engine: str = "playwright"
 
     def get_name(self) -> str:
         return "browser_use_tool"
 
     def get_version(self) -> str:
-        return "1.0.0"
+        return "1.1.0"
 
     def configure(self, config: dict):
         super().configure(config)
         self.headless = bool(self.config.get("headless", True))
         self.max_steps = int(self.config.get("max_steps", 10) or 10)
+        engine = str(self.config.get("engine", "playwright")).lower()
+        self.engine = engine if engine in ("playwright", "browser-use") else "playwright"
 
     def get_description(self) -> str:
         return """
-AI 浏览器 Agent（browser-use 开源框架组装）
-用 LLM 自主完成复杂的网页任务（登录、填表、搜索、抓取、下单等）
-参数: task (任务描述, 如"打开百度搜索 Python 并返回第一条结果标题"),
-url (起始网址, 可选), max_steps (最大步骤, 可选)
+AI 浏览器 Agent：用 LLM 自主完成网页任务（登录、填表、搜索、抓取、发布等）
+默认引擎=本地直驱 Playwright（零 daemon、已真实闭环验证）；
+可选 engine=browser-use（需其 daemon 常驻，环境不支持时会超时）。
+参数: task (任务描述), url (起始网址, 可选), max_steps (最大步骤, 可选)
 """
 
     def get_parameters_schema(self) -> dict:
@@ -71,16 +76,34 @@ url (起始网址, 可选), max_steps (最大步骤, 可选)
             task = f"先打开 {url}，然后: {task}"
         max_steps = int(kwargs.get("max_steps", self.max_steps) or self.max_steps)
 
+        # 默认引擎：复用 run_headless 的真实闭环，不依赖 browser-use daemon
+        if self.engine == "playwright":
+            return self._run_local_loop(
+                task, max_steps,
+                tenant_id=kwargs.get("tenant_id") or self.config.get("tenant_id"),
+                session_id=kwargs.get("session_id") or self.config.get("session_id"),
+                persist_login=kwargs.get("persist_login",
+                                        self.config.get("persist_login", False)),
+                allow_high_risk=bool(kwargs.get("allow_high_risk", False)),
+            )
+
         try:
-            # 懒加载 browser-use（导入较重，且需要浏览器二进制）
+            # 可选引擎：懒加载 browser-use（导入较重，且需要 daemon + 浏览器二进制）
             return asyncio.run(self._run_browser_use(task, max_steps))
         except Exception as e:
             logger.error(f"browser-use 执行失败: {e}")
             msg = str(e)
+            if "BrowserStartEvent" in msg or "watchdog" in msg.lower() or "timed out" in msg.lower():
+                return {
+                    "success": False,
+                    "error": ("browser-use daemon 未就绪（BrowserStartEvent 超时）。"
+                              "这是环境依赖问题，不是任务失败；请把 engine 改回 playwright "
+                              "使用已验证的本地直驱闭环。"),
+                }
             if "playwright install" in msg or "Executable doesn't exist" in msg or "executable" in msg.lower():
                 return {
                     "success": False,
-                    "error": "browser-use 需要浏览器二进制，请先运行: python -m playwright install chromium",
+                    "error": "浏览器内核缺失，请运行: python -m playwright install chromium",
                 }
             if "api_key" in msg.lower() or "401" in msg or "authentication" in msg.lower():
                 return {
@@ -89,21 +112,74 @@ url (起始网址, 可选), max_steps (最大步骤, 可选)
                 }
             return {"success": False, "error": f"browser-use 执行失败: {msg[:300]}"}
 
+    # ---------- 默认引擎：已验证的本地直驱闭环 ----------
+
+    def _run_local_loop(self, task: str, max_steps: int, tenant_id=None,
+                        session_id=None, persist_login=False,
+                        allow_high_risk: bool = False) -> dict:
+        """复用 run_headless.run_task：同一套 LLM 配置、动作历史、失败拦截逻辑。"""
+        try:
+            import sys
+            from pathlib import Path
+
+            root = Path(__file__).resolve().parents[2]
+            if str(root) not in sys.path:
+                sys.path.insert(0, str(root))
+            from run_headless import load_config, run_task
+
+            cfg = load_config()
+            cfg = dict(cfg)
+            cfg["browser"] = dict(cfg.get("browser", {}))
+            cfg["browser"]["max_steps"] = max_steps
+            answer = run_task(
+                task, cfg,
+                backend_override=self.config.get("browser_backend"),
+                tenant_id=tenant_id, session_id=session_id,
+                persist_login=persist_login, allow_high_risk=allow_high_risk,
+            )
+            if not answer:
+                return {"success": False, "engine": "playwright-direct",
+                        "content": "", "error": "达到最大步骤仍未完成任务"}
+            return {"success": True, "engine": "playwright-direct",
+                    "content": answer, "steps": []}
+        except Exception as e:
+            logger.error(f"本地浏览器闭环执行失败: {e}")
+            return {"success": False, "engine": "playwright-direct",
+                    "error": f"{type(e).__name__}: {str(e)[:300]}"}
+
     # ---------- browser-use 封装 ----------
 
     def _build_llm(self):
-        """根据项目 LLM 配置构造 browser-use 可用的 ChatOpenAI"""
+        """根据项目 LLM 配置构造 browser-use 可用的 ChatOpenAI。
+
+        🔴 2026-12-06：这是独立的云端 LLM 旁路，必须和主网关同判据：
+        强制本地运行时拒绝；用户端不读配置里的明文 Key，云端需服务端代理契约。
+        """
         from langchain_openai import ChatOpenAI
+        from core.privacy_filter import policy_from_config
+        policy = policy_from_config()
+        if policy.get("local_only"):
+            raise RuntimeError(
+                "已开启『强制本地运行』：browser-use 云端引擎属云端出站，未发起请求")
 
         llm_cfg = self.config.get("llm", {})
         providers = llm_cfg.get("providers", {})
         provider = llm_cfg.get("provider") or llm_cfg.get("default", "ollama")
 
         if provider in ("openai", "deepseek"):
+            if os.environ.get("OOA_DEV_LOCAL_LLM_KEY") != "1":
+                raise RuntimeError(
+                    "用户端不持有明文 API Key；browser-use 云端引擎需服务端代理"
+                    "（当前未定义），本次未发起请求")
+            env_key = (os.environ.get("OPENAI_API_KEY", "") if provider == "openai"
+                       else os.environ.get("DEEPSEEK_API_KEY", ""))
+            if not env_key:
+                raise RuntimeError(
+                    f"开发直连需进程环境变量提供 {provider} Key，未读取配置明文；本次未发起请求")
             cfg = providers.get(provider, {})
             llm = ChatOpenAI(
                 model=cfg.get("model", "gpt-4o-mini"),
-                api_key=cfg.get("api_key", ""),
+                api_key=env_key,
                 base_url=cfg.get("base_url", ""),
                 temperature=0.3,
             )
@@ -132,6 +208,13 @@ url (起始网址, 可选), max_steps (最大步骤, 可选)
     async def _run_browser_use(self, task: str, max_steps: int) -> dict:
         # browser-use 0.13.x: Browser 直接接受 headless 参数（无需 BrowserConfig）
         from browser_use import Agent, Browser
+        from core.privacy_filter import policy_from_config, redact_text
+        policy = policy_from_config()
+        if policy.get("local_only"):
+            raise RuntimeError(
+                "已开启『强制本地运行』：browser-use 云端引擎属云端出站，未发起请求")
+        if policy.get("redact_outbound", True):
+            task, _hits = redact_text(task)
 
         llm = self._build_llm()
         browser = Browser(headless=self.headless)

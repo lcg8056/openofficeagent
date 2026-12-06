@@ -10,6 +10,16 @@ from pathlib import Path
 
 CATALOG_PATH = Path(__file__).resolve().parent / "catalog.json"
 
+# 🔴 2026-12-05 商业化整改：这几类能力即使许可证允许商用，也不得进入商业交付。
+FORBIDDEN_COMMERCIAL_CATEGORIES = frozenset({"browser_stealth"})
+
+
+def is_meta_commercial_safe(meta: Dict) -> bool:
+    """目录元数据商用判据：显式 safe + 分类不在禁用集合。"""
+    if str(meta.get("category", "")).strip().lower() in FORBIDDEN_COMMERCIAL_CATEGORIES:
+        return False
+    return bool(meta.get("commercial_safe", False))
+
 
 class IntegrationBase(ABC):
     """外部开源项目适配器基类"""
@@ -37,7 +47,7 @@ class IntegrationBase(ABC):
 
     @property
     def commercial_safe(self) -> bool:
-        return bool(self._meta.get("commercial_safe", False))
+        return is_meta_commercial_safe(self._meta)
 
     def check_commercial_safety(self) -> None:
         """商用安全闸门：受限项目默认拒绝在对外多租户模式启用"""

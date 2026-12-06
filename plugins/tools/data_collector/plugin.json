@@ -1,0 +1,14 @@
+{
+    "name": "data_collector",
+    "version": "1.0.0",
+    "type": "tool",
+    "description": "营销数据自动采集：从各平台数据页采集曝光/点赞/评论等，规范化数字后自动回填效果复盘，消除人工回填体力活",
+    "author": "OpenOfficeAgent",
+    "license": "MIT",
+    "dependencies": [],
+    "entry_point": "main.py:DataCollectorTool",
+    "default_config": {
+        "config_path": "~/OOAWorkspace/data_collector_config.json",
+        "review_db_path": "~/OOAWorkspace/marketing_review.json"
+    }
+}

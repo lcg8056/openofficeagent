@@ -17,3 +17,7 @@ jobs:
         run: python tools/align_guard/align_guard.py check-public --root .
       - name: Full secret scan
         run: python tools/align_guard/align_guard.py scan --root .
+      # 需要 installer/version.json、version_history/、CHANGELOG.md、RELEASE_NOTES.md 入库；
+      # 这些文件缺失时门禁故意 FAIL（不放宽判据）。
+      - name: Version & increment guard
+        run: python tools/align_guard/version_guard.py check-public --root .

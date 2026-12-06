@@ -1,4 +1,4 @@
-﻿# -*- mode: python ; coding: utf-8 -*-
+# -*- mode: python ; coding: utf-8 -*-
 """
 Open Office Agent PyInstaller 打包配置
 ==================================
@@ -20,32 +20,69 @@ Open Office Agent PyInstaller 打包配置
     但 WebEngine 插件目录打包进单文件易出问题，推荐目录模式 + Inno Setup 封装。
 """
 from pathlib import Path
+import importlib.util
+import sys
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+
+# OCR 路线统一：实装的是 easyocr（requirements 已声明），rapidocr-onnxruntime
+# 当前环境未安装。此前无条件 collect_data_files("rapidocr") 会在打包时因缺包失败，
+# 改为"装了才收集"，避免声明与实装两张皮。
+_HAS_RAPIDOCR = importlib.util.find_spec("rapidocr") is not None
 
 # 项目根目录（SPECPATH 是 PyInstaller 注入的 spec 所在目录）
 ROOT = Path(SPECPATH).resolve().parent
+sys.path.insert(0, str(ROOT / "installer"))
+from packaging_rules import (  # noqa: E402
+    packaged_config_datas, packaged_installer_datas, iter_packaged_tools,
+)
 
 # 需要随包携带的运行时数据目录
 datas = [
     (str(ROOT / "docs"), "docs"),
     (str(ROOT / "plugins"), "plugins"),
     (str(ROOT / "market"), "market"),
-    (str(ROOT / "admin"), "admin"),
+    # admin 目录在部分源码形态下不存在；存在才收录，避免打包报缺失路径。
+    *([(str(ROOT / "admin"), "admin")] if (ROOT / "admin").is_dir() else []),
     (str(ROOT / "community"), "community"),
     (str(ROOT / "ui"), "ui"),
     (str(ROOT / "core"), "core"),
     (str(ROOT / "sdk"), "sdk"),
-    (str(ROOT / "installer"), "installer"),   # 一键环境搭建脚本（首次启动向导调用）
-    (str(ROOT / "config.json"), "."),
+    # 🔴 只收录白名单文件：整目录收录会把 installer/Output 里的 700MB+ 历史
+    # 安装包递归打进新包（2026-12-05 实测包体翻倍），由 packaging_rules 集中管控。
+    *packaged_installer_datas(ROOT / "installer"),
+    (str(ROOT / "gateway"), "gateway"),       # 统一 LLM 网关 + 发布技能（商业化核心）
+    (str(ROOT / "integrations"), "integrations"),  # 开源项目集成层 + 轻量能力适配器
+    # 🔴 不收录项目根 config.json：里面是运营方真实 Key。由 packaging_rules 生成脱敏副本。
     (str(ROOT / "requirements.txt"), "."),
+    (str(ROOT / "requirements-all.txt"), "."),
     (str(ROOT / "README.md"), "."),
+    (str(ROOT / "ARCHITECTURE.md"), "."),
+    (str(ROOT / "RELEASE_NOTES.md"), "."),   # 便携版 zip 也要带发布说明
 ]
+# 脱敏配置：不把运营方真实 Key 带进用户安装包
+datas.extend(packaged_config_datas(ROOT))
+
+# RapidOCR 为可选增强，装了才收集其 ONNX 模型数据
+if _HAS_RAPIDOCR:
+    datas.extend(collect_data_files("rapidocr"))
+datas.extend(collect_data_files("onnxruntime"))
+
+# 单文件模块（被 capability_panel / publish_skill 动态 import，PyInstaller 静态分析不到）
+for _f in ("run_headless.py",):
+    if (ROOT / _f).exists():
+        datas.append((str(ROOT / _f), "."))
+
+# 可选能力工具只按白名单逐个文件收录：
+# 绝不把 align_guard / four_end_sync / smoke 等内部运维脚本，
+# 或用户端下载的 OllamaSetup.exe / *.part 一起打进安装包。
+TOOLS = ROOT / "tools"
+for _src, _dest in iter_packaged_tools(TOOLS):
+    datas.append((str(_src), _dest))
 
 # 动态 import 的隐藏模块（插件按名字加载，PyInstaller 静态分析不到）
 hiddenimports = [
     "pkg_resources",
-    "plyer",
-    "webview",
+    # plyer/webview 源码零引用（历史遗留，移除以免打包告警）
     # Flask 生态
     "flask_sqlalchemy",
     "flask_admin",
@@ -53,16 +90,43 @@ hiddenimports = [
     "flask_wtf",
     "jinja2.ext.autoescape",
     # 浏览器自动化
+    # 🔴 2026-12-06：显式声明 WebEngine 模块的真正作用是触发官方 hook 收集
+    # helper/translations/resources 等非 Python 资源（AST 遍历得到函数内 import，
+    # 扫不到的是这些二进制资源）；同时覆盖以 datas 黑盒收录的 ui/jkgj_h5_page.py。
+    # 保证管家 H5 页与内置浏览器台面在新机器上都能用（不要求用户另装）。
+    "PyQt6.QtWebEngineCore",
+    "PyQt6.QtWebEngineWidgets",
     "playwright.sync_api",
+    "playwright.async_api",  # 插件以 datas 黑盒收录，AST 不进模块图
+    # patchright 是可选后端（默认 playwright）；依赖未装，动态 import 已有回退，不打进包
     "browser_use",
+    # 能力适配器依赖（requests 被 HTTP 适配器使用）
+    "requests",
+    "openai",  # LLM 网关按 provider 动态选 adapter，显式声明免依赖模块图顺序
+    # 图片 OCR（运行时函数内 import + onnx 模型数据文件）
+    *([ "rapidocr" ] if _HAS_RAPIDOCR else []),
+    "onnxruntime",
+    # 桌面替身依赖均为函数内 import，静态分析扫不到；私域模块不随公开包分发，
+    # 但这里声明可避免"用户自行启用私域能力时打包缺模块"。
+    "mss",
+    "pyautogui",
+    "keyboard",
+    "numpy",
+    # 🔴 2026-12-05 检修：三级抓屏链第 2 级（Windows.Graphics.Capture）依赖，
+    # graphics_capture.py 为软导入（缺了只降级不崩），但打包必须带上才能在
+    # 微信 4.x 硬件加速窗口上抓到非空帧。windows-capture 依赖 opencv-python。
+    "windows_capture",
+    "cv2",
     # 数据库
     "chromadb",
     "duckdb",
     "sqlalchemy.dialects.sqlite",
     # OCR / 语音
-    "easyocr",
-    "torch",
-    "whisper",
+    # 🔴 2026-12-06 瘦身（用户拍板"激进瘦身"）：核心 OCR 路线是 rapidocr+onnxruntime
+    # （perception.py），不碰 torch。easyocr/torch/transformers/whisper 只有三个可选
+    # 插件懒加载用（local_ai_tool/ocr_tool/browser_kit/speech_tool），不再随包——
+    # 运行时缺包会走插件自身的 try/except 提示"未安装"，核心功能零影响。
+    # 由此省掉 torch(373MB)+llvmlite/numba(116MB)+transformers 全家(~57MB)+scipy/sklearn。
     "edge_tts",
     # 文档处理
     "docx",
@@ -94,8 +158,6 @@ hiddenimports = [
     "apscheduler",
     "googleapiclient",
     "notion_client",
-    "transformers",
-    "sentence_transformers",
     "stripe",
 ] + collect_submodules("flaskbb")
 
@@ -113,6 +175,15 @@ a = Analysis(
         "unittest",
         "pydoc",
         "test",
+        # 🔴 2026-12-06 激进瘦身：torch 全家 + easyocr 链。核心 OCR 用 rapidocr
+        # （onnxruntime），这些只服务可选插件（懒加载，缺包有 try/except 兜底提示）。
+        # 显式 excludes 防止 PyInstaller 依赖钩子把它们重新收集进来（省 ~600MB）。
+        "torch", "torchvision", "torchaudio",
+        "transformers", "sentence_transformers", "tokenizers", "safetensors",
+        "hf_xet", "huggingface_hub.kernels",
+        "easyocr", "numba", "llvmlite",
+        "scipy", "sklearn", "skimage", "pandas",
+        "whisper", "babel",
     ],
     noarchive=False,
 )
@@ -147,34 +218,9 @@ coll = COLLECT(
     name="OpenOfficeAgent",
 )
 
-# 附带的一键环境搭建器（独立小工具，带控制台）
-setup_a = Analysis(
-    [str(ROOT / "installer" / "setup_environment.py")],
-    pathex=[str(ROOT)],
-    binaries=[],
-    datas=[],
-    hiddenimports=[],
-    hookspath=[],
-    hooksconfig={},
-    runtime_hooks=[],
-    excludes=[],
-    noarchive=False,
-)
-setup_pyz = PYZ(setup_a.pure)
-setup_exe = EXE(
-    setup_pyz,
-    setup_a.scripts,
-    setup_a.binaries,
-    setup_a.datas,
-    name="setup_environment",
-    debug=False,
-    strip=False,
-    upx=True,
-    console=True,           # 命令行工具，显示控制台输出
-    disable_windowed_traceback=False,
-    argv_emulation=False,
-    target_arch=None,
-    codesign_identity=None,
-    entitlements_file=None,
-)
+# 🔴 一键环境搭建器已拆到 installer/setup_environment.spec 单独构建。
+# 原实现把两个 Analysis 放同一 spec：PyInstaller 的模块图缓存是进程级的，
+# 第二个 Analysis（轻量工具，只用标准库）会复用主程序已加载的 torch/transformers
+# 模块图，导致它也要全量分析一遍重型依赖——实测多耗 1 小时以上。
+# 拆成独立 spec + 独立进程后，轻量工具秒级完成。见 build.bat。
 

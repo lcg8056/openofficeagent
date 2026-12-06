@@ -40,6 +40,8 @@ class LLMAdapterPlugin(LLMAdapterPlugin):
     def __init__(self):
         self.config: dict = {}
         self.provider: ProviderBase = OllamaProvider()
+        self.gateway_tenant: str = ""   # 设置后 chat() 走统一网关计量
+        self._gateway = None
 
     def get_name(self) -> str:
         return "llm_adapter"
@@ -69,15 +71,41 @@ class LLMAdapterPlugin(LLMAdapterPlugin):
         """当前 Provider 名称"""
         return self.provider.get_name()
 
+    # ---------- 统一网关（多租户计量） ----------
+
+    def set_gateway_tenant(self, tenant_id: str):
+        """设置后所有 chat() 经统一网关：Key 不出网关 + 按租户计量 + 总开关生效。
+        传空字符串则回到直连模式（本地开发兼容）。"""
+        self.gateway_tenant = tenant_id or ""
+        if tenant_id:
+            from gateway.llm_gateway import LLMGateway
+            self._gateway = LLMGateway()
+            logger.info(f"LLM 已接入统一网关，租户: {tenant_id}")
+        else:
+            self._gateway = None
+
     # ---------- LLMAdapterPlugin 接口 ----------
 
     def chat(self, messages: list) -> str:
-        """调用当前 Provider 的 chat 接口"""
+        """调用 LLM：设置网关租户后走统一网关，否则直连当前 Provider。"""
+        from core.privacy_filter import policy_from_config, redact_outbound
+        policy = policy_from_config()
+        if self.gateway_tenant and self._gateway is not None:
+            hint = str(messages[-1])[:200] if messages else ""
+            r = self._gateway.chat(self.gateway_tenant, messages, task_hint=hint)
+            return r["content"]
+        # 🔴 直连 Provider 是云端旁路：强制本地-only 时必须一起堵住，
+        # 否则只改网关并不能真正"禁止一切云端出站"。
+        if policy.get("local_only"):
+            raise RuntimeError(
+                "已开启『强制本地运行』：直连 Provider 属云端出站，本次未发起请求")
         if not self.provider.is_available():
             raise RuntimeError(
                 f"Provider '{self.provider.get_name()}' 不可用，请检查配置"
             )
-        return self.provider.chat(messages)
+        safe, _ = redact_outbound(
+            messages, enabled=bool(policy.get("redact_outbound", True)))
+        return self.provider.chat(safe)
 
     def get_available_models(self) -> list:
         """可用模型列表"""

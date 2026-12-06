@@ -113,12 +113,18 @@ class ClipboardTool(ToolPlugin):
         if not os.path.exists(path):
             return {"success": False, "error": f"文件不存在: {path}"}
 
-        # 预设文件选择器路径，然后点击触发文件选择
-        page.set_file_picker_paths([path])
+        # 🔴 旧实现 click 后直接 success=True 是谎报：set_file_picker_paths 只是记录，
+        # QWebEngine 不会自动填充文件对话框，文件从未真正上传。如实返回需手动选择。
+        try:
+            if hasattr(page, "set_file_picker_paths"):
+                page.set_file_picker_paths([path])
+        except Exception:
+            pass
         clicked = page.click(selector)
         if not clicked:
             return {"success": False, "error": f"未找到文件上传控件: {selector}"}
-        return {"success": True, "message": f"已上传文件 {path} 到 {selector}"}
+        return {"success": False, "manual": True,
+                "error": f"GUI 浏览器需在文件对话框手动选择: {path}。静默上传请走 Playwright 的 upload 动作。"}
 
     # ---------- 执行 ----------
 

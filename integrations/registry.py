@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Dict, List, Any
 
-from integrations.base import IntegrationBase, CATALOG_PATH
+from integrations.base import IntegrationBase, CATALOG_PATH, is_meta_commercial_safe
 
 
 class IntegrationRegistry:
@@ -58,12 +58,12 @@ class IntegrationRegistry:
     def catalog(self, only_safe: bool = False) -> List[Dict[str, Any]]:
         projects = self._catalog["projects"]
         if only_safe:
-            projects = [p for p in projects if p.get("commercial_safe")]
+            projects = [p for p in projects if is_meta_commercial_safe(p)]
         return projects
 
     def summary(self) -> str:
         projects = self._catalog["projects"]
-        safe = sum(1 for p in projects if p.get("commercial_safe"))
+        safe = sum(1 for p in projects if is_meta_commercial_safe(p))
         restricted = sum(1 for p in projects if p.get("status") == "restricted")
         excluded = sum(1 for p in projects if p.get("status") == "excluded")
         return (

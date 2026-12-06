@@ -138,6 +138,18 @@ OLLAMA_INSTALLER = "OllamaSetup.exe"
 # Playwright 浏览器（开源项目 microsoft/playwright）
 PLAYWRIGHT_BROWSERS = "chromium"
 
+# 剪映草稿能力：capcut-cli 官方 Windows 便携包（MIT，免装 Node，33MB）
+# 随包解压到 tools/capcut-cli/，适配器自动探测，实现"装了就能用"
+CAPCUT_VERSION = "0.38.0"
+CAPCUT_WIN_ZIP = f"capcut-cli-v{CAPCUT_VERSION}-win-x64.zip"
+CAPCUT_URL = (
+    f"https://github.com/renezander030/capcut-cli/releases/download/"
+    f"v{CAPCUT_VERSION}/{CAPCUT_WIN_ZIP}"
+)
+CAPCUT_SHA_URL = CAPCUT_URL + ".sha256"
+
+TOOLS_DIR = ROOT / "tools"
+
 C_GREEN = "\033[92m"
 C_YELLOW = "\033[93m"
 C_RED = "\033[91m"
@@ -201,9 +213,16 @@ class EnvReport:
         self.model_list = []
         self.playwright_ok = False
         self.git = None
+        self.capcut_ok = False
+        self.tts_ok = False
+        self.asr_ok = False
+        self.doc_ok = False
+        self.ocr_ok = False
+        self.enhance_ok = False
 
     @property
     def all_ok(self):
+        # 两项能力为可选增强，不计入"核心环境是否就绪"，避免老用户被强制下载
         return (
             self.deps_ok
             and self.ollama_ok
@@ -232,6 +251,30 @@ class EnvReport:
         say(
             f"  Playwright    : {'已就绪' if self.playwright_ok else '未安装浏览器内核'}",
             C_GREEN if self.playwright_ok else C_YELLOW,
+        )
+        say(
+            f"  剪映草稿能力  : {'已就绪' if self.capcut_ok else '未安装（可在能力面板一键安装）'}",
+            C_GREEN if self.capcut_ok else C_YELLOW,
+        )
+        say(
+            f"  声音克隆能力  : {'已就绪' if self.tts_ok else '未安装（可在能力面板一键安装）'}",
+            C_GREEN if self.tts_ok else C_YELLOW,
+        )
+        say(
+            f"  字幕生成能力  : {'已就绪' if self.asr_ok else '未安装（可在能力面板一键安装）'}",
+            C_GREEN if self.asr_ok else C_YELLOW,
+        )
+        say(
+            f"  文档转换能力  : {'已就绪' if self.doc_ok else '未安装（可在能力面板一键安装）'}",
+            C_GREEN if self.doc_ok else C_YELLOW,
+        )
+        say(
+            f"  图片 OCR 能力  : {'已就绪' if self.ocr_ok else '未安装（可在能力面板一键安装）'}",
+            C_GREEN if self.ocr_ok else C_YELLOW,
+        )
+        say(
+            f"  本地AI增强包  : {'已就绪' if self.enhance_ok else '未安装（可选，一键补装）'}",
+            C_GREEN if self.enhance_ok else C_YELLOW,
         )
         say(f"  Git（可选）    : {self.git or '未安装'}")
         say(f"{C_BOLD}====================================={C_END}")
@@ -288,7 +331,79 @@ def detect(env: EnvReport):
 
     # 5) git
     env.git = which("git")
+
+    # 6) 可选能力（剪映草稿 / 声音克隆）：随包便携包或系统 PATH
+    env.capcut_ok = _capcut_cli_path() is not None
+    env.tts_ok = _tts_cli_path() is not None
+    env.asr_ok = _asr_ready()
+    env.doc_ok = _doc_ready()
+    env.ocr_ok = _ocr_ready()
+    env.enhance_ok = _enhance_ready()
     return env
+
+
+def _capcut_cli_path():
+    """探测 capcut CLI：tools 便携包优先，其次系统 PATH。"""
+    candidates = [
+        TOOLS_DIR / "capcut-cli" / "capcut.cmd",
+        TOOLS_DIR / "capcut-cli" / "capcut",
+        TOOLS_DIR / "capcut-cli" / "capcut-cli" / "capcut.cmd",
+    ]
+    for c in candidates:
+        if c.is_file():
+            return str(c)
+    return which("capcut")
+
+
+def _tts_cli_path():
+    """探测 moss-tts-nano CLI：随包 venv 优先，其次系统 PATH。"""
+    candidates = [
+        TOOLS_DIR / "moss-tts-nano" / "Scripts" / "moss-tts-nano.exe",
+        TOOLS_DIR / "moss-tts-nano" / "bin" / "moss-tts-nano",
+        TOOLS_DIR / "moss-tts-nano" / "moss-tts-nano",
+    ]
+    for c in candidates:
+        if c.is_file():
+            return str(c)
+    return which("moss-tts-nano")
+
+
+def _asr_ready():
+    """字幕能力就绪 = faster-whisper 库可导入 且 本地模型已内置。"""
+    try:
+        import faster_whisper  # noqa: F401
+    except Exception:
+        return False
+    model = TOOLS_DIR / "faster-whisper" / "models" / "small" / "model.bin"
+    return model.is_file() and model.stat().st_size > 100 * (1 << 20)
+
+
+def _doc_ready():
+    """文档能力就绪 = markitdown 可导入（只用内置转换器，无模型/服务依赖）。"""
+    try:
+        import markitdown  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def _ocr_ready() -> bool:
+    """图片 OCR 就绪 = rapidocr 与 onnxruntime 都可导入（模型随 whl 内置）。"""
+    try:
+        import rapidocr  # noqa: F401
+        import onnxruntime  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+def _enhance_ready() -> bool:
+    """本地AI增强包就绪 = extensions/site-packages 已安装且带 manifest。"""
+    try:
+        import fetch_enhance_pack  # noqa: WPS433
+    except Exception:
+        return False
+    return fetch_enhance_pack.enhance_ready(ROOT)
 
 
 def _playwright_browser_installed() -> bool:
@@ -515,6 +630,136 @@ def step_playwright(force_yes=False):
     return False
 
 
+def _verify_sha256(downloaded: Path, checksum_url: str, label: str) -> bool:
+    """下载 .sha256 文件校验完整性，防传输损坏/篡改。"""
+    import hashlib
+
+    tmp_sha = Path(tempfile.gettempdir()) / (downloaded.name + ".sha256")
+    try:
+        req = urllib.request.Request(
+            checksum_url, headers={"User-Agent": "OpenOfficeAgent-Setup/1.0"}
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            content = resp.read().decode("utf-8", errors="replace")
+        # .sha256 文件格式可能是 "<hash>  <filename>" 或仅 "<hash>"
+        expected = ""
+        for line in content.splitlines():
+            parts = line.strip().split()
+            if parts:
+                expected = parts[0].lower()
+                break
+        if not expected or len(expected) != 64:
+            warn(f"{label} 校验文件异常，跳过校验（文件仍可用）")
+            return True
+        h = hashlib.sha256()
+        with open(downloaded, "rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        actual = h.hexdigest()
+        if actual == expected:
+            ok(f"{label} SHA256 校验通过")
+            return True
+        fail(f"{label} SHA256 不匹配（损坏或被篡改），已放弃安装")
+        downloaded.unlink(missing_ok=True)
+        return False
+    except Exception as e:  # noqa: BLE001
+        warn(f"{label} 校验过程出错（{e}），跳过校验")
+        return True
+
+
+def step_capcut(force_yes=False):
+    """安装剪映草稿能力：下载官方 capcut-cli Windows 便携包并解压到 tools/。"""
+    say(f"{C_CYAN}[能力 1/5] 剪映草稿引擎 capcut-cli（MIT，免装 Node）{C_END}")
+    if _capcut_cli_path():
+        ok("capcut-cli 已就绪")
+        return True
+    if not is_windows():
+        warn("非 Windows 平台，便携包安装跳过；可用 npm install -g capcut-cli 或 pip install capcut")
+        return False
+    if not confirm(
+        "  将下载 capcut-cli 官方便携包（约 33 MB，MIT 开源，含 Node 运行时），解压即用，继续？",
+        default=True,
+        force_yes=force_yes,
+    ):
+        warn("跳过剪映草稿能力（可在能力面板随时安装）")
+        return False
+
+    TOOLS_DIR.mkdir(parents=True, exist_ok=True)
+    tmp_zip = Path(tempfile.gettempdir()) / CAPCUT_WIN_ZIP
+    if not _download(CAPCUT_URL, tmp_zip, "capcut-cli 便携包"):
+        return False
+    if not _verify_sha256(tmp_zip, CAPCUT_SHA_URL, "capcut-cli 便携包"):
+        return False
+    say("  正在解压到 tools/capcut-cli …")
+    try:
+        import zipfile
+
+        dest = TOOLS_DIR / "capcut-cli"
+        with zipfile.ZipFile(tmp_zip) as zf:
+            # 防目录穿越：拒绝 .. 与绝对路径成员
+            for member in zf.namelist():
+                if member.startswith("/") or ".." in Path(member).parts:
+                    fail(f"压缩包含非法路径: {member}")
+                    return False
+            zf.extractall(dest)
+        # 便携包解压后可能是 capcut-cli-v0.38.0-win-x64/ 子目录，规整到 tools/capcut-cli/
+        subdirs = [p for p in dest.iterdir() if p.is_dir() and p.name.startswith("capcut-cli-v")]
+        if subdirs and not (dest / "capcut.cmd").exists():
+            inner = subdirs[0]
+            for item in inner.iterdir():
+                target = dest / item.name
+                if not target.exists():
+                    shutil.move(str(item), str(target))
+            try:
+                inner.rmdir()
+            except OSError:
+                pass
+        try:
+            tmp_zip.unlink(missing_ok=True)
+        except OSError:
+            pass
+    except Exception as e:  # noqa: BLE001
+        fail(f"解压失败: {e}")
+        return False
+
+    if _capcut_cli_path():
+        ok("剪映草稿能力安装完成（capcut-cli 便携包）")
+        return True
+    warn("解压完成但未找到 capcut.cmd，请检查 tools/capcut-cli 目录")
+    return False
+
+
+def step_tts(force_yes=False):
+    """安装声音克隆能力：下载 MOSS-TTS-Nano ONNX 权重到 models/。"""
+    say(f"{C_CYAN}[能力 2/5] 声音克隆引擎 MOSS-TTS-Nano（Apache-2.0，CPU 可跑）{C_END}")
+    model_dir = ROOT / "models" / "MOSS-TTS-Nano-100M-ONNX"
+    tokenizer_dir = ROOT / "models" / "MOSS-Audio-Tokenizer-Nano-ONNX"
+    if model_dir.exists() and tokenizer_dir.exists() and _tts_cli_path():
+        ok("声音克隆能力已就绪")
+        return True
+    if not confirm(
+        "  声音克隆需下载 ONNX 模型（约 300-400 MB，代码与权重均 Apache-2.0，4 核 CPU 可跑）。\n"
+        "  首次使用需联网下载模型，之后完全离线。是否现在引导安装？",
+        default=True,
+        force_yes=force_yes,
+    ):
+        warn("跳过声音克隆能力（可在能力面板随时安装）")
+        return False
+
+    # 有 pip 环境时自动装上游包；打包环境则给出明确的一键安装命令（不静默失败）
+    rc = run([sys.executable, "-m", "pip", "install", "-e", "https://github.com/OpenMOSS/MOSS-TTS-Nano.git"])
+    if rc != 0:
+        warn(
+            "  自动安装上游包失败（可能是打包环境无 pip）。请手动执行：\n"
+            "    git clone https://github.com/OpenMOSS/MOSS-TTS-Nano.git\n"
+            "    cd MOSS-TTS-Nano && pip install -r requirements.txt && pip install -e .\n"
+            "  ONNX 权重会在首次运行时自动下载到 models/。"
+        )
+        return False
+    ok("MOSS-TTS-Nano 上游包安装完成；首次运行将自动下载 ONNX 权重")
+    return True
+
+
 def step_git(force_yes=False):
     """git 检测（可选，仅提示）。"""
     if which("git"):
@@ -526,10 +771,138 @@ def step_git(force_yes=False):
 # ---------------------------------------------------------------------------
 # 主流程
 # ---------------------------------------------------------------------------
+def step_asr(force_yes=False):
+    """安装字幕能力：pip install faster-whisper + 预置 CTranslate2 模型。
+
+    🔴 上游 README 明确 PyAV 已捆绑 FFmpeg，无需系统装 ffmpeg；
+    真正需要下载的是模型（默认按名称加载会联网），随包内置才能离线用。
+    """
+    say(f"{C_CYAN}[能力 3/5] 字幕生成引擎 faster-whisper（MIT，CPU 可跑，无需 ffmpeg）{C_END}")
+    if _asr_ready():
+        ok("字幕生成能力已就绪")
+        return True
+    if not confirm(
+        "  将安装 faster-whisper 并预置 small 模型（约 480MB，MIT），解压即用，继续？",
+        default=True,
+        force_yes=force_yes,
+    ):
+        warn("跳过字幕生成能力（可在能力面板随时安装）")
+        return False
+
+    try:
+        say("  正在安装 faster-whisper（PyAV 自带 FFmpeg，无需另外安装）…")
+        subprocess.check_call(
+            [sys.executable, "-m", "pip", "install", "faster-whisper"])
+    except Exception as e:  # noqa: BLE001
+        warn(f"faster-whisper 安装失败: {e}")
+        return False
+
+    try:
+        sys.path.insert(0, str(ROOT / "installer"))
+        from fetch_optional_tools import fetch_whisper_model  # noqa: WPS433
+        fetch_whisper_model()
+    except Exception as e:  # noqa: BLE001
+        warn(f"模型预置失败: {e}")
+
+    if _asr_ready():
+        ok("字幕生成能力安装完成（模型已内置，可离线转写）")
+        return True
+    warn("库已装但模型未就绪：首次转写会联网下载；离线环境请手动预置模型到 tools/faster-whisper/models/")
+    return False
+
+
+def step_doc(force_yes=False):
+    """安装文档转换能力：只装内置转换器所需切片，绝不装 [all]（避免云能力依赖）。"""
+    say(f"{C_CYAN}[能力 4/5] 文档转换引擎 markitdown（MIT，纯本地）{C_END}")
+    if _doc_ready():
+        ok("文档转换能力已就绪")
+        return True
+    if not confirm(
+        "  将安装 markitdown 的 PDF/Word/PPT/Excel 切片（纯本地内置转换器，零外部 API），继续？",
+        default=True,
+        force_yes=force_yes,
+    ):
+        warn("跳过文档转换能力（可在能力面板随时安装）")
+        return False
+    try:
+        subprocess.check_call([
+            sys.executable, "-m", "pip", "install",
+            "markitdown[pdf,docx,pptx,xlsx]",
+        ])
+    except Exception as e:  # noqa: BLE001
+        warn(f"markitdown 安装失败: {e}")
+        return False
+    if _doc_ready():
+        ok("文档转换能力安装完成（仅内置转换器，零外部 API）")
+        return True
+    warn("安装后仍无法导入 markitdown，请检查 pip 输出")
+    return False
+
+
+def step_ocr(force_yes=False):
+    """安装图片 OCR：模型随 pip 包内置，国内镜像源，零外部 API、零常驻服务。"""
+    say(f"{C_CYAN}[能力 5/5] 图片 OCR 引擎 RapidOCR（Apache-2.0，模型随包）{C_END}")
+    if _ocr_ready():
+        ok("图片 OCR 能力已就绪")
+        return True
+    if not confirm(
+        "  将安装 rapidocr + onnxruntime（模型约 27MB 随 whl 内置，走清华源），继续？",
+        default=True,
+        force_yes=force_yes,
+    ):
+        warn("跳过图片 OCR 能力（可在能力面板随时安装）")
+        return False
+    try:
+        subprocess.check_call([
+            sys.executable, "-m", "pip", "install",
+            "rapidocr", "onnxruntime",
+            "-i", "https://pypi.tuna.tsinghua.edu.cn/simple/",
+        ])
+    except Exception as e:  # noqa: BLE001
+        warn(f"RapidOCR 安装失败: {e}")
+        return False
+    if _ocr_ready():
+        ok("图片 OCR 能力安装完成（模型随包，纯本地零外部 API）")
+        return True
+    warn("安装后仍无法导入 rapidocr / onnxruntime，请检查 pip 输出")
+    return False
+
+
+def step_enhance_pack(force_yes=False):
+    """下载本地 AI 增强包（小安装包 + 二次下载策略）。
+
+    下载源分层：GitHub Release → ModelScope 魔搭 → 我们服务器兜底
+    （大文件外包给免费 CDN，减少自有服务器压力，见 fetch_enhance_pack.py）。
+    """
+    say(f"{C_CYAN}[增强] 本地 AI 增强包（本地OCR/本地大模型插件依赖，二次下载）{C_END}")
+    try:
+        import fetch_enhance_pack
+    except Exception as e:  # noqa: BLE001
+        warn(f"增强包安装模块缺失（{e}），跳过")
+        return False
+    if fetch_enhance_pack.enhance_ready(ROOT):
+        ok("本地 AI 增强包已就绪")
+        return True
+    if not confirm(
+        "  将下载增强包（约 700 MB，含本地 OCR/本地大模型插件依赖，装完完全离线），继续？",
+        default=True,
+        force_yes=force_yes,
+    ):
+        warn("跳过增强包（可在能力面板随时安装）")
+        return False
+    return fetch_enhance_pack.install_enhance_pack(ROOT, force_yes=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Open Office Agent 一键环境搭建器")
     parser.add_argument("--yes", action="store_true", help="全自动模式，所有步骤默认确认")
     parser.add_argument("--check", action="store_true", help="只检测环境，不安装任何东西")
+    parser.add_argument("--capcut", action="store_true", help="只安装剪映草稿能力（供 GUI 一键安装调用）")
+    parser.add_argument("--tts", action="store_true", help="只引导安装声音克隆能力（供 GUI 调用）")
+    parser.add_argument("--asr", action="store_true", help="只安装字幕生成能力（供 GUI 一键安装调用）")
+    parser.add_argument("--doc", action="store_true", help="只安装文档转换能力（供 GUI 一键安装调用）")
+    parser.add_argument("--ocr", action="store_true", help="只安装图片 OCR 能力（供 GUI 一键安装调用）")
+    parser.add_argument("--enhance-pack", action="store_true", help="只下载本地 AI 增强包（供 GUI 一键安装调用）")
     args = parser.parse_args()
 
     say(f"{C_BOLD}欢迎使用 Open Office Agent 一键环境搭建器{C_END}", C_CYAN)
@@ -543,6 +916,32 @@ def main():
     if args.check:
         say("检测完成（--check 模式，未修改任何内容）")
         sys.exit(0 if env.all_ok else 1)
+
+    # GUI 一键安装：精准执行单个能力，不触碰核心环境
+    if args.capcut:
+        ok_flag = step_capcut(True)
+        say("剪映草稿能力安装" + ("完成" if ok_flag else "未完成"))
+        sys.exit(0 if ok_flag else 1)
+    if args.tts:
+        ok_flag = step_tts(True)
+        say("声音克隆能力引导" + ("完成" if ok_flag else "未完成"))
+        sys.exit(0 if ok_flag else 1)
+    if args.asr:
+        ok_flag = step_asr(True)
+        say("字幕生成能力安装" + ("完成" if ok_flag else "未完成"))
+        sys.exit(0 if ok_flag else 1)
+    if args.doc:
+        ok_flag = step_doc(True)
+        say("文档转换能力安装" + ("完成" if ok_flag else "未完成"))
+        sys.exit(0 if ok_flag else 1)
+    if args.ocr:
+        ok_flag = step_ocr(True)
+        say("图片 OCR 能力安装" + ("完成" if ok_flag else "未完成"))
+        sys.exit(0 if ok_flag else 1)
+    if args.enhance_pack:
+        ok_flag = step_enhance_pack(True)
+        say("本地 AI 增强包安装" + ("完成" if ok_flag else "未完成"))
+        sys.exit(0 if ok_flag else 1)
 
     if not env.python_ok:
         fail("Python 环境异常，无法继续")

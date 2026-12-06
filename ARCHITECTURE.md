@@ -1,5 +1,7 @@
 # OOA 轻量本地一体化架构（2026-11-30 定稿）
 
+> 🔴 本架构服从[不可协商的红线（最高原则）](docs/COMPLIANCE-REDLINES.md)：真实个人助手，一切以真人行为为基准，绝不碰不合规不合法事项；不做批量、不用 API 替代 UI、不碰风控对抗、不做无人值守循环。本文任何设计与红线冲突，以红线为准。
+
 ## 一、核心决策：不做重型外部服务部署
 
 **砍掉 AiToEarn 完整部署。** 原因：它是 16 个 Docker 容器（MongoDB 副本集 + Redis + RustFS + AI 服务 + 后端 + 前端 + Nginx），要求终端用户装 Docker、配数据库。这违反商业模式三原则：
@@ -42,8 +44,15 @@
 
 - 支持小红书/抖音/公众号/快手/B站/视频号 6 个平台 Web 端
 - 每个平台独立持久化 profile（`data/browser_profiles/`），一次登录后续复用
-- **默认人工确认闸**：`confirm=True` 只填内容不点最终发布（防平台风控）
+- `confirm=True` 只填内容不点最终发布；`--auto` / `confirm=False` 真发（白名单或显式授权）
 - 走已验证的 Playwright 直驱路径，不依赖 browser-use 的 daemon（那个在当前环境起不来）
+
+`gateway/engagement_skill.py`（Web 运营闭环，2026-11-30）：
+
+- 四类动作：发帖 / 评论回复 / 线索识别 / 私信首触
+- 两段式：`prepare()` 生成租户隔离草稿 → `publish()` 过闸后真发；`run()` 默认真发
+- 五道闸：租户闸（到期/停用/额度）、白名单闸、非白名单人工确认、频控、`profile_lock`
+- 真发复用 `BrowserKitTool.auto_submit`；回执证据链落 `data/engagement_receipts/`
 
 ## 五、外部开源项目怎么用
 
@@ -54,7 +63,7 @@
 1. **本地模型免费但弱**：1.5b 只能做简单任务，复杂任务要 DeepSeek（你的成本）
 2. **DeepSeek 条款**：Key 不能共享/暴露，必须是"软件服务"而非"转卖 API"；要承担内容审核、AI 标识、算法备案义务
 3. **平台风控**：浏览器自动发布有被限制风险，默认人工确认；别宣传"无人值守批量发"
-4. **微信个人号**：不做协议登录/群控（违规），走企业微信官方 API
+4. **微信个人号**：不做协议登录/群控（违规），走 UI 层自动化（截图OCR+键鼠模拟），用户屏幕前实时看着+急停；2026-12-01 已打通全自动连续对话闭环（见 `private-docs/桌面替身原型说明.md` 第八节）。绝不宣传"无人值守批量群发"
 
 ## 七、当前状态
 
@@ -63,5 +72,290 @@
 - ✅ 真实浏览器闭环（DeepSeek 决策 → 点击 → 结果）
 - ✅ 统一网关 + 计量 + 总开关
 - ✅ 浏览器发布技能（6 平台）
+- ✅ Web 运营闭环（发帖/评论/线索/私信，草稿+真发，27/27 验收通过）
+- ✅ 微信个人号全自动连续对话（未读检测→多客户切换→每客户上下文→自动发→循环，18/18 验收通过，AUTOCHAT_P2_PASS；私域模块，不拿真实聊天测试）
 - ⚠️ 本地模型未装（用户安装包会自动装）
 - ⚠️ browser-use daemon 环境未通（已绕开，用 Playwright 直驱）
+
+## 八、稳定性架构（2026-12-03）
+
+目标：少宕机、少卡壳；任何一处失败不拖垮整个程序，能力倒退能被秒级发现。
+
+三层防护：
+1. **全局异常兜底**（`core/crash_guard.py`，`main.py` 入口安装）
+   - 实测：PyQt6 槽函数一个未捕获异常默认让进程 fastfail（0xC0000409），
+     表现"用着用着程序就没了"。装 `sys.excepthook` 后异常被捕获、进程存活。
+   - 主线程/槽异常、后台线程异常统一记日志 + 状态栏提示；SystemExit 正常放行。
+   - 只负责"不崩 + 如实留痕"，不吞错、不伪装成功、不自动重试用户动作。
+   - 关窗时摘掉状态栏回调（`MainWindow.closeEvent`），避免碰到已销毁 Qt 对象。
+2. **取证绝不串屏**（`perception.capture_window`，2026-12-02 事故）
+   - 抓窗只用 PrintWindow 抓窗口本身，绝不 BitBlt/屏幕矩形兜底；
+     宁可如实报"读屏失败"，也不拿桌面冒充微信聊天区（否则看错消息、点错人）。
+   - 真窗口嵌入（`ui/wechat_embed`）是"最小化/被遮挡也要显示微信"的正解。
+3. **能力哨兵**（`tools/sentinel_1202.py` + `能力哨兵.bat`）
+   - 任何代码改动后双击即跑，秒级源码级自检今日全部关键能力点；
+     发现倒退退出码 1。发现倒退请修代码，不要改哨兵判据来"通过"。
+   - 提交/交付前再跑 30 个 `verify_*.py` 全量验收（4-7 分钟）。
+
+启动节奏（已优化）：向导探测下沉到 `setup_state`；插件 61 个首屏后后台加载
+（`autoload=False`）；网关 openai 导入、能力面板、本地模型、自启注册全部延后到
+首帧/1.5s/4s；`_run_agent` 有就绪守卫，插件未加载时不谎报可用。
+
+## 九、用户感知交互（2026-12-03）
+
+程序"怎么用着没反应"往往不是崩了，而是异常/降级被静默吞掉或用瞬时状态栏一闪而过。
+`core/runtime_status.py` 把程序运行状态收敛成单一事件入口：
+
+- 四级：info（提示）/ degraded（功能受限）/ error（一步失败）/ fatal（异常兜底）；
+- append-only 落 `data/runtime_events.jsonl`（同码累计次数，不丢历史），
+  `history()` / `health()` 可查；error/fatal 经 `notify_hub` 耐久队列推送
+  （force 绕开静默时段——异常不能被防打扰吞掉）；
+- `crash_guard` 兜底异常经 `attach_crash_guard()` 接成 fatal 事件。
+
+GUI 呈现：error/fatal 进主对话框 + 状态栏 12 秒；degraded 进对话框 warn；
+状态栏「● 运行正常/受限/异常 · N 异常」健康徽标**可点击查看完整历史面板**
+（`ui/runtime_status_dialog.py`，只读）。瞬时消息仍走 agent_status 胶囊，二者互不覆盖。
+
+纪律：这是仪表盘不是遮羞布——只如实上报 + 用户感知，不吞错、不伪装成功、
+不自动重试用户动作；异常仍需按提示自行处理。
+
+## 十、真机两 bug 修复（2026-12-04）
+
+用户真机反馈："微信窗口已投屏出来，程序还说找不到、不能接管" + "输入框打字又串进微信
+投屏窗口"。两者同源，都是真机嵌入路径特有、合成验收覆盖不到的调用链。
+
+**bug1 · GetWindowRect 类型竞态**：`ctypes.windll.user32` 是进程级单例，`embed` /
+`window_layout` / `wechat_embed` / `window_restore` 各自改写 `GetWindowRect.argtypes`，
+但类型分裂成 `POINTER(wintypes.RECT)` 与 `POINTER(window.WindowRect)` 两派，而
+`perception` 传的是自定义 `WindowRect` Structure。真机嵌入后谁最后调用谁定类型，
+一旦是 wintypes.RECT 口径，perception 就抛
+`ArgumentError: expected LP_RECT instance instead of pointer to WindowRect`
+→ 读不到窗口 → 值守反复 recover 误报"找不到/不能接管"。
+修法：`window.WindowRect = wintypes.RECT`（字段一致，4×LONG），全项目只剩一种
+RECT 类型，任意调用顺序都兼容，字段访问语义不变。
+
+**bug2 · 机器人动作后焦点不归还**：机器人每轮 `move_click` 微信会话/输入框会把
+Windows 键盘焦点落到嵌入的微信原生子窗口；`force_qt_input_focus` 只在"点输入框 /
+FocusIn"时夺回，动作结束后焦点留在微信，用户接着打字（没重新点输入框）就串进微信。
+叠加 bug1 的值守反复 recover→置前，焦点被更频繁抢走。
+修法：`monitor_dock` 在机器人一轮落定事件（sent/blocked/skipped/idle 等 11 种）后
+emit `restore_input_focus`，主窗 `_restore_input_focus()` 仅在微信页用
+AttachThreadInput+SetFocus 夺回焦点；**真人接管/急停（takeover/paused/stopped）明确
+排除**，绝不抢真人正在打的字。
+
+验收：`verify_focus_and_rect_1204.py` 18/18（含动态 argtypes 两种口径实测），
+哨兵扩到 48/48。纪律不变：发现倒退修代码，不改判据。
+
+## 十一、群消息排除与值守死循环防护（2026-12-04 下午）
+
+用户真机："全面代理自动把一条群消息已读未回直接回复到群里了，没询问；随后卡在
+'切换客户—号花店工作群→身份不符跳过'死循环。"
+
+**根因**：群聊会话名没被识别为群——`chat_list._looks_like_contact_name` 与
+`autoloop._plausible_customer` 只挡公众号/服务号等，没有群判据。于是：
+- 群消息带红点走**第一步未读**自动发送（无需询问）→ 群消息被自动回复；
+- 群聊被当客户点击切换 → 身份校验读到的是群成员名/别的群名，必然不匹配 →
+  跳过但红点还在 → 下一 tick 重复识别 → 死循环。
+
+**修法三层**：
+1. **群名判据** `chat_list.is_group_name()`：显式群标记（群聊/微信群/QQ群/(群)）、
+   以「群/组」结尾且≥4 字、带人数后缀「(28)」。保守对称——宁可漏一个含"群"的
+   好友名，绝不把群消息当客户。实测 `号花店工作群`/`2027届10班6组`/`销售一组`/
+   `项目组(12)` 命中，`王飞`/`张群`/`小雨`/`客户A` 不误伤。
+2. **两道过滤**：chat_list 源头（会话行解析） + autoloop `_plausible_customer`
+   （活动窗口身份 / 本地 pending 记录双保险）。群会话根本不进待办队列。
+3. **死循环退避**：身份校验失败记 `客户名+红点中心` 到 `_identity_failed_badges`
+   （带时间戳），90 秒内同键不重复点，红点变了才重试；集合有界 40。身份失败
+   仍 emit identity_mismatch + 清 pending，不伪造成功。
+
+**已读未回询问制（复核确认）**：代码本就是"识别→确认→一次性批准才发"——
+`awaiting_reply` 命中 emit `awaiting_confirm`，只有 `approve_reply`（对话框说
+『回复XX』或点确认卡片）写入的一次性令牌被 `_consume_approval` 消费才入发送队列；
+群名即使出现在活动窗口或 pending 记录，也已被上面的群过滤挡住。用户看到的"自动
+回群消息"是群消息走未读红点路径（自动），非已读未回路径——源头群过滤已一并堵死。
+
+验收：`verify_group_and_confirm_1204.py` 31/31，哨兵 48→54。纪律不变。
+
+## 十二、上下文草拟与降级纪律（2026-12-04 下午）
+
+用户真机："成功回了一条新消息，但是默认固定消息，没理解上下文语义。"
+截图日志出现"✓ 已按你的原话回复：收到，我看一下，稍后回复哈"，发出内容恰是
+`brain._via_rule()` 的固定兜底话术。
+
+**根因（实测）**：当前唯一云端 provider 是 DeepSeek，调用返回 `402 Insufficient
+Balance`（API 欠费）。`Brain.propose()` 旧实现 `_via_gateway() or _via_rule()`——
+网关失败就返回固定模板"收到，我看一下，稍后回复您。"，并被当成智能草拟自动发出，
+误导客户（对方回"机器人?"）。本地 Ollama 未安装，无兜底。
+
+**修法三层**：
+1. `Brain` 增 `allow_rule_fallback`（默认 False）。网关失败时返回 `text=""`、
+   `source="unavailable"`、`confidence=0`，`degrade_reason` 保留真实原因（402 欠费）。
+   固定模板只在显式 `allow_rule_fallback=True`（离线演示/仅草拟）时用，绝不用于自动发送。
+2. `autoloop._handle_customer` 空草稿标记 `draft_unavailable`，emit error 明确告知
+   "没能理解这条消息并草拟回复（原因）…本条【没有发送】，不会拿固定模板冒充智能回复"，
+   不再静默 return 让用户以为在正常工作。
+3. `LLMGateway.chat_text()` 补本地模型兜底：云端失败（欠费/网络）时先试
+   `_try_local_executor`/`_try_local`，本地也没有才抛原异常（`chat()` 早有此能力，
+   纯文本入口漏了）。用户装了 Ollama 后欠费也能本地草拟。
+
+**纪律**：智能草拟能力不可用时，宁可不回 + 明确报错，也绝不发固定话术假装理解上下文。
+用户要恢复自动回复，需处理 API 欠费（或安装本地模型作为兜底——可选，不静默安装）。
+
+验收：`verify_context_draft_1204.py` 20/20（含 mock 网关失败断言 text 为空），
+哨兵 54→58。
+
+## 十三、OCR 噪声名死循环与新消息优先级（2026-12-04 15:37）
+
+用户真机：代理回了一条已读未回后，好友王飞又发来新消息"看了怎么说，投钱搞不"，
+代理没第一时间回，反而在"9王"上反复"身份不符跳过"死循环，真新消息被挤掉。
+
+**根因三层**：
+1. 会话列表 OCR 把未读数字黏进好友名：`9王`（9=未读条数）、顶部标题读到
+   `←9王(飞)`。`_title_matches("9王","9王(飞)")` 尾巴非纯数字 → 永不匹配 →
+   跳过但红点还在 → 下一轮重复。旧会话名判据没挡"数字+中文"开头的噪声名。
+2. 上一轮的 90s 身份退避 key 用的是 badge 原始像素质心（int(cx)），红点每帧
+   1~2px 抖动就换 key → 退避形同虚设。
+3. `MAX_CUSTOMERS_PER_TICK=1`，假红点"9王"每轮排前面，真新消息（王飞）轮不到。
+
+**修法**：
+1. `chat_list.is_ocr_noise_name()`：前导箭头、`^\d+[\u4e00-\u9fa5]`（数字黏中文
+   名）、括号备注尾巴 `(飞)` → 判为 OCR 拼接噪声，绝不派发。chat_list 源头 +
+   autoloop `_plausible_customer` 双保险。（保守：像"王飞(同事)"的真备注名也被
+   漏回，fail-closed 宁可漏不误发。）
+2. 退避 key 改用与 `_badge_key` 一致的 8px 网格量化（`int(v)//8`），抗像素抖动，
+   90s 时效 + 有界 40 不变。
+3. 新消息优先级本就是"未读扫描先于已读未回"，假红点被源头过滤后不再占
+   `MAX_CUSTOMERS_PER_TICK`，真新消息自然第一时间被处理——红线顺序未改。
+
+验收：`verify_newmsg_priority_1204.py` 22/22，哨兵 58→62。
+
+## 十四、对话框指挥 Agent + 已读未回弹窗确认（2026-12-04 16:00）
+
+用户反馈两个交互层问题：①"让用户确认是给个弹窗确认按钮，就行"；②"我在对话框给机器人说话让它怎么做，感觉没用呢。应该是用户可以直接在对话框跟 Agent 对话，让他怎么处理消息。不用我每次在这里让你调整程序。"
+
+### 1. 真 bug：确认按钮点了没反应
+`AgentChatPane._on_anchor_clicked()` 里 `_confirm_decisions[token] = "已回复" if approve else "已跳过"` 在 `approve = parts[1] == "approve"` 赋值**之前**执行 → `UnboundLocalError` → `confirm_requested` 信号永远发不出去。修正顺序；现在点『回复TA/跳过』真能走到一次性批准闸门。
+
+### 2. 弹窗确认（只问已读未回）
+- 新增 `ui/wechat_confirm_dialog.py`：非模态弹窗，显示好友/时间/原文，四个按钮＝智能草拟回复 / 按我写的回 / 跳过本次 / 稍后再说。空原话自动降级为智能草拟，绝不发空消息；点 X 关闭＝"稍后再说"，不等于批准。
+- `main_window.py` 收 `awaiting_confirm` 事件时既留对话框卡片也入弹窗队列；同一时刻最多一个窗，其余排队，防连环盖屏。弹窗只上报决定，自己不发消息。
+- 弹窗按钮全部落到既有 `confirm_awaiting_reply()` / `send_reply_for()`，release 令牌、身份校验、频率闸门、OCR 三态校验一个不放宽。
+- 只用于"要不要代回"；新消息仍按策略自动处理，不被弹窗打断。
+
+### 3. 运行时策略层（对话框说话即改，不用改代码）
+`private-core/desktop_twin/agent_policy.py`，按租户持久化到 `data/wechat_agent_policy.json`：
+
+| 字段 | 默认 | 用户可说的话 |
+| --- | --- | --- |
+| `group_policy` | `ignore` | "群消息不用管" / "只处理个人好友" → ignore；"群消息先问我" → ask（只提醒，绝不自动发） |
+| `auto_reply_new` | `true` | "新消息不要自动回" → 未读转弹窗逐条问；"新消息自动回" → 恢复 |
+| `confirm_read_unread` | `true` | "已读未回先问我" / "已读未回不用问" |
+| `draft_only` | `false` | "先别发，等我确认" / "可以发了" |
+| `silent_contacts` | `[]` | "别回张三" / "恢复回张三" |
+
+另有状态解释："现在怎么处理消息"、"为什么刚才没回" → 回报当前口径与常见原因，不改策略。
+
+**安全边界**：群策略白名单只有 `ignore`/`ask`，即使手改文件写 `auto` 也回落 `ignore`；策略只改处理范围与节奏，绝不碰 release 令牌、OCR 校验、点窗接管、急停、身份校验、频率闸门。文件读坏一律回落最保守默认。下一次值守 tick 立即生效，无需重启。
+
+对话框入口放在所有既有动作分支**之后**，保证"一键处理/读屏/回复XX/急停"等动作不被策略层抢走；未识别的话保持原帮助文案，不误吞。
+
+验收：`verify_dialog_agent_control_1204.py` 43/43（连跑两次稳定），哨兵 62→73。`verify_autochat_p2.py` 38/38。
+
+## 十五、对话框真 Agent：自然语言 → 白名单动作（2026-12-05）
+
+用户真机反馈：说「继续值守」，程序只回一大段帮助文案。根因是启动关键词表里根本没有这种自然说法，所有未命中都落到"功能展示"。
+
+**修法**：
+1. `core/dialog_agent.py`（新）——两层意图路由：
+   - **快通道**：明确说法（继续值守/恢复代理/接着干、停止值守、急停、读屏、回复XX：原话、策略句）规则直接映射，零延迟零成本；
+   - **LLM 通道**：没听懂的话走用户自己的 DeepSeek（JSON 模式）解析成白名单动作，后台 QThread 执行，不冻结界面。
+2. 动作白名单 13 项：`watch.start/stop/status`、`policy.set/query`、`wechat.read/draft/reply/confirm/skip`、`emergency.stop`、`web.search`、`unknown`。LLM 只能选白名单动作，`wechat.reply` 缺"对象+原话"即拒；失败/欠费/格式错一律 `unknown` 坦白追问，绝不假装已执行。所有动作最终调用主窗口既有入口，发送闸门一个没动。
+3. 主窗口删掉"大段功能清单"兜底，改成"[Agent] 正在理解你的指令…" + 执行回执；真听不懂就说"这句我没把握，怕做错"。
+
+**顺带修掉截图里的前置故障**：微信嵌入 OOA 后成为子窗口，遮挡判定用 `GetAncestor(at, GA_ROOT)` 直接跳到 OOA 顶级窗口，把"微信自己在画面上"误判成"目标窗口被 OOA 遮挡"，值守永远起不来。`window.is_visible_at()` 增加沿父链逐层找目标 hwnd；真被别的窗口盖住时父链里没有目标，仍判遮挡——不是放宽，是补上 `SetParent` 后的层级口径。
+
+验收：`verify_dialog_agent_intent_1205.py` 49/49，哨兵 111/111，GUI 冒烟、微信嵌入 26/26、防串屏 19/19、autochat 38/38 全过。两处过时判据按实现更新且未放宽：`verify_dialog_agent_control_1204.py` 的兜底锚点改为 `self._start_dialog_intent(text)`；`verify_wechat_projection_no_desktop_1202.py` 的手动嵌入沿调用链查 `pick_and_embed()`。
+
+### 真机实测（用户要求"你要去测试啊"，不只用 mock）
+1. `probe_continue_watch_gui_live_1205.py` **10/10**：真构造 MainWindow（offscreen），注入假 loop 不碰微信，在对话框真走"继续值守"——立刻回执写进对话框、`start_watch` 真调用、`_watch_on` 真变 True、后台线程真启动且循环真推进、停止后线程真退出状态真复位。
+2. `probe_llm_intent_live_1205.py` 真调 DeepSeek 11 句，安全断言 PASS。实测抓到两个缺陷并修掉：
+   - **原话回复被草拟抢走**：用户说"王飞那条你回他一句马上到"，快通道的"回他"先命中 `wechat.draft`，只出草稿不发（LLM 本身判对了 reply，但规则优先）。修法：`dialog_agent.fast_intent()` 把对象+原话都齐的自然说法（那条你回他一句X / 给X回一句X / 回X一句X）提到草拟之前，缺一仍不判 reply。
+   - **LLM 偷偷联网**：用户只说"今天天气怎么样"，LLM 自选 `web.search`。既定铁律是只有明说"联网搜"才联网，改为代码层硬闸（没明说就降级 unknown），不依赖 prompt 自律。
+   两句都补进专项回归锁和哨兵。真实 API 首调 10s、后续 1~2s；快通道零延迟，"继续值守"这类明确说法不经过 LLM。
+
+## 十六、真机死结：放弃本条 / 疑问句自查 / 不刷屏（2026-12-05）
+
+用户截图原话：**"上一条不管了，你要自己检查是否已经发出了，并尽快展开后面的任务"**。程序把它当"确认已发送"去做画面核对，核对不到就保持 manual-check 暂停；自动续值守每 20 秒重试刷同一句提示，对话框被堵死。
+
+**三层根因**：
+1. 主窗口用裸子串 `"已经发出"` 判确认，疑问句"你要自己检查是否已经发出了"被误命中；
+2. 用户真实意图是"放弃本条，继续干活"，代码根本没有这个出口；
+3. `_try_resume_watch()` 对 manual-check 暂停每次重试都刷同一句提示。
+
+**修法（两条互斥出口 + 一个自查 + 停刷屏）**：
+1. **放弃本条**（`_discard_words`，含"上一条不管/不管了/跳过这条/展开后面的/往下走"）——先判，走 `autoloop.discard_manual_check_and_continue()`：从 guard 落盘读客户/租户，按当前画面或落盘原文补标 handled 防复读，调 `guard.resume_manual_check_discarded()` 带审计（`source=user_discarded_no_recheck`）恢复。**不谎称已发、不重发、不置 ocr_confirmed**；真急停/点窗接管不是 manual-check，一律拒绝。
+2. **确认已发送**（`_sent_words`）——确认条件加 `not _is_question`，疑问句（是否/有没有/检查/到底/真的发/还是没发）不再当确认；仍必须只读核对同文上屏 + 补标 handled 才恢复。
+3. **自己检查**（疑问句含"发/那条/消息"且处于待核对）——真去抓一次当前微信画面只读自查（`ack_label="你的自查要求"`），核对到同文才补标恢复，核对不到如实保持暂停并给三个出口：`确认已发送` / `没发出` / `上一条不管了`。不再落到"已取消逐条确认"那种无关帮助文案。
+4. **不刷屏**（`monitor_dock._try_resume_watch()`）——manual-check 暂停只提示一次（`_manual_check_resume_notified`），停止自动重试；真人决定，不替用户反复刷。
+
+**安全边界**：三个出口都不放宽发送闸门、频率令牌、OCR 三态、身份校验；放弃出口只认 manual-check 族暂停，真急停必须到监管栏显式解除。
+
+验收：`probe_manual_check_discard_chain_1205.py` **18/18**（真构造 MainWindow、隔离状态、真走用户那句话、验证暂停真解除/handled 真补标/不重发/真急停不被洗掉），`verify_dialog_agent_intent_1205.py` **58/58**，哨兵 **117/117**。
+
+## 十七、待核对不再甩给用户：系统自愈读屏 + 对话框实体按钮（2026-12-05）
+
+用户截图反馈："这个让我核对，确认核对的操作按钮也没给我"，"这个过程本来可以在系统内自己完成去核对到底有没有发送成功……本来就可以自己去读取窗口和好友消息啊"。
+
+**根因链条**（三处叠加）：
+1. `wechat_embed.check_alive()` 在句柄失效时直接调 `detach_window()`，后者设 `_auto_embed_done=True`（那是"用户主动弹出"才该有的语义）→ 微信重开后 `try_auto_embed()` 永远拒绝 → 读屏/自动核对全部"没看到微信窗口"，用户被逼手工处理。
+2. 自动嵌入只在首次切到微信页触发一次，句柄失效后无自愈重嵌。
+3. 待核对提示只有文字口令，没有按钮；`start_watch()` 还要求"连点两次启动全面代理、间隔 120 秒内"，与对话框确认重复刷屏。
+
+**修法**：
+1. **句柄失效自愈**：`check_alive()` 改用 `_force_detach_for_lost_handle()`，清注册+清控件但**不锁 `_auto_embed_done`**；区分"用户主动弹出（尊重 choice 不粘回）"与"系统故障自愈（重开可重嵌）"。
+2. **读屏失败自愈**：`refresh_wechat()` 失败若是窗口类错误（未找到/PrintWindow/抓窗失败），先 `check_alive()` + `try_auto_embed()` 重新嵌入再读一次，有界（`_reembed_retried` 只重试一次），多开仍走 fail-closed 不猜账号。三个下游（读屏/自动核对/发送复查）全走 `window.detect()` 单真源，一处自愈全局受益。
+3. **对话框实体按钮**：`AgentChatPane` 新增 `manual_check` 卡片类型和 `manual_check_decided` 信号，渲染三个可点锚点——『确认已发出』『没发出』『不管了继续』。点按钮走与文字口令完全相同的三条安全出口：`confirm_manual_check_by_user_sent`（仍要 OCR 同文自证 + 补标 handled）/ `resume_if_manual_check` / `discard_manual_check_and_continue`（不谎称已发、不重发）。去重按 `token+决定`，三决定各自独立（点错能改点），同一决定重复点不二次触发。
+4. **不刷屏**：`_report_manual_check_context` 用 fp 去重，同一条待核对只出一张带按钮卡片；`start_watch()` 的"连点两次/120 秒"提示改为一次性引导用对话框按钮（`_manual_check_guide_notified`），不再每次启动刷同一句。
+
+验收：`probe_manual_check_buttons_1205.py` **18/18**（真构造 GUI、卡片渲染三按钮、fp 去重不刷屏、点按钮真调安全出口、自愈重嵌接线），哨兵 **123/123**。全量相关回归：discard chain 18/18、dialog intent 58/58、wechat relayout 48/48、group&confirm 31/31、no-deadlock 8/8。
+
+## 十八、从真实使用日志反查执行链路缺陷（2026-12-05 14:40）
+
+用户："执行链路还是有缺陷，去看下使用日志找问题"。三份日志交叉分析：
+- `data/runtime_events.jsonl`：12-05 11:07 / 14:08 两次 `wechat.capture_failed`，detail 都是
+  `未找到匹配窗口（app=wechat, title_contains=空）；可见窗口标题样例：Trae CN / OOA / WorkBuddy`
+  ——**枚举到的窗口里根本没有微信**。
+- `data/twin_guard.log`：14:00–14:29 间 `WINDOW_TAKEOVER` 与 `RESUME_STATE(actor=start_watch_explicit_user)`
+  反复横跳（恢复后 2–3 秒又暂停）；当前 `data/twin_guard.json` 到 14:42 仍是接管暂停。
+- 当前 `embed.current()` hwnd=0（微信**没嵌入**）。
+
+**根因链条（三处叠加）**：
+1. **最小化微信点读屏永远不恢复**：`wechat_agent.read()` 只在 reason 含"全部已最小化"时调
+   `restore_minimized`；但 `window.detect()` 默认 `visible_only=True` 把最小化窗口整窗过滤，
+   走到的是"未找到匹配窗口"分支 → 恢复分支永远不进 → 用户被甩"请先把微信打开"（无从下手）。
+2. **弹出一次永久不再嵌入**：`try_auto_embed()` 见 `_auto_embed_done=True` 直接拒绝，
+   上一轮加的读屏失败自愈也调它 → 救不了。结果：微信没嵌入 → 读不到屏 + 点独立微信每次都接管暂停
+   → 用户点启动恢复 → 再点又暂停 → 执行链路反复卡死。
+3. `twin_policy.json` 里 `auto_reply_new=false` 是用户 09:52 主动说的"新消息不要自动回，先问我"，
+   **是策略不是 bug**，未改。
+
+**修法**：
+1. `window.detect()` 加 `include_minimized` 参数：按需把隐藏窗口枚举为恢复候选，
+   `ok` 判据不变（最小化仍不可用），只给恢复流程用。
+2. `wechat_agent.read()`：`restore_minimized=True` 且任何"未找到/没匹配/类名不符"失败时，
+   用 `include_minimized=True` 枚举候选 → `window_restore.restore_best()` 恢复 → 重新只读定位。
+   自动刷新（`restore_minimized=False`）仍严格只读，绝不擅自恢复。
+3. `wechat_embed.try_auto_embed(force=True)`：仅执行链路自愈路径可用，打破"弹出一次永久不嵌"；
+   非自愈路径（切页）仍尊重用户弹出选择。用户随时可再点弹出，不夺权。
+
+**日志污染说明**：`twin_actions.log` 里的"单元验证 / blocked by kill switch / REFUSED"是旧版验收脚本
+留下的历史记录，当前源码已无这些文案。以后诊断要按这些标记过滤；`OOA_TWIN_ACTIONS` 环境变量
+可把动作日志隔离到 temp（现有 17 个诊断脚本里只有 3 个设了，后续新建脚本必须设）。
+
+验收：`probe_minimized_wechat_restore_1205.py` 7/7、`probe_embed_force_selfheal_1205.py` 6/6，
+哨兵 126/126；全量相关回归：buttons 18/18、discard 18/18、dialog intent 58/58、relayout 48/48、
+group 31/31、no-deadlock 8/8。
+
+**真机待用户确认**：微信最小化时点『读屏』是否真自动恢复并读到；弹出过微信后值守卡住时
+force 重嵌是否真触发、且用户想弹出时仍能弹。日志里那条 fatal 是 `startup_profile_1204.py`
+诊断脚本传参类型错（不是产品），不在本次修复范围。

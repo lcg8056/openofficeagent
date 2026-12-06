@@ -1,0 +1,17 @@
+{
+  "schema": "ooa-increment/1",
+  "version": "1.0.1",
+  "date": "2026-12-05",
+  "status": "released",
+  "summary": "租户下载包发布版：统一安装包+登录绑定租户，附 Ed25519 验签链与云端租户下载页。",
+  "changes": [
+    "生成 Ed25519 升级签名密钥对：公钥随包 installer/update_public_key.pem，私钥私域保管（private-state/signing/，绝不入包/入库）",
+    "新增 installer/sign_release.py：keygen/sign/verify 三子命令，密钥存在时拒绝覆盖，篡改包验签失败",
+    "同步六处版本镜像 1.0.0 → 1.0.1（version.json/config.example.json/installer.iss/build.bat/RELEASE_NOTES.md/CHANGELOG.md）",
+    "便携包 zip 重新构建，覆盖 12-02～12-05 微信代理、知识库与执行链修复"
+  ],
+  "locks": [],
+  "note": "status released：tag v1.0.1 指向发布提交 HEAD；产物 SHA256 以 installer/Output/SHA256SUMS.txt 为准（重新构建会变化，故本条目不固化哈希）；Ed25519 验签链通过。私钥落位与公钥指纹见私域交付记录。",
+  "released_at": "2026-12-06T19:34:20+08:00",
+  "created_at": "2026-12-05T17:35:00+08:00"
+}

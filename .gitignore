@@ -20,7 +20,8 @@ market/data/
 community/instance/
 community/*.sqlite
 ops/data/                  # AutoOps 运行时报告/关键词库
-installer/Output/          # Inno Setup 打包产物（安装包）
+# Inno Setup 打包产物（安装包）；行尾注释会使 gitignore 规则失效，注释另起一行
+installer/Output/
 profiles/                  # 浏览器 Profile（会话数据）
 downloads/                 # 下载目录
 
@@ -56,6 +57,8 @@ downloads/
 run_headless.py
 verify_gui.py
 agent_service.py
+distributed/
+worker_service.py
 core/browser_backend.py
 requirements-all.txt
 RESTORE_STATUS.md
@@ -75,7 +78,42 @@ tools/*
 !tools/align_guard/
 tools/align_guard/*
 !tools/align_guard/align_guard.py
+!tools/align_guard/version_guard.py
 private-docs/
+private-core/
 private-state/
+private-cloud/
+private-ui-tools/
 sync-state/
 闭环测试页.html
+
+# 🔴 2026-12-03 第三方检修：明文 Key 的备份绝不能进仓库。
+# config.json 已被忽略，但 config.json.bak_* / *.bak_* 不匹配该规则，
+# 现场实测两份备份里都带着真实 DeepSeek Key，一次 git add -A 就泄进公开仓库。
+config.json.bak*
+*.bak_*
+*.bak_*_*
+
+# 🔴 2026-12-06 出包归集：商业核心层与本地验证脚本禁止进入公开 GitHub。
+# core/ 除已跟踪的 plugin_manager.py 外全部为商业内核，只在本地/私域，不进公开仓库。
+/core/*
+!/core/plugin_manager.py
+# 根目录的一次性验证/探针脚本、日志、临时产物都不是发布内容。
+/verify_*.py
+/probe_*.py
+/_probe_*.py
+/audit_*.py
+/bench_*.py
+/*.log
+/debug.log
+/verify_four_pages_out.txt
+/_exit_confirm_cn_1205_preview.png
+# 本地启动便利脚本（非公开白名单，align-guard 会拒绝入库）
+/启动驾驶舱.bat
+/启动驾驶舱.vbs
+/能力哨兵.bat
+/launch.vbs
+/重安装包.bat
+# 并行线验收临时数据目录（含 channel_credentials.json 等凭据样本，禁止进公开仓库）
+/ooa_channels_1206_*/
+/ooa_im_attach_1206_*/

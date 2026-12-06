@@ -1,15 +1,37 @@
-# Open Office Agent（OOA）· 插件生态仓库（开源层）
+# 多用户自动办公代理（OOA）· 插件生态仓库（开源层）
+
+> 正式名称：多用户自动办公代理，简称 OOA；Open Office Agent 为英文历史代号。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Open Office Agent（OOA，中文名：开源办公助手）** 是给办公室白领的**网页效率工作台**：
-很多工作必须在网页上完成，却充满了机械性重复点击——查系统、填表格、传文件、批量下载。
+**多用户自动办公代理（OOA，英文历史代号 Open Office Agent）** 是给办公室用户的**自动办公代理**：
+很多工作必须在网页上完成，却充满了机械性重复点击——查系统、填表格、传文件、反复下载。
 OOA 让 AI Agent 替你做这些事：一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存。
-驾驶舱霓虹 UI · 插件化架构 · 本地 LLM 兜底 · 一切插件皆由开源项目组装。
+驾驶舱霓虹 UI · 能力可扩展 · 模型与算力由账号服务提供 · 本地小模型为可选增强。
+
+## 🔴 最高原则：真人助手，绝不碰不合规不合法事项
+
+OOA 是**真实个人的网页助手**——代替真人完成一次操作，速度、轨迹、判断都以真人为基准。
+**不做批量、不用 API 替代 UI、不碰风控对抗、不做无人值守循环、不碰灰产、不承诺"保证不被识别"。**
+所有能力默认自动；只有验证码 / 扫码 / 支付 / 实名等真人专属环节才需要你本人动手。
+
+协同建设者与多用户请务必阅读：[不可协商的红线（最高原则）](docs/COMPLIANCE-REDLINES.md)。
+任何功能、插件、文档与该红线冲突，以红线为准。
 
 > ⚠️ 本仓库是 OOA 的 **开源层（插件生态）**。
-> 完整应用（含核心 Agent 引擎、官方后台、会员系统）通过官方安装包分发：
-> **请到 [官网/Releases](https://github.com/lcg8056/openofficeagent/releases) 下载 `OOA-Setup-*.exe` 一键安装**。
+> 完整应用（含核心 Agent 引擎、官方后台、会员系统）计划通过正式安装包分发。
+>
+> **目前状态（如实告知）**：版本单一事实源 `installer/version.json` 为 **1.0.1**。
+> [GitHub Releases](https://github.com/lcg8056/openofficeagent/releases) 尚无已发布的安装包，
+> 官网也未提供下载入口。当前可运行的方式是**从源码运行**（见下方"环境唯一运行入口"）。
+> 本机 `installer/Output/` 里只有未上传、未打 tag 的便携 ZIP，仅供内部测试：
+> - `installer/Output/OpenOfficeAgent-Win64-1.0.0.zip`、`OpenOfficeAgent-Win64-1.0.1.zip` — 免安装便携版
+> - `installer/Output/SHA256SUMS.txt`、`*.zip.sig` — 校验和与签名
+>
+> `OOA-Setup-*.exe` **不存在**：本机未安装 Inno Setup 6，无法生成该产物。
+> `tools/smoke/verify_release_readiness.py` 当前 **FAIL**（工作树不干净、缺少 tag `v1.0.1`），
+> 发布准入闸门未通过。发布到 Releases 需先让闸门 PASS，再由维护者上传构建产物并附 `SHA256SUMS.txt`。
+> 提示：完整依赖较多，PyInstaller 首次构建可能耗时 30–60 分钟。
 
 ## 本仓库包含什么（MIT 开源）
 
@@ -121,11 +143,11 @@ curl -X POST http://127.0.0.1:8765/api/plugins \
 | 层 | 内容 | 许可 |
 |---|---|---|
 | 🟢 开源层（本仓库） | SDK / 插件 / 市场 / 文档 / 社区 | MIT |
-| 🔴 商业层（随安装包） | 核心 Agent 引擎 / 官方后台 / 会员订阅 / AutoOps | 闭源 |
+| 🔴 商业层（正式发行版，尚未发布） | 核心 Agent 引擎 / 官方后台 / 会员订阅 / AutoOps | 闭源 |
 
 - **开源层换生态**：插件开发者贡献能力，市场网络效应成为护城河
 - **商业层保壁垒**：核心编排策略与运营系统不公开，保障可持续运营
-- **用户无感**：安装即用，LLM 自动兜底，插件三级兜底全自动
+- **用户无感**：登录账号后模型与算力自动可用，能力按需启用；本地小模型仅为可选增强
 
 完整业务闭环与分发架构：`docs/business-closed-loop-and-open-source-strategy.md`
 

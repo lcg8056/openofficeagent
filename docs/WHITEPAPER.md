@@ -1,6 +1,6 @@
-# Open Office Agent（开源办公助手）V1.0 白皮书
+# 多用户自动办公代理（OOA）V1.0 白皮书
 
-> **版本**：V1.0.0 ｜ **英文名**：Open Office Agent ｜ **中文名**：开源办公助手 ｜ **简称**：OOA
+> **版本**：V1.0.1 ｜ **英文名（历史代号）**：Open Office Agent ｜ **中文名**：多用户自动办公代理 ｜ **简称**：OOA
 > **发布**：2025 ｜ **许可证**：Open Core（开源层 MIT + 商业层闭源随包分发）
 > **口号**：告别机械性网页点击 —— 让 AI 替你在网页上完成重复操作
 
@@ -8,7 +8,7 @@
 
 ## 一、摘要
 
-Open Office Agent（开源办公助手，简称 OOA）是一款面向办公室白领的**个人网页效率工作台**：用户用一句话描述目标，内置 AI Agent 自动打开网页、点击、填写、提取、保存，把重复的网页操作变成"说一句话"。
+多用户自动办公代理（简称 OOA，英文历史代号 Open Office Agent）是一款面向办公室用户的**个人自动办公代理**：用户用一句话描述目标，内置 AI Agent 自动打开网页、点击、填写、提取、保存，把重复的网页操作变成"说一句话"。
 
 OOA 的核心技术主张是 **"一切皆插件"**——AI 引擎、浏览器自动化、文档处理、知识库、语音、定时任务等全部能力由 47 个内置工具插件 + 46+ 个成熟开源组件拼装而成，并配套**插件市场**与**即时生产插件**两级自愈机制：Agent 缺能力时自动检索市场安装；市场无匹配时用用户自己的大模型现场生成插件并上架。数据默认留在本机，配合本地 LLM 兜底与省成本引擎，实现"便宜、隐私、可控"的办公自动化体验。
 
@@ -45,8 +45,8 @@ OOA 的差异化定位：**本地优先（数据不出本机）+ 自然语言驱
 
 | 项 | 内容 |
 |---|---|
-| **英文名** | Open Office Agent |
-| **中文名** | 开源办公助手 |
+| **英文名（历史代号）** | Open Office Agent |
+| **中文名** | 多用户自动办公代理 |
 | **简称** | OOA |
 | **产品形态** | Windows 桌面应用（PyQt6 + QtWebEngine 浏览器壳），双击安装即用 |
 | **目标用户** | 办公室白领（行政 / 财务 / 运营 / HR / 文员等高频网页工作者） |
@@ -112,7 +112,7 @@ Agent 遇到未知操作时自动触发能力补全，全程无感：
 | 浏览器 Agent | browser_use_tool（browser-use 开源框架）、playwright_tool |
 | 文件与办公 | file_system、clipboard_tool、download_tool、screenshot_tool、pdf_tool、excel_tool、doc_tool、chart_tool |
 | 数据与知识 | knowledge_tool（RAG）、database_tool、analytics_tool（duckdb）、memory_tool |
-| 媒体与感知 | ocr_tool（easyocr）、speech_tool（Whisper）、tts_tool（edge-tts）、image_tool、qrcode_tool |
+| 媒体与感知 | 图片 OCR 走 RapidOCR 面板（轻量、模型内置；ocr_tool 已隐藏）、speech_tool（Whisper）、tts_tool（edge-tts）、image_tool、qrcode_tool |
 | 网络与集成 | crawler_tool、email_tool、email_send_tool、network_tool（FTP/SFTP/SMB）、ssh_tool、rss_tool、google_tool、notion_tool |
 | 自动化与调度 | scheduler_tool、cron_tool、workflow_tool（标准工作流协议） |
 | 个性化与安全 | preferences_tool、credential_tool（加密凭据）、sync_tool（跨设备同步） |
@@ -243,7 +243,7 @@ OOA 坚持**不重复造轮子**：核心能力全部复用成熟开源项目，
 | AI 浏览器 Agent | browser-use · Playwright |
 | 网页内容提取 | trafilatura · readability-lxml · markdownify |
 | 知识库 / 数据 | chromadb · duckdb · SQLAlchemy |
-| OCR / 语音 | easyocr · Whisper · edge-tts |
+| OCR / 语音 | RapidOCR（模型内置，替代 easyocr） · Whisper · edge-tts |
 | 文档 / 表格 | python-docx · fpdf2 · openpyxl · pypdf · pdfplumber |
 | 本地大模型 | Ollama · transformers · sentence-transformers |
 | 社区 / 后台 | FlaskBB · Flask-Admin |
@@ -374,7 +374,7 @@ openofficeagent/
 
 | 术语 | 说明 |
 |---|---|
-| OOA | Open Office Agent（开源办公助手） |
+| OOA | 多用户自动办公代理（历史代号 Open Office Agent） |
 | Agent 循环 | 观察 → 思考 → 行动 的迭代执行过程 |
 | 插件三级兜底 | 内置插件 → 市场检索安装 → LLM 即时生成 |
 | Task Blueprint | 六要素标准工作单（目标/输入/步骤/逻辑/验收/汇报） |

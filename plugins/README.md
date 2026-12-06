@@ -34,8 +34,8 @@
 | `browser_use_tool` | AI 浏览器 Agent：LLM 自主完成复杂网页任务 | 🧩 browser-use |
 | `pdf_tool` | PDF 解析：提取文本 / 搜索 / 表格 / 元数据 | 🧩 pypdf + pdfplumber |
 | `excel_tool` | Excel 读写：读取 / 写入 / 追加 / 工作表 | 🧩 openpyxl |
-| `ocr_tool` | 图片文字识别（验证码等） | 🧩 easyocr + pytesseract |
-| `crawler_tool` | 批量采集：多 URL 抓取 / 链接提取 / 站内爬取 | 🧩 scrapy + requests |
+| ~~`ocr_tool`~~ | 🔒 已对用户隐藏：与「图片 OCR」子页的 RapidOCR 重叠且依赖更重，Agent 工具池不再暴露（图片 OCR 请用 RapidOCR 面板） | 🧩 easyocr + pytesseract |
+| `crawler_tool` | ⚠️ 存量站内抓取插件；批量 / 并发能力违反现行红线，默认不得用于商业交付 | 🧩 scrapy + requests |
 | `email_tool` | 邮件处理：收件箱列表 / 邮件详情 / 搜索 | 🧩 imap-tools |
 | `speech_tool` | 语音转文字（音频 → 文本） | 🧩 OpenAI Whisper |
 | `tts_tool` | 文字转语音（文本 → mp3，60+ 音色） | 🧩 Microsoft edge-tts |
@@ -82,7 +82,7 @@
 | [openpyxl](https://github.com/openpyxl/openpyxl) | MIT | `excel_tool`：Excel 读写 |
 | [easyocr](https://github.com/JaidedAI/EasyOCR) | Apache 2.0 | `ocr_tool`：深度学习 OCR |
 | [pytesseract](https://github.com/madmaze/pytesseract) | Apache 2.0 | `ocr_tool`：Tesseract OCR |
-| [scrapy](https://github.com/scrapy/scrapy) | BSD-3 | `crawler_tool`：批量采集 |
+| [scrapy](https://github.com/scrapy/scrapy) | BSD-3 | ⚠️ `crawler_tool` 存量使用（批量能力违反现行红线，不得用于商业交付） |
 | [imap-tools](https://github.com/ikvk/imap_tools) | Apache 2.0 | `email_tool`：IMAP 邮件 |
 | [openai-whisper](https://github.com/openai/whisper) | MIT | `speech_tool`：语音转文字 |
 | [edge-tts](https://github.com/rany2/edge-tts) | GPL-3 | `tts_tool`：文字转语音 |

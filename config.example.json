@@ -1,12 +1,18 @@
 {
   "_notice": "公开模板：禁止填入真实密钥。真实 Key 只走服务端凭证或本地环境变量。",
   "app_name": "Open Office Agent",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "onboarding_completed": false,
   "market_url": "http://127.0.0.1:8765",
   "default_llm": "llm_adapter",
   "default_session": "default",
   "agent_max_steps": 30,
   "theme": "cockpit",
+  "jkgj_console": {
+    "_notice": "全能管家主身份源根地址（账号/会员/订单全走此公网 API，仅 https）；可用环境变量 OOA_JKGJ_BASE_URL 覆盖。禁止填账号口令。",
+    "base_url": "https://www.quannengguanjia.com.cn",
+    "api_base_url": "https://www.quannengguanjia.com.cn"
+  },
   "llm": {
     "provider": "deepseek",
     "providers": {
@@ -23,9 +29,131 @@
   },
   "browser": {
     "headless": true,
-    "max_steps": 10
+    "max_steps": 10,
+    "persist_login": true,
+    "js_timeout_ms": 15000,
+    "human_like": {
+      "enabled": true,
+      "typing_min_ms": 65,
+      "typing_max_ms": 175,
+      "move_steps_min": 8,
+      "move_steps_max": 20,
+      "field_gap_min_ms": 260,
+      "field_gap_max_ms": 950,
+      "read_min_ms": 1200,
+      "read_max_ms": 3500
+    }
+  },
+  "desktop_twin": {
+    "_notice": "桌面替身本机偏好，入口在『桌面代理 > 设置』；授权范围与逐条确认仍在工作台页签，急停与点窗接管不可在此关闭。",
+    "autostart": false,
+    "resume_watch": false
+  },
+  "im": {
+    "_notice": "IM 站内自动接待间隔，入口在『IM 工作台 > 设置』。硬下限 10 秒/轮、每轮最多 1 条；环境变量 OOA_IM_AUTO_INTERVAL_SEC 只能调慢。",
+    "auto_interval_sec": 30
+  },
+  "engagement": {
+    "_notice": "Web 运营闭环频控：租户+平台+动作滑动窗口，只统计真发。",
+    "max_per_minute": 3,
+    "window_seconds": 60
+  },
+  "marketing": {
+    "queue": {
+      "backend": "sqlite",
+      "db_path": "data/marketing_queue.db",
+      "submit_per_min": 1,
+      "tenant_concurrency": 1,
+      "concurrency": 1,
+      "max_retries": 0
+    }
   },
   "security": {
-    "require_confirm_for_publish": true
+    "require_confirm_for_publish": true,
+    "publish_policy": "whitelist",
+    "autopublish_whitelist": "config/autopublish_whitelist.json"
+  },
+  "commander": {
+    "_notice": "总指挥多智能体编排的默认开关。目标含 OOA 自有引擎、五个板块代理（微信/浏览器/桌面/IM/管家）与外部协议 Agent（Trae/Qoder ACP、WorkBuddy A2A、DSH MCP、UI 兜底）。多用户请到『总指挥 > 智能体搭建』按工作空间自行搭建：配置只存当前工作空间，令牌存 Windows 凭据管理器且界面不显示。这里只放本机默认值，绝不填密钥；WorkBuddy 地址/令牌可用 OOA_WORKBUDDY_A2A_URL / OOA_WORKBUDDY_A2A_TOKEN，DSH MCP 可用 OOA_DSH_MCP_COMMAND。全部走官方通道，权限请求回 UI 逐次批准，不记忆长期授权。",
+    "enabled": true,
+    "agents": {
+      "ooa": {"enabled": true},
+      "wechat": {"enabled": true, "type": "board", "board": "wechat"},
+      "browser": {"enabled": true, "type": "board", "board": "browser"},
+      "desktop": {"enabled": true, "type": "board", "board": "desktop"},
+      "im": {"enabled": true, "type": "board", "board": "im"},
+      "jkgj": {"enabled": false, "type": "board", "board": "jkgj"},
+      "trae": {"enabled": true, "command": "traecli --acp"},
+      "qoder": {"enabled": true, "command": "qoder --acp"},
+      "workbuddy": {"enabled": true},
+      "dsh": {"enabled": false, "version_pin": "dsh-any-agent@0.1.x"},
+      "ui": {"enabled": false}
+    }
+  },
+  "auth": {
+    "_notice": "服务级单 token（非租户凭证）。留空=不启用鉴权，仅本机开发可用；生产必须配置或用环境变量 OOA_API_TOKEN。",
+    "api_token": "${OOA_API_TOKEN}"
+  },
+  "hybrid": {
+    "_notice": "分层混合：默认关闭本地执行器。启用需自备 CPU 版 llama.cpp 运行时与 Qwen3.5-0.8B Q4_K_M GGUF 模型；平台会自动按需拉起单个 llama-server，失败自动回云端。单任务串行，不并发不批量。",
+    "local_executor": {
+      "enabled": false,
+      "base_url": "http://127.0.0.1:18080",
+      "model": "local",
+      "timeout_s": 20,
+      "runtime_path": "private-state/poc_runtime/llama-server.exe",
+      "model_path": "private-state/poc_models/Qwen3.5-0.8B-Q4_K_M.gguf",
+      "model_sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "runtime_sha256": "8912792337e6932810d912c5b242ca8351ab012e29c4c6669e684aa8b2746aca",
+      "threads": 4,
+      "start_wait_s": 30
+    }
+  },
+  "gateway": {
+    "enabled": false,
+    "default_tenant": "local",
+    "default_quota_tokens": 1000000,
+    "min_call_tokens": 100,
+    "reserve_tokens": 2000,
+    "reserve_tokens_text": 300,
+    "cache_enabled": false,
+    "local_only": false,
+    "privacy": {
+      "redact_outbound": true
+    }
+  },
+  "data_retention": {
+    "_notice": "聊天原文保留期：0=永久保留；默认只脱敏正文、保留结构化行与统计台账，清理只作用于当前工作空间。入口在『全局设置 > 数据管理』。",
+    "chat_text_days": 180,
+    "auto_cleanup": true,
+    "scrub_only": true,
+    "keep_voice_samples": true
+  },
+  "queue": {
+    "enabled": false,
+    "backend": "sqlite",
+    "redis_url": "redis://127.0.0.1:6379/0",
+    "db_path": "data/task_queue.db",
+    "prefix": "ooa:dist:",
+    "embedded_worker": false,
+    "concurrency": 1,
+    "claim_batch": 1,
+    "lease_seconds": 300,
+    "poll_interval": 0.2,
+    "max_retries": 3,
+    "retry_base": 2.0,
+    "submit_per_min": 1,
+    "tenant_concurrency": 1,
+    "tenant_limits": {}
+  },
+  "monitoring": {
+    "enabled": true,
+    "alert_log": "data/monitor_alerts.jsonl",
+    "backlog_warn": 50,
+    "backlog_critical": 200,
+    "failed_rate_warn": 0.1,
+    "worker_stale_seconds": 120,
+    "alert_cooldown_seconds": 300,
+    "webhook": ""
   }
 }

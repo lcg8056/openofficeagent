@@ -25,7 +25,7 @@ Agent 会：打开搜索引擎 → 输入关键词 → 阅读结果 → 提炼�
 | 转 Markdown | "把这篇 HTML 转成 Markdown 存下来" | markdownify |
 | 截图 | "截取当前页面保存" | WebEngine |
 | PDF 解析 | "提取这份 PDF 的表格" | pypdf + pdfplumber |
-| 多页抓取 | "批量抓取这个网站的所有文章链接" | scrapy |
+| 多页读取 | "依次打开这个网站的几篇文章并提取标题" | browser_kit + spider_tool（逐页、真人节奏） |
 
 ## 🧠 知识库（RAG）
 
@@ -98,10 +98,8 @@ Agent 会：打开搜索引擎 → 输入关键词 → 阅读结果 → 提炼�
 
 平台级维护（系统 / 功能 / 用户 / 会员 / 订单）：
 
-```
-python -m admin.server --port 8766
-# 访问 http://127.0.0.1:8766/admin/（默认 admin / admin123）
-```
+管理后台由全能管家云端统一提供，不在用户安装包内预置默认口令；
+只有管理员账号登录后才能查看用户、会员、订单与积分数据。
 
 Flask-Admin + Flask + SQLAlchemy 组装，含数据看板（用户/会员/订单/收入统计）。
 

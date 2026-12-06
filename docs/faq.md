@@ -3,35 +3,39 @@
 ## 安装与运行
 
 ### Q：需要安装 Python 吗？
-不需要。正式安装包（`OpenOfficeAgent-Setup-*.exe`）用 PyInstaller 打包，自带 Python 运行时。从源码运行才需要 Python 3.10+。
+不需要。正式发布的安装包会自带运行环境，从源码运行才需要 Python 3.12。
+当前还没有正式发布的安装包，请以官网/官方 Releases 页面为准。
 
-### Q：安装时"本地 AI 引擎 Ollama"是什么？必须装吗？
-Ollama 是本地大模型引擎（[ollama/ollama](https://github.com/ollama/ollama)），装了之后可以**完全离线**使用 AI，无需云端 API、数据不出本机。可选：不勾选则用云端 Provider（OpenAI / DeepSeek / Claude）。
+### Q：本地小模型是什么？必须装吗？
+本地小模型是可选增强：装好后简单任务可以本机运行，内容不上传。
+软件**不会静默安装**；需要时在"本地模型"页面由你主动确认安装和下载。
+没装也能正常用：登录账号后走官方云端模型。
 
-### Q：一键安装要下载多少东西？
-Ollama 约 700 MB + 默认模型 `qwen2.5:1.5b` 约 1 GB + Chromium 内核约 160 MB，共约 2 GB。**一次下载，永久离线可用**。
+### Q：本地增强要下载多少东西？
+本地模型引擎约 700 MB，默认小模型约 1 GB，浏览器内核约 160 MB。
+这些都是可选项，且由你主动确认；软件不会替你点系统弹窗，也不会在后台下载。
 
 ### Q：安装完成后打不开 / 闪退？
 1. 先跑一次环境检测：`python installer\setup_environment.py --check`
 2. 查看日志（安装目录 `logs/` 或 `~/.openofficeagent/logs/`）
 3. 确认显卡驱动与 [VC 运行库](https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist) 正常
-4. 到 [GitHub Issues](https://github.com/openofficeagent/ooa/issues) 提交 Bug 报告（附日志）
+4. 到 [GitHub Issues](https://github.com/lcg8056/openofficeagent/issues) 提交 Bug 报告（附日志）
 
-## LLM 配置
+## 模型与算力
+
+### Q：需要自己填模型密钥或接口地址吗？
+不需要，也不接受填写。模型列表、积分和用量由全能管家账号统一提供；
+账号登录后自动同步，用户端不保存明文密钥。
 
 ### Q：Ollama 已装，但 Agent 说连不上？
-Ollama 默认监听 `http://localhost:11434`。检查：
-1. Ollama 服务是否在运行（托盘图标）
-2. 设置 → LLM → Provider 选 Ollama，Base URL 是否为 `http://localhost:11434`
-3. `ollama list` 确认模型已拉取
+本地模型是可选增强。请确认：
+1. 本地服务正在运行
+2. 已在"本地模型"页面主动拉取小模型
+3. 如仍不可用，软件会如实提示并继续走官方云端，不会假装本地成功
 
-### Q：推荐什么模型？
-- 轻量离线：`qwen2.5:1.5b`（默认，2 GB 内存可跑）
-- 更聪明：`qwen2.5:7b` / `llama3.1:8b`（需 8 GB+ 内存）
-- 云端：DeepSeek（性价比高）/ OpenAI GPT-4o / Claude
-
-### Q：可以同时配多个 LLM 吗？
-可以。配置里保存多个 Provider，随时切换默认 Provider。
+### Q：可以切换模型吗？
+可以。登录账号后，在账户或"模型与算力"入口查看可用模型；
+可选模型由服务端下发，只有账号有权限的模型才会出现。
 
 ## 功能使用
 
@@ -69,12 +73,18 @@ Ollama 默认监听 `http://localhost:11434`。检查：
 内嵌论坛（FlaskBB），运行在本地 `127.0.0.1:8767`。点工具栏 🌐 打开，不跳外部网站。
 
 ### Q：官方管理后台怎么登录？
-`python -m admin.server --port 8766` → 访问 `http://127.0.0.1:8766/admin/`，默认 `admin / admin123`（请立即修改）。
+管理后台由全能管家云端统一提供，不在用户安装包里内置默认口令。
+如需管理员权限，请联系账号管理员。
 
 ## 其他
 
 ### Q：会员等级有什么用？
-免费 / 基础 / 专业 / 企业四级，高级权益（更多 Agent 并发、高级工具、优先支持等）由 `membership_tool` 自动检查。订阅走 Stripe Billing。
+会员等级决定可用积分、可用模型和成交次数；均由全能管家账号服务端判定。
+当前分为免费 / 基础 / 专业 / 年度四档，充值也在账号内完成。
+会员权益**不包含**更高并发或批量能力——这与系统红线冲突。
+
+### Q：你们能做批量注册、群发私信或绕过验证码吗？
+不能。OOA 是真实个人的网页助手，一次只代替你做一次操作，速度、轨迹、判断都以真人为基准。**不做批量、不用 API 替代 UI、不碰风控对抗、不做无人值守循环、不碰违法违规内容**。验证码 / 扫码 / 支付 / 实名等环节需要你本人完成。详见[不可协商的红线](COMPLIANCE-REDLINES.md)。
 
 ### Q：数据安全吗？
 - 凭据：系统密钥链（Windows Credential Manager / macOS Keychain）+ Fernet 加密
@@ -82,7 +92,8 @@ Ollama 默认监听 `http://localhost:11434`。检查：
 - 多用户：数据目录相互隔离
 
 ### Q：如何更新到新版本？
-下载新安装包覆盖安装即可，用户数据（`~/.openofficeagent/`）保留。
+正式发布后，可从官方渠道下载新版本并安装，用户数据会保留。
+当前无正式安装包时，请勿使用第三方站点提供的程序。
 
 ### Q：如何卸载？
 控制面板 → 卸载程序 → Open Office Agent（安装包自带卸载器，用户数据默认保留）。

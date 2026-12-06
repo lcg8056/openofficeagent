@@ -23,30 +23,73 @@
 
 ```
 integrations/
-├── catalog.json          # 12 个项目清单（许可证/星标/用途/集成方式）
+├── catalog.json          # 23 个项目清单（许可证/星标/用途/集成方式）
 ├── base.py               # 适配器基类 + 商用安全闸门
 ├── registry.py           # 注册中心（注册/调用/健康检查/统计）
-├── service_adapters.py   # HTTP 服务适配器（AIWriteX / postiz-cheap）
+├── service_adapters.py   # HTTP 服务适配器（AIWriteX / postiz-cheap，需外部部署）
+├── plugin_adapters.py    # 轻量插件适配器（capcut-cli / MOSS-TTS-Nano，不常驻服务）
+├── BATCH2_FINDINGS.md    # 第二批项目评估与上游许可证复核
 └── README.md
 ```
 
 ## 用法
 
+### A. 轻量能力（默认不装也能启动，推荐）
+
 ```python
 from integrations.registry import IntegrationRegistry
-from integrations.service_adapters import AIWriteXAdapter
+from integrations.plugin_adapters import register_local_plugins
 
 reg = IntegrationRegistry(commercial_mode=True)   # 对外卖钱模式
-reg.register(AIWriteXAdapter("aiwritex", {"base_url": "http://127.0.0.1:8766"}))
+register_local_plugins(reg)                        # 注册剪映草稿 + 声音克隆
 
-reg.summary()          # 目录统计
-reg.health_all()       # 全部集成健康检查
-reg.invoke("aiwritex", "generate", topic="...")   # 统一调用
+reg.health_all()   # 未安装时 available=False，如实回报，不虚报可用
+reg.invoke("capcut_cli", "list_projects")
+reg.invoke("moss_tts_nano", "register_voice",
+           tenant_id="t001", voice_name="客服小美", source_wav="ref.wav")
+reg.invoke("moss_tts_nano", "synthesize",
+           tenant_id="t001", voice_name="客服小美", text="您好，请问有什么可以帮您？")
 ```
+
+安装指引（租户侧，只在要用该功能时才装）：
+- 剪映草稿：`pip install capcut`；或下载官方 `capcut-cli-v*-win-x64.zip` 便携包（无需 Node）。
+  🔴必须锁 **>=0.18.0**，旧版有命令注入与设备标识泄漏。
+- 声音克隆：上游仓库 `pip install -r requirements.txt && pip install -e .`，
+  首次运行自动下载 ONNX 权重；`pynini/WeTextProcessing` 装不上时用 conda-forge 修复（见 BATCH2_FINDINGS.md）。
+
+### B. 外部服务适配器（可选，需自行部署）
+
+```python
+from integrations.service_adapters import AIWriteXAdapter
+
+reg.register(AIWriteXAdapter("aiwritex", {"base_url": "http://127.0.0.1:8766"}))
+reg.invoke("aiwritex", "generate", topic="...")
+```
+
+## 浏览器匿名后端（可选增强）
+
+`core/browser_backend.py` 统一了 Playwright 与 patchright：
+
+```bash
+python run_headless.py --check                    # 默认 Playwright
+python run_headless.py --check --backend patchright
+```
+
+也可在 `config.json` 里设 `browser.backend = "patchright"` 永久切换。
+patchright 无 license key、`navigator.webdriver=false`，代价是要额外下载专用 Chromium 内核
+（`python -m patchright install chromium`）。**不做默认依赖**，保证"装了就能用"。
 
 ## 下一步
 
-1. 按需部署外部服务（AIWriteX / postiz-cheap / AiToEarn 各有 Docker 或 Python 启动方式）
-2. 为 QwenPaw（备选大脑）、Langflow（工作流）、AiToEarn（多平台分发）补适配器
-3. 多租户后台通过注册中心的开关控制每个租户可用哪些集成
-4. 每次调用走 DeepSeek 网关计量，按租户计费
+1. 多租户后台通过注册中心的开关控制每个租户可用哪些集成
+2. 为 QwenPaw（备选大脑）、Langflow（工作流）补适配器
+3. ~~把剪映草稿 + 声音克隆接进 GUI 的动作面板~~ ✅ 已完成（`ui/capability_panel.py`）
+4. 每次调用走 DeepSeek 网关计量，按租户计费（本地模型/本地能力不计费）
+
+## GUI 入口
+
+主窗口标签栏的「🧰 能力工具」页（固定不可关闭）：
+- **🎬 剪映草稿**：填项目名、可选源视频 / SRT、画面比例 → 生成可编辑剪映草稿。
+- **🎙 声音克隆**：租户 ID 默认取当前会话名 → 参考音频登记音色 → 选音色、填文本 → 合成 wav。音色按租户隔离。
+- 顶部显示能力可用状态；未安装依赖时给出安装指引，不影响主程序启动。
+- 所有耗时调用在工作线程执行，界面不冻结。

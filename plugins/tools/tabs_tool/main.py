@@ -86,6 +86,15 @@ class TabsTool(ToolPlugin):
             logger.debug(f"查找主窗口失败: {e}")
         return None
 
+    def _sync_active_page(self, widget):
+        """切换 UI 标签后同步 Agent 的操作目标，避免"切到 #N 却仍操作旧页"。"""
+        mw = self._main_window
+        if mw is not None and hasattr(mw, "set_active_browser_page"):
+            try:
+                mw.set_active_browser_page(widget)
+            except Exception as e:
+                logger.debug(f"同步活动浏览器页失败: {e}")
+
     def _list_tabs(self) -> List[Dict]:
         tabs = self._tabs()
         if tabs is None:
@@ -133,11 +142,15 @@ class TabsTool(ToolPlugin):
                     profile = self._main_window.session_manager.create_profile(session_id)
                 else:
                     profile = None
-                new_page = BrowserEngine(profile=profile, session_id=session_id)
+                # 🔴 BrowserEngine.__init__ 只接受 (parent, profile)：旧版多传
+                # session_id 必然 TypeError，new 从未真正建出标签页。
+                new_page = BrowserEngine(profile=profile)
+                new_page.session_id = session_id
                 if url:
                     new_page.navigate(url)
                 idx = tabs.addTab(new_page, title or "新标签页")
                 tabs.setCurrentIndex(idx)
+                self._sync_active_page(new_page)
                 if self._main_window is not None:
                     new_page.loadFinished.connect(
                         lambda ok, i=idx, p=new_page: tabs.setTabText(
@@ -155,6 +168,7 @@ class TabsTool(ToolPlugin):
             if 0 <= idx < tabs.count():
                 tabs.setCurrentIndex(idx)
                 w = tabs.widget(idx)
+                self._sync_active_page(w)
                 url = ""
                 try:
                     url = w.get_current_url() if hasattr(w, "get_current_url") else ""

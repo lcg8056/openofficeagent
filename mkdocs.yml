@@ -3,8 +3,8 @@
 site_name: Open Office Agent (OOA) 文档
 site_description: Open Office Agent - 个人网页效率工作台，让 AI 替你在网页上完成重复操作
 site_author: Open Office Agent Team
-repo_url: https://github.com/openofficeagent/ooa
-repo_name: openofficeagent/ooa
+repo_url: https://github.com/lcg8056/openofficeagent
+repo_name: lcg8056/openofficeagent
 edit_uri: edit/main/docs/
 
 theme:
@@ -66,13 +66,14 @@ markdown_extensions:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/openofficeagent/ooa
+      link: https://github.com/lcg8056/openofficeagent
   generator: false
 
 copyright: Copyright &copy; 2025 Open Office Agent Team · 全部能力由开源项目组装
 
 nav:
   - 首页: index.md
+  - 🔴 不可协商的红线（最高原则）: COMPLIANCE-REDLINES.md
   - OOA V1.0 白皮书: WHITEPAPER.md
   - 快速开始:
     - quickstart.md

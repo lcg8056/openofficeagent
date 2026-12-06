@@ -3,6 +3,22 @@
 所有插件随源码打包在 `plugins/` 目录，安装后自动发现并加载，**无需额外安装**。
 可通过 🛒 市场安装第三方插件，或按 [插件开发指南](plugin-development.md) 自研。
 
+### 市场安装安全（2026-12-06）
+
+市场插件一律 fail-closed，下载后先验再落地：
+
+- 市场元数据必须提供 `sha256` 与 Ed25519 `signature`（或 `signature_url`），只接受 HTTPS 下载地址；
+- 公钥只从本机 `OOA_PLUGIN_PUBLIC_KEY` / `config.security.plugin_public_key` /
+  `installer/plugin_public_key.pem`（缺省回退升级公钥）读取，绝不从插件包里取；
+- 校验 Zip Slip、符号链接、文件数（≤500）与解压体积（≤50MB）；
+- `plugin.json` 的 `permissions` 必须落在已知清单内；`send_message` / `publish` /
+  `arbitrary_sql` / `system_control` 等敏感权限拒绝自动安装，需人工审核后手动安装；
+- 先解压到暂存目录，验证通过的 manifest 才原子替换；加载失败自动回滚旧版本，
+  失败原因写入 `PluginManager.last_install_error`，不再谎报成功。
+
+内置插件不走市场安装路径，存量插件不会被一刀切禁用。验收：
+`tools/smoke/verify_plugin_install_security_1206.py`。
+
 ## 🧠 LLM 适配器（1）
 
 | 插件 | 说明 |
@@ -28,8 +44,8 @@
 | `browser_use_tool` | AI 浏览器 Agent：LLM 自主完成复杂网页任务 | browser-use |
 | `pdf_tool` | PDF 解析：提取文本 / 搜索 / 表格 / 元数据 | pypdf + pdfplumber |
 | `excel_tool` | Excel 读写：读取 / 写入 / 追加 / 工作表 | openpyxl |
-| `ocr_tool` | 图片文字识别（验证码等） | easyocr + pytesseract |
-| `crawler_tool` | 批量采集：多 URL 抓取 / 链接提取 / 站内爬取 | scrapy + requests |
+| ~~`ocr_tool`~~ | 🔒 已对用户隐藏：与「🧰 能力工具 → 🔍 图片 OCR」的 RapidOCR 重叠且依赖更重，Agent 工具池不再暴露。插件仍在库中可供内部按需调用。图片 OCR 统一用 RapidOCR 面板 | easyocr + pytesseract |
+| `crawler_tool` | ⚠️ 存量站内抓取插件；批量 / 并发能力违反现行红线，默认不得用于商业交付 | scrapy + requests |
 | `email_tool` | 邮件处理：收件箱列表 / 邮件详情 / 搜索 | imap-tools |
 | `speech_tool` | 语音转文字（音频 → 文本） | OpenAI Whisper |
 | `tts_tool` | 文字转语音（文本 → mp3，60+ 音色） | Microsoft edge-tts |
@@ -77,7 +93,7 @@
 | [openpyxl](https://github.com/openpyxl/openpyxl) | MIT | Excel 读写 |
 | [easyocr](https://github.com/JaidedAI/EasyOCR) | Apache 2.0 | 深度学习 OCR |
 | [pytesseract](https://github.com/madmaze/pytesseract) | Apache 2.0 | Tesseract OCR |
-| [scrapy](https://github.com/scrapy/scrapy) | BSD-3 | 批量采集 |
+| [scrapy](https://github.com/scrapy/scrapy) | BSD-3 | ⚠️ 存量插件使用（批量能力违反现行红线，不得用于商业交付） |
 | [imap-tools](https://github.com/ikvk/imap_tools) | Apache 2.0 | IMAP 邮件 |
 | [openai-whisper](https://github.com/openai/whisper) | MIT | 语音转文字 |
 | [edge-tts](https://github.com/rany2/edge-tts) | GPL-3 | 文字转语音 |

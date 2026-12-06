@@ -30,6 +30,24 @@ Pillow>=10.0.0                # 图像处理
 openai-whisper>=20231117      # OpenAI Whisper 语音转文字
 edge-tts>=6.1.0               # Microsoft 文字转语音
 
+# ---------- 私域：桌面替身 desktop_twin（人环路 UI 层 RPA，仅 Windows） ----------
+# 依赖此前只在本地 .venv 里装了、未声明，换机器就跑不起来。现补齐。
+# 只读感知走 mss+Pillow+rapidocr（easyocr 兜底）；键鼠走 pyautogui；F12 全局急停走 keyboard。
+# 注意：pywinauto/uiautomation 实测微信 PC 端 UIA 树为空，已弃用，故意不列入。
+mss>=10.0.0                   # 只读截屏（desktop_twin/perception.py）
+pyautogui>=0.9.54             # UI 层键鼠模拟，FAILSAFE=True（desktop_twin/executor.py）
+keyboard>=0.13.5              # F12 全局热键急停（desktop_twin/guard.py，Windows 需管理员权限）
+numpy>=1.26.0                 # OCR 图像数组输入（Pillow -> numpy）
+# 🔴 2026-12-05 检修：微信 4.x 硬件加速窗口 PrintWindow 返回全黑帧，三级降级链第 2 级
+# 需要 Windows.Graphics.Capture。winsdk 直连方案不可行（interop 子模块不存在且投影
+# Object 无法从原始指针构造），改用 windows-capture（Rust WGC 绑定，支持按 hwnd 捕获）。
+# 注意：本机 Win10 平台不支持 draw_border 开关，代码不能传该参数。
+windows-capture>=2.0.1        # WGC 窗口级捕获（desktop_twin/graphics_capture.py，Win10 1803+）
+# 感知层首选引擎：ONNX 推理，代码与模型均 Apache-2.0，模型随 whl 内置、免联网下载。
+# 此前只在本地装了未声明（与上面那批同样的坑），且 ui/ocr_panel.py 一直在用它。
+rapidocr>=2.0.6               # 桌面替身 OCR 主引擎（desktop_twin/perception.py，P0-1）
+onnxruntime>=1.17.0           # rapidocr 的推理后端，需显式安装
+
 # ---------- 组装：知识库 / 数据库 / 定时 / 爬虫 / 邮件 / 其他 ----------
 chromadb>=0.5.0               # 向量数据库（本地语义知识库）
 sqlalchemy>=2.0.0             # 数据库 ORM（SQLite/MySQL/Postgres 等）

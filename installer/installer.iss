@@ -14,12 +14,14 @@
 ;   4. 产物：installer\Output\OOA-Setup-x.x.x.exe
 ;
 ; 安装器流程（全部图形化，零命令行）：
-;   向导页 -> 选择安装位置 -> 安装（含可选"安装本地 AI 引擎 Ollama"）-> 完成
+;   向导页 -> 选择安装位置 -> 安装 -> 完成
+; 🔴 本地大模型不随安装静默下载/安装；用户可在软件内「设置 > 本地模型」主动触发，
+;    或在开始菜单手动打开「环境搭建工具」。安装器绝不替用户点 UAC 确认。
 ; ============================================================================
 
 #define MyAppName "Open Office Agent"
 #define MyAppShortName "OOA"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Open Office Agent Team"
 #define MyAppExeName "OpenOfficeAgent.exe"
 #define MyAppAssocName MyAppName + " 工作台"
@@ -59,8 +61,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "startmenu"; Description: "创建开始菜单快捷方式"; GroupDescription: "{cm:AdditionalIcons}"
-; 可选：安装本地 AI 引擎（Ollama）——默认选中，一键完成本地大模型
-Name: "ollama"; Description: "安装本地 AI 引擎 Ollama（可离线运行大模型，约 700 MB 下载）"; GroupDescription: "本地 AI 引擎"
+; 🔴 本地模型与增强包一律不进安装时自动任务：用户后续主动触发，安装器不静默安装。
 
 [Files]
 ; PyInstaller 打包产物（目录模式）
@@ -87,8 +88,7 @@ Root: HKA; Subkey: "Software\Classes\{#MyAppAssocName}\shell\open\command"; Valu
 [Run]
 ; 安装完成后自动启动（默认勾选，用户取消也行）
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
-; 若勾选了 Ollama，静默安装本地 AI 引擎（官方安装器 /S，无窗口无交互）
-Filename: "{cmd}"; Parameters: "/c ""{app}\setup_environment.exe"" --yes"; Description: "运行一键环境搭建（安装依赖与本地模型）"; Flags: nowait postinstall skipifsilent; Tasks: ollama
+; 本地模型/增强包不在安装后自动运行：需用户主动打开「环境搭建工具」或在软件内触发。
 
 [UninstallDelete]
 ; 清理运行时数据（默认保留用户数据目录 ~\.openofficeagent）
