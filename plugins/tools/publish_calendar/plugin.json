@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "发布日历排期：一次编排多平台发布时间与内容，跟踪待发/已发/失败状态，解决『这条发没发、定时成没成』",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:PublishCalendarTool",

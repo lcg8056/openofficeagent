@@ -1,16 +1,16 @@
 ﻿# 环境准备与安装说明
 
 !!! note "当前没有可下载的正式安装包"
-    OOA 版本单一事实源为 `installer/version.json` 的 **1.0.1**。
+    智办 版本单一事实源为 `installer/version.json` 的 **1.0.1**。
     GitHub Releases 尚无已发布安装包，官网也没有下载入口。本机 `installer/Output/` 里只有
     未上传、未打 tag 的便携 ZIP（1.0.0 / 1.0.1）与签名、校验和文件，仅供内部测试。
-    `OOA-Setup-*.exe` **不存在**——本机未安装 Inno Setup 6，无法生成该产物；
+    `智办-Setup-*.exe` **不存在**——本机未安装 Inno Setup 6，无法生成该产物；
     `tools/smoke/verify_release_readiness.py` 当前 **FAIL**（工作树不干净、缺少 tag `v1.0.1`）。
     下文凡提到"安装包"，均指设计流程，**不代表已经有可下载的正式产物**。
 
 ## 用户实际体验
 
-OOA 面向"傻瓜式"体验：用户不需要接触命令行，也不需要理解系统层。
+智办 面向"傻瓜式"体验：用户不需要接触命令行，也不需要理解系统层。
 启动软件后按提示完成环境确认即可；模型与算力由账号服务统一提供，
 用户**不用填接口地址、模型名或密钥**。
 
@@ -26,7 +26,7 @@ OOA 面向"傻瓜式"体验：用户不需要接触命令行，也不需要理�
   也不会承诺"装完即完全离线"。
 
 !!! warning "真人助手边界"
-    OOA 不做批量、不用接口替代界面操作、不碰风控对抗、不做无人值守循环。
+    智办 不做批量、不用接口替代界面操作、不碰风控对抗、不做无人值守循环。
     验证码、扫码、支付、实名必须由用户本人完成。
 
 ## 源码环境下的环境搭建器（开发者）
@@ -43,7 +43,7 @@ OOA 面向"傻瓜式"体验：用户不需要接触命令行，也不需要理�
 输出示例：
 
 ```
-===== Open Office Agent 环境检测报告 =====
+===== 智办 环境检测报告 =====
   Python        : C:\...\.venv\Scripts\python.exe
   依赖包         : 齐全
   Ollama        : C:\Users\...\Ollama\ollama.EXE
@@ -63,13 +63,13 @@ OOA 面向"傻瓜式"体验：用户不需要接触命令行，也不需要理�
     ```
 
 - **Inno Setup**（[jrsoftware/issrc](https://github.com/jrsoftware/issrc)）用于生成 Windows 安装向导，
-  但**本机尚未安装 Inno Setup 6，因此 `OOA-Setup-*.exe` 目前不会产出**，不要把它写成已有产物。
+  但**本机尚未安装 Inno Setup 6，因此 `智办-Setup-*.exe` 目前不会产出**，不要把它写成已有产物。
 
 - 正式发布前还需：工作区干净、`v1.0.1` tag 指向当前 HEAD、`verify_release_readiness.py` 返回 PASS，
   并由维护者把产物上传到 Releases 附 `SHA256SUMS.txt`。在此之前**没有可下载的正式版**。
 
 - 校验和（内部测试包）：
     ```bash
-    Get-FileHash .\OpenOfficeAgent-Win64-1.0.1.zip -Algorithm SHA256
+    Get-FileHash .\智办-Win64-1.0.1.zip -Algorithm SHA256
     # 与 SHA256SUMS.txt 中对应行的值一致即完整
     ```

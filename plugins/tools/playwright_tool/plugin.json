@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "无头浏览器自动化（开源组装：Microsoft Playwright）",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:PlaywrightTool",

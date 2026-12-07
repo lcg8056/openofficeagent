@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "文档生成（开源组装：python-docx 生成 Word + fpdf2 生成 PDF）",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:DocTool",

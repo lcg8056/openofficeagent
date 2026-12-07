@@ -1,6 +1,6 @@
-# OOA IM 差异化功能规划 v3：微信痛点驱动（2026-12-07）
+# 智办 IM 差异化功能规划 v3：微信痛点驱动（2026-12-07）
 
-> 定位前提（用户 2026-12-06 16:34 拍板）：**我们做的是独立聊天软件**，只借鉴微信/钉钉/飞书的实用交互，不把 OOA 嵌进任何平台，也不做微信个人号外挂。
+> 定位前提（用户 2026-12-06 16:34 拍板）：**我们做的是独立聊天软件**，只借鉴微信/钉钉/飞书的实用交互，不把 智办 嵌进任何平台，也不做微信个人号外挂。
 > 本文与 `COMPLIANCE-REDLINES.md` 冲突时，以红线文档为准。
 > **对外回复口径（2026-12-07 12:38 用户拍板，覆盖本文早期"逐条确认"表述）**：Agent 默认自动执行所有对外业务消息回复，**只有敏感事项才弹窗让用户确认**，初衷是解放用户处理无聊废话/重复聊天。落地见 §9。
 
@@ -82,7 +82,7 @@
 | # | 痛点 | 我们的差异化功能 | 复用的已落地能力 | 新增模块 / 数据落点 | 优先级 |
 |---|---|---|---|---|---|
 | D1 | 离线权 | **在场状态机**：`available / focus / away / dnd / vacation`，带自动恢复时间；消息按状态路由到"稍后处理"，不显示已读 | P0 草稿态、TTL 60s 超时拒绝、发送预算 | `core/im_presence.py`，`data/<tenant>/presence.json` | **P0.5** |
-| D2 | 离线权 | **Agent 代收明示**：对方看到"此会话由 OOA Agent 接待"，Agent 不模拟本人语气、不假装即时在读 | P0 来源锁定（消息体自称 channel 无效）、P0-5 defang | `im_message.actor_type = agent|human`，UI 代理徽标 | **P0.5** |
+| D2 | 离线权 | **Agent 代收明示**：对方看到"此会话由 智办 Agent 接待"，Agent 不模拟本人语气、不假装即时在读 | P0 来源锁定（消息体自称 channel 无效）、P0-5 defang | `im_message.actor_type = agent|human`，UI 代理徽标 | **P0.5** |
 | D3 | 工作/生活 | **双身份硬隔离**：个人/工作两个 workspace，切换即清空上下文显示；跨空间引用附件的请求直接拒绝 | `im_workspace_scope()`、`bindings.json`、`core/data_source.py::canonical_tenant()` | 路由层 `core/im_domain_router.py` | **P0.5** |
 | D4 | 工作/生活 | **话术可见性分域**：全局话术库唯一真源不变，但工作话术与私人用语打标签，Agent 只按当前域取用 | `core/im_quick_reply.py`（全局库、`learns_from_customer_chat=False`） | 标签字段 + 域过滤查询 | P1 |
 | D5 | 文件/记录 | **全局文件库**：附件 sha256 去重、不无理由过期、按引用计数回收、支持导出清单 | `core/im_attachment.py`（stage→commit→release、审计不写源路径） | `core/im_file_library.py`、导出 API | **P1** |

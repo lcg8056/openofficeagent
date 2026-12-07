@@ -141,3 +141,39 @@
 官方标识/审核仍由服务端判定。专项验收 `verify_community_shared_kernel_1207.py` **34/34**。
 
 注：内部讨论区登录可见；公网帮助中心是单独可 SEO 的官方发布物，二者权限不互通，本轮未改。
+
+### 6.1 增长 P0（2026-12-07，用户拍板先做 1+3+计数）
+- **P0-1 官方说明随场景推送**：`agent_data_hub` 新增 `scene_board()` 映射（`browser_task→browser`、
+  `im_draft/im→im`、`wechat→wechat`、`desktop→desktop` 等）；community 域构建时把当前场景对应板块的
+  官方说明置于最前并带一句 140 字内要点（`[当前场景官方说明·X]`），其余板块说明仍保留。
+  headless/GUI 浏览器/总指挥/智聊/H5 都在后台线程调 hub，开工即自动获得，无需打开社区页。
+  未登记场景返回空串不猜测，全程不碰 GUI 线程网络。
+- **P0-3 反馈采纳可视化**：需求反馈板块帖被官方标精华（`is_essence=1`）即视为"已采纳"——
+  列表项与详情页显示"已采纳"徽标，无需新增字段/表；服务端 `notifications()` 增加 adopted 派生
+  （`board_code="feedback" AND is_essence=1`），作者能看到"反馈已采纳"通知。生产已精确补丁部署。
+- **活跃度最小计数**：`core/community_activity.py` 按 `jkgj:<uid>` 隔离落
+  `data/community_activity/<scope>/activity.json`，只记 visit/publish/reply/like/report/adopted
+  数字与日期，不含正文/昵称/uid、不联网、不入 Agent prompt；community 写函数成功时埋点，
+  失败静默不影响主流程。作为增长杠杆基线。
+- 验收：`verify_community_growth_p0_1207.py` **27/27**；生产采纳派生 SQL 只读验证通过、
+  HUP reload 后服务 active、公网鉴权 401 不变。未做：真机 GUI 目视、SEO 落地页/注册 CTA（P0-2，未拍板）。
+
+### 6.2 增长 P1（2026-12-07，用户拍板：曝光加权 + 文本分享卡 + 邀请入口 + 邀请积分）
+- **声望与曝光加权**：新增 `core/community_reputation.py`，只做只读派生——精华/点赞/回复量形成权重，
+  置顶帖最高；列表在「最新 / 热门」视图内重排，不改服务端分页、不改 `_threads` 真源、不写权威表。
+  明确不发积分、不解锁权限；优质贡献徽标只标非官方高权重作者。
+- **文本版分享卡片**：新增 `core/community_share.py`，只取白名单字段
+  `goal/kind/status/elapsed_sec`；手机号、邮箱、token/口令/验证码、本机路径、长数字、
+  敏感词命中一律 fail-closed 拒绝；逐次确认、一次性令牌、TTL 60 秒，确认后不联网、不自动外发。
+  当前只有内核能力，UI 未接入一键外发按钮，避免误分享。
+- **邀请入口与奖励**：侧栏「邀请好友」复用生产 `/h5/invite`，不新建第二套码；未登录不直接打开。
+  文案不写死奖励数字，以邀请中心实时规则为准。既有券奖励状态机（30 天新用户、每日 5 / 累计 50、
+  同设备/同手机号拦截）保持不变；另给邀请人一次性 +100 LLM 积分，好友不加积分。
+- **生产落地**：新增 `services/invite_credit_bonus.py`，在 `_reward_notify()` 后独立事务调用，
+  幂等键复用 `ooa_llm_admin_audit.detail` 的「邀请奖励积分:好友<invitee_id>」标记；
+  失败只记日志，不阻断既有券奖励主流程。备份 `services/invite_reward.py.bak_credit_20261207_163309`。
+- **验收**：新增 `verify_community_p1_1207.py` **37/37**；社区全套专项（词库 15、审核引擎 15、
+  治理路由 52、治理 UI 30、社区一期 58、板块权限 14、共享内核 34、增长 P0 27）全绿；
+  `verify_four_pages.py` PASS、核心 `regression.py` 7/7、相关文件 `py_compile` OK。
+  生产只读回执：模块声明 `amount=100 / target=inviter_only / idempotent=True`、调用点在岗、
+  `jkgj.service=active`、`/h5/invite` HTTP 200。未做真机 GUI 目视与正式运营观察。

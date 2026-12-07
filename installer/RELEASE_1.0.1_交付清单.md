@@ -1,4 +1,4 @@
-# OOA 1.0.1 租户下载包 · 交付清单
+# 智办 1.0.1 租户下载包 · 交付清单
 
 > 本文件是发布动作的**操作清单与事实记录**，不替代任何门禁。所有"待办"项在完成前不得对外宣称已发布。
 
@@ -7,10 +7,10 @@
 | 项 | 值 |
 |---|---|
 | 版本 | 1.0.1（patch-only，从 1.0.0 递增） |
-| 便携包 | `installer/Output/OpenOfficeAgent-Win64-1.0.1.zip` ✅ 499672063 字节（476.5MB）/ 5594 文件（2026-12-06 重新出包，本地模型不随包瘦身） |
+| 便携包 | `installer/Output/智办-Win64-1.0.1.zip` ✅ 499672063 字节（476.5MB）/ 5594 文件（2026-12-06 重新出包，本地模型不随包瘦身） |
 | SHA256 | `5fb7a792d418d4f67915e7963419b2a3ca388534b51aaf5232fc74d7eba58f32` |
 | 校验和 | `installer/Output/SHA256SUMS.txt`（只含 1.0.1 正式包，2GB 污染样本与 1.0.0 旧包不随发） |
-| 签名文件 | `OpenOfficeAgent-Win64-1.0.1.zip.sig` ✅ 重新签名后 `updater._verify_signature` 验签通过 |
+| 签名文件 | `智办-Win64-1.0.1.zip.sig` ✅ 重新签名后 `updater._verify_signature` 验签通过 |
 | exe 安装包 | 本机未装 Inno Setup 6，不产出；仅发便携 ZIP |
 | tag | `v1.0.1` ✅ **已打**，指向发布提交 `497be742`（工作区已归集干净、门禁全绿） |
 
@@ -27,7 +27,7 @@
 
 验签命令：
 ```bat
-.venv\Scripts\python.exe installer\sign_release.py verify installer\Output\OpenOfficeAgent-Win64-1.0.1.zip
+.venv\Scripts\python.exe installer\sign_release.py verify installer\Output\智办-Win64-1.0.1.zip
 ```
 
 ## 3. 本机已完成的门禁（2026-12-05）
@@ -47,7 +47,7 @@
 
 ## 4. 待办（需外部动作，本清单不谎报完成）
 
-1. **上传产物**：把 `OpenOfficeAgent-Win64-1.0.1.zip`、`.sig`、`SHA256SUMS.txt` 上传到 HTTPS 可下载地址（GitHub Releases 或对象存储）。地址必须 HTTPS，客户端只认 HTTPS。
+1. **上传产物**：把 `智办-Win64-1.0.1.zip`、`.sig`、`SHA256SUMS.txt` 上传到 HTTPS 可下载地址（GitHub Releases 或对象存储）。地址必须 HTTPS，客户端只认 HTTPS。
 2. **ops 后台登记版本**：`/ops/versions/new` 填：
    - 版本号 `1.0.1`
    - 通道 `stable`

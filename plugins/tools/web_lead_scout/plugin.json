@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "批量 Web 线索采集：对多个平台页面采集评论区意向，自动入库线索库，租户隔离+频控+证据链，只读不发帖",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:WebLeadScoutTool",

@@ -1,7 +1,7 @@
 """工具插件 - 内容批量分发引流（自包含，不依赖私域文件）。
 
 一次编辑标题+正文，自动发布到配置的多个 web 平台。
-复用 OOA 的语义化 Agent（run_headless.run_task）与持久化登录态（session_id），
+复用 智办 的语义化 Agent（run_headless.run_task）与持久化登录态（session_id），
 抗页面改版；逐平台汇总成功/失败与截图证据。营销获客场景。
 """
 from __future__ import annotations

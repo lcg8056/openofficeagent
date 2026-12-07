@@ -76,7 +76,7 @@
 
 - `core/jkgj_api_client.py`：新增 `contract_llm_chat_submit` / `contract_llm_chat_result`。
 - `gateway/llm_gateway.py`：账号云端分支改为 submit → 轮询 result（有界次数 + 间隔 + 超时抛错），拿到 done 才返回 `success=true`；`cancelled` 守卫保留。
-- 契约文档 `docs/JKGJ-OOA-API-CONTRACT.md` 同步更新。
+- 契约文档 `docs/JKGJ-智办-API-CONTRACT.md` 同步更新。
 
 ### 资金幂等（最关键）
 

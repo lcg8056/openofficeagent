@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Open Office Agent 一键环境搭建器
+智办 一键环境搭建器
 ============================
 面向"傻瓜式安装"：用户只需要双击运行（或点一次确认），脚本自动完成：
   1. 检测并安装 Python 依赖（pip install -r requirements.txt）
@@ -232,7 +232,7 @@ class EnvReport:
 
     def print(self):
         print()
-        say(f"{C_BOLD}===== Open Office Agent 环境检测报告 ====={C_END}")
+        say(f"{C_BOLD}===== 智办 环境检测报告 ====={C_END}")
         say(f"  Python        : {self.python}")
         say(
             f"  依赖包         : {'齐全' if self.deps_ok else '缺失 ' + ', '.join(self.deps_missing)}",
@@ -465,7 +465,7 @@ def _download(url: str, dest: Path, label: str) -> bool:
     """带进度条下载。"""
     say(f"  下载 {label} …")
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "OpenOfficeAgent-Setup/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "智办-Setup/1.0"})
         with urllib.request.urlopen(req, timeout=120) as resp:
             total = int(resp.headers.get("Content-Length", 0))
             got = 0
@@ -637,7 +637,7 @@ def _verify_sha256(downloaded: Path, checksum_url: str, label: str) -> bool:
     tmp_sha = Path(tempfile.gettempdir()) / (downloaded.name + ".sha256")
     try:
         req = urllib.request.Request(
-            checksum_url, headers={"User-Agent": "OpenOfficeAgent-Setup/1.0"}
+            checksum_url, headers={"User-Agent": "智办-Setup/1.0"}
         )
         with urllib.request.urlopen(req, timeout=60) as resp:
             content = resp.read().decode("utf-8", errors="replace")
@@ -894,7 +894,7 @@ def step_enhance_pack(force_yes=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Open Office Agent 一键环境搭建器")
+    parser = argparse.ArgumentParser(description="智办 一键环境搭建器")
     parser.add_argument("--yes", action="store_true", help="全自动模式，所有步骤默认确认")
     parser.add_argument("--check", action="store_true", help="只检测环境，不安装任何东西")
     parser.add_argument("--capcut", action="store_true", help="只安装剪映草稿能力（供 GUI 一键安装调用）")
@@ -905,7 +905,7 @@ def main():
     parser.add_argument("--enhance-pack", action="store_true", help="只下载本地 AI 增强包（供 GUI 一键安装调用）")
     args = parser.parse_args()
 
-    say(f"{C_BOLD}欢迎使用 Open Office Agent 一键环境搭建器{C_END}", C_CYAN)
+    say(f"{C_BOLD}欢迎使用 智办 一键环境搭建器{C_END}", C_CYAN)
     say(f"  项目目录: {ROOT}")
     say("  全程只需确认，不需要手动输入命令。\n")
 

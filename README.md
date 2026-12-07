@@ -1,10 +1,10 @@
-# 多用户自动办公代理（OOA）· 插件生态仓库（开源层）
+# 智能办公代理（智办）· 插件生态仓库（开源层）
 
-> 正式名称：多用户自动办公代理，简称 OOA；Open Office Agent 为英文历史代号。
+> 正式名称：智能办公代理，简称智办；Open Office Agent 为英文历史代号。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**多用户自动办公代理（OOA，英文历史代号 Open Office Agent）** 是**全面智能本地电脑代理 Agent**：
+**智能办公代理（智办，英文历史代号 Open Office Agent）** 是**全面智能本地电脑代理 Agent**：
 装在用户本地电脑上的多用户终端软件，生态包含驾驶舱主程序与全能管家、智聊等独立项目，
 覆盖网页操作、桌面应用、IM 沟通、内容发布等场景，业务形态同时含有人值守与无人值守两类。
 一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存。
@@ -12,7 +12,7 @@
 
 ## 🔴 最高原则：真人助手，绝不碰不合规不合法事项
 
-OOA 是**真实个人的本地电脑代理 Agent**——代替真人完成操作，速度、轨迹、判断都以真人为基准。
+智办 是**真实个人的本地电脑代理 Agent**——代替真人完成操作，速度、轨迹、判断都以真人为基准。
 生态同时含有人值守（如微信代理：屏幕前实时看着、随时急停）与无人值守（本地定时任务、后台工作流）两类业务形态；
 **不做批量骚扰、不用 API 替代 UI、不碰风控对抗、不碰灰产、不承诺"保证不被识别"。**
 所有能力默认自动；只有验证码 / 扫码 / 支付 / 实名等真人专属环节才需要你本人动手。
@@ -20,17 +20,17 @@ OOA 是**真实个人的本地电脑代理 Agent**——代替真人完成操作
 协同建设者与多用户请务必阅读：[不可协商的红线（最高原则）](docs/COMPLIANCE-REDLINES.md)。
 任何功能、插件、文档与该红线冲突，以红线为准。
 
-> ⚠️ 本仓库是 OOA 的 **开源层（插件生态）**。
+> ⚠️ 本仓库是 智办的 **开源层（插件生态）**。
 > 完整应用（含核心 Agent 引擎、官方后台、会员系统）计划通过正式安装包分发。
 >
 > **目前状态（如实告知）**：版本单一事实源 `installer/version.json` 为 **1.0.1**。
 > [GitHub Releases](https://github.com/lcg8056/openofficeagent/releases) 尚无已发布的安装包，
 > 官网也未提供下载入口。当前可运行的方式是**从源码运行**（见下方"环境唯一运行入口"）。
 > 本机 `installer/Output/` 里只有未上传、未打 tag 的便携 ZIP，仅供内部测试：
-> - `installer/Output/OpenOfficeAgent-Win64-1.0.0.zip`、`OpenOfficeAgent-Win64-1.0.1.zip` — 免安装便携版
+> - `installer/Output/智办-Win64-1.0.0.zip`、`智办-Win64-1.0.1.zip` — 免安装便携版
 > - `installer/Output/SHA256SUMS.txt`、`*.zip.sig` — 校验和与签名
 >
-> `OOA-Setup-*.exe` **不存在**：本机未安装 Inno Setup 6，无法生成该产物。
+> `智办-Setup-*.exe` **不存在**：本机未安装 Inno Setup 6，无法生成该产物。
 > `tools/smoke/verify_release_readiness.py` 当前 **FAIL**（工作树不干净、缺少 tag `v1.0.1`），
 > 发布准入闸门未通过。发布到 Releases 需先让闸门 PASS，再由维护者上传构建产物并附 `SHA256SUMS.txt`。
 > 提示：完整依赖较多，PyInstaller 首次构建可能耗时 30–60 分钟。
@@ -159,4 +159,4 @@ curl -X POST http://127.0.0.1:8765/api/plugins \
 
 ## 许可证
 
-[MIT](LICENSE) © Open Office Agent Team（第三方组件保留各自许可证，见 docs/plugins.md）
+[MIT](LICENSE) © 智办团队（第三方组件保留各自许可证，见 docs/plugins.md）

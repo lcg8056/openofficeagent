@@ -1,4 +1,4 @@
-# OOA 1.0.1 出包操作清单（待用户本人执行）
+# 智办 1.0.1 出包操作清单（待用户本人执行）
 
 > 本清单由 WorkBuddy 于 2026-12-06 19:1x 只读调查后生成。**我不会代提交、不打 tag、不出包、不上传**——这些动作按发布纪律与交付清单由你本人执行。
 > 每一步都给出命令、判据与回滚点。任何一步判据不满足，立即停止，不要跳步。
@@ -66,7 +66,7 @@ git add README.md ARCHITECTURE.md CONTRIBUTING.md mkdocs.yml requirements.txt \
   plugins/tools/desktop_tool/ plugins/tools/lead_hub_tool/ plugins/tools/marketing_review/ \
   plugins/tools/publish_calendar/ plugins/tools/web_lead_scout/ \
   RELEASE_NOTES.md docs/*-20261206.md docs/COMPLIANCE-REDLINES.md docs/DEPLOYMENT-COMMERCIAL.md \
-  docs/LLM-USAGE-CREDITS-CONTRACT.md docs/JKGJ-API-CONTRACT.md docs/JKGJ-OOA-API-CONTRACT.md
+  docs/LLM-USAGE-CREDITS-CONTRACT.md docs/JKGJ-API-CONTRACT.md docs/JKGJ-智办-API-CONTRACT.md
 
 # 🔴 提交前必须逐项核对暂存区，绝不能出现 core/、ui/、*.bak、verify_*.py、probe_*.py、*.log、*.png
 git diff --cached --name-only
@@ -157,7 +157,7 @@ git tag -a v1.0.1 -m "1.0.1 租户下载包：统一安装包+登录绑定租户
 build.bat
 ```
 门禁全绿后 build.bat 才会走到 PyInstaller。产物：
-- `installer/Output/OpenOfficeAgent-Win64-1.0.1.zip`
+- `installer/Output/智办-Win64-1.0.1.zip`
 - `installer/Output/SHA256SUMS.txt`（出包后重新生成，SHA256 会变——需同步更新交付清单）
 - 签名：`installer/sign_release.py sign <zip>`（私钥在 `private-state/signing/`，离线保管）
 

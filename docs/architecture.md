@@ -1,4 +1,4 @@
-# Open Office Agent 架构概览（公开版）
+# 智办 架构概览（公开版）
 
 > 本文档仅描述**公开层（Open Core 的开源部分）**的组成与边界，不提供商业核心层的实现细节、源码或内部策略。
 > 商业层（核心编排引擎、管理后台、运维与会员系统）以二进制或授权方式分发，源码不进入公开仓库。
@@ -58,7 +58,7 @@
 
 ## 6. 相关文档
 
-- [Open Office Agent 生态架构决策记录（2026-12-06）](OPEN_OFFICE_AGENT-ECOSYSTEM-20261206.md)
+- [智办 生态架构决策记录（2026-12-06）](OPEN_OFFICE_AGENT-ECOSYSTEM-20261206.md)
 - [业务全链路与开源分发架构](business-closed-loop-and-open-source-strategy.md)
 - [白皮书](WHITEPAPER.md)
 - [快速开始](quickstart.md)

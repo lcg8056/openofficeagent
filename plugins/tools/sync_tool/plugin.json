@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "跨设备同步（开源组装：gitpython），把偏好/记忆同步到 Git 远程仓库",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:SyncTool",

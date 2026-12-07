@@ -66,7 +66,7 @@ def fetch_capcut() -> bool:
     _log(f"  下载 capcut-cli v{CAPCUT_VERSION} 官方便携包（约 33MB）…")
     tmp = Path(tempfile.gettempdir()) / CAPCUT_ZIP
     try:
-        req = urllib.request.Request(CAPCUT_URL, headers={"User-Agent": "OOA-Build/1.0"})
+        req = urllib.request.Request(CAPCUT_URL, headers={"User-Agent": "智办-Build/1.0"})
         with urllib.request.urlopen(req, timeout=180) as resp, open(tmp, "wb") as f:
             total = int(resp.headers.get("Content-Length", 0))
             got = 0
@@ -82,7 +82,7 @@ def fetch_capcut() -> bool:
 
         # 校验
         try:
-            sha_req = urllib.request.Request(CAPCUT_SHA_URL, headers={"User-Agent": "OOA-Build/1.0"})
+            sha_req = urllib.request.Request(CAPCUT_SHA_URL, headers={"User-Agent": "智办-Build/1.0"})
             with urllib.request.urlopen(sha_req, timeout=60) as resp:
                 line = resp.read().decode("utf-8", errors="replace").strip().splitlines()[0]
             expected = line.split()[0]
@@ -146,7 +146,7 @@ def fetch_whisper_model() -> bool:
                 continue
             url = f"{WHISPER_BASE}/{name}"
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": "OOA-Build/1.0"})
+                req = urllib.request.Request(url, headers={"User-Agent": "智办-Build/1.0"})
                 with urllib.request.urlopen(req, timeout=300) as resp, open(target, "wb") as f:
                     total = int(resp.headers.get("Content-Length", 0))
                     got = 0

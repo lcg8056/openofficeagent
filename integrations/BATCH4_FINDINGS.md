@@ -92,8 +92,8 @@
 
 1. **草稿模式**：只有 `dayu` / `tencent` / `wechat` / `xueqiu` / `zhihu` 的 CLI 提供 `--prepare-only` / `--draft` / `--show-options`。抖音、快手、小红书、B站、微博等没有只准备参数；抖音源码 `uploader/douyin_uploader/main.py:1095-1098` 已确认会点击“发布”。**不能把 sau 当通用草稿后端**。
 2. **许可**：主体 MIT、Skill MIT-0；`biliup` MIT、`xhs` MIT、`ykdl` MIT、`yt-dlp` Unlicense、`streamlink` BSD-2-Clause、`doocs/md` WTFPL、BAOYU MIT、`uv` Apache-2.0。没有闭源商用硬阻断，但必须随包附版权声明；`biliup` 自动下载 GitHub Release 与 Node.js 22+ Markdown 主题依赖必须隔离或禁用。
-3. **登录态**：`sau` 用 `BASE_DIR/cookies/<platform>_<account>.json` 的 Playwright `storage_state`；OOA 用 `data/browser_profiles/<scope>/<platform>` 的 `user_data_dir`。本机 Playwright 1.65.2 的 `launch_persistent_context()` 无 `storage_state` 参数，**不能直接复用**，只能做导出/导入桥接。OOA 的 `profile_lock` 目前尚未在 `publish_skill.py` / `marketing_runner.py` 接线，桥接前必须补锁。
+3. **登录态**：`sau` 用 `BASE_DIR/cookies/<platform>_<account>.json` 的 Playwright `storage_state`；智办 用 `data/browser_profiles/<scope>/<platform>` 的 `user_data_dir`。本机 Playwright 1.65.2 的 `launch_persistent_context()` 无 `storage_state` 参数，**不能直接复用**，只能做导出/导入桥接。智办的 `profile_lock` 目前尚未在 `publish_skill.py` / `marketing_runner.py` 接线，桥接前必须补锁。
 
-**最终决策**：`catalog.json` 状态改为 `feasibility_done`，继续保持 `optional_backend`，不默认接入收费主链。第一阶段若接入，只考虑 5 个有草稿参数的平台，且必须保留租户闸、审计、人工确认与租户隔离会话；抖音/快手/小红书/B站继续走 OOA 现有 `publish_skill.py`。
+**最终决策**：`catalog.json` 状态改为 `feasibility_done`，继续保持 `optional_backend`，不默认接入收费主链。第一阶段若接入，只考虑 5 个有草稿参数的平台，且必须保留租户闸、审计、人工确认与租户隔离会话；抖音/快手/小红书/B站继续走 智办 现有 `publish_skill.py`。
 
 **新增认知**：发布类项目不能只看平台数量；草稿能力、登录态存储格式、运行时自动下载这三项才是能否并入“装了就能用 + 多租户可控”主链的真实门槛。

@@ -26,11 +26,11 @@ class BaiduSearchSkill(SkillPlugin):
         return "1.0.0"
 
     def get_description(self) -> str:
-        keyword = self.config.get("keyword", "Open Office Agent")
+        keyword = self.config.get("keyword", "智办")
         return f"在百度搜索「{keyword}」并把结果保存到本地文件"
 
     def get_steps(self) -> list:
-        keyword = self.config.get("keyword", "Open Office Agent")
+        keyword = self.config.get("keyword", "智办")
         return [
             {"action": "navigate", "params": {"url": "https://www.baidu.com"}},
             {"action": "wait", "params": {"ms": 1500}},
@@ -41,7 +41,7 @@ class BaiduSearchSkill(SkillPlugin):
 
     def execute(self, page, agent_engine) -> dict:
         """执行技能：搜索并保存结果"""
-        keyword = self.config.get("keyword", "Open Office Agent")
+        keyword = self.config.get("keyword", "智办")
         for step in self.get_steps():
             result = agent_engine.execute_step(page, step)
             if not result.get("success"):

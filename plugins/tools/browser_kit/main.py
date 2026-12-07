@@ -32,6 +32,8 @@ import uuid
 import weakref
 from pathlib import Path
 
+from core import page_adapter, site_profiles
+
 # OCR 引擎：全局单例 Reader（模型首次加载约 1 分钟，绝不每次动作重载）
 _OCR_READER = None
 _OCR_LANGS = None
@@ -183,6 +185,7 @@ class BrowserKitTool(ToolPlugin):
                 "selector": {"type": "string", "description": "CSS 选择器"},
                 "text": {"type": "string", "description": "元素可见文字（点击/等待用）"},
                 "value": {"type": "string", "description": "填入/选择的值"},
+                "media_ready": {"type": "boolean", "description": "wait 时等待可见视频/音频就绪"},
             },
             "required": ["action"],
         }
@@ -206,45 +209,26 @@ class BrowserKitTool(ToolPlugin):
             return page.execute_js(js)
         return None
 
+    def _adapter(self, page, op: str, **params) -> dict:
+        """统一走 core.page_adapter；任何无返回都如实记失败，不伪造成功。"""
+        out = page_adapter.call(page, op, **params)
+        return out if isinstance(out, dict) else {"success": False, "error": "适配层无返回"}
+
+    def _exists(self, page, **params) -> dict:
+        """存在性回执：兼容旧 page 直接返回文本/布尔的桩，但不伪造 dict。"""
+        out = page_adapter.call(page, "exists", **params)
+        if isinstance(out, dict):
+            return out
+        return {"success": True, "exists": bool(out), "by": "legacy"}
+
     def _click(self, page, selector: str = "", text: str = "", index: int = 0) -> bool:
-        js = """(function(sel,txt,idx){
-            var el=null;
-            if(sel){ try{ el=document.querySelectorAll(sel)[idx||0]; }catch(e){} }
-            if(!el && txt){
-                var cands=document.querySelectorAll('button,a,input[type=submit],[role=button],div,span');
-                for(var i=0;i<cands.length;i++){
-                    var t=(cands[i].innerText||cands[i].value||'').trim();
-                    if(t===txt || t.indexOf(txt)>=0){ el=cands[i]; break; }
-                }
-            }
-            if(!el) return false;
-            el.scrollIntoView({block:'center'});
-            el.click();
-            return true;
-        })(%s,%s,%d)""" % (_s(selector), _s(text), int(index))
-        return bool(self._eval(page, js))
+        # 通用适配层：顶层文档 + shadow DOM + 同源 iframe + role/aria 组件。
+        return bool(self._adapter(page, "click", selector=selector, text=text, index=index)
+                    .get("success"))
 
     def _fill(self, page, selector: str = "", label: str = "", value: str = "") -> bool:
-        js = """(function(sel,lbl,val){
-            var el=null;
-            if(sel){ try{ el=document.querySelector(sel); }catch(e){} }
-            if(!el && lbl){
-                var ins=document.querySelectorAll('input,textarea,[contenteditable=true],select');
-                for(var i=0;i<ins.length;i++){
-                    var id=ins[i].id? document.querySelector('label[for="'+ins[i].id+'"]') : null;
-                    var lt=(id? id.innerText:'')+' '+(ins[i].getAttribute('placeholder')||'')+' '+(ins[i].name||'');
-                    if(lt.indexOf(lbl)>=0){ el=ins[i]; break; }
-                }
-            }
-            if(!el) return false;
-            el.focus();
-            if(el.isContentEditable) el.textContent=val;
-            else el.value=val;
-            el.dispatchEvent(new Event('input',{bubbles:true}));
-            el.dispatchEvent(new Event('change',{bubbles:true}));
-            return true;
-        })(%s,%s,%s)""" % (_s(selector), _s(label), _s(value))
-        return bool(self._eval(page, js))
+        r = self._adapter(page, "fill", selector=selector, text=label, label=label, value=value)
+        return bool(r.get("success"))
 
     # ---------- 主入口 ----------
     def execute(self, page, **kwargs) -> dict:
@@ -265,34 +249,24 @@ class BrowserKitTool(ToolPlugin):
 
     # ---------- 各 action ----------
     def _a_inspect(self, page, **kw) -> dict:
-        js = """(function(){
-            var out=[];
-            document.querySelectorAll('button,a,input,select,textarea,[role=button],[contenteditable=true]').forEach(function(e,i){
-                var r=e.getBoundingClientRect();
-                if(r.width>0&&r.height>0) out.push({
-                    index:i,
-                    tag:e.tagName.toLowerCase(),
-                    role:e.getAttribute('role'),
-                    id:e.id||null,
-                    name:e.getAttribute('name'),
-                    placeholder:e.getAttribute('placeholder'),
-                    text:(e.innerText||e.value||e.getAttribute('aria-label')||'').trim().slice(0,80),
-                    type:e.getAttribute('type'),
-                    visible:true,
-                    x:Math.round(r.x),y:Math.round(r.y),
-                    selector:e.id?('#'+e.id):(e.getAttribute('name')?'[name="'+e.getAttribute('name')+'"]':null)
-                });
-            });
-            return {
-                title:document.title,
-                url:location.href,
-                text:(document.body.innerText||'').slice(0,5000),
-                inputs:document.querySelectorAll('input,textarea,select').length,
-                frames:document.querySelectorAll('iframe').length,
-                elements:out.slice(0,100)
-            };
-        })()"""
-        data = self._eval(page, js) or {}
+        data = page_adapter.snapshot(page)
+        # 保留旧字段口径，同时补主流站点观察提示与跨根roots信息。
+        elements = []
+        for i, el in enumerate(data.get("interactive") or []):
+            if not isinstance(el, dict):
+                continue
+            elements.append({
+                "index": i, "tag": el.get("tag"), "role": el.get("role") or None,
+                "id": el.get("name"), "name": el.get("name"),
+                "placeholder": el.get("placeholder"), "text": el.get("text"),
+                "type": el.get("type"), "visible": True,
+                "selector": el.get("selector"), "root": el.get("root"),
+            })
+        data["elements"] = elements
+        data["inputs"] = len([x for x in (data.get("interactive") or [])
+                              if str((x or {}).get("tag")) in ("input", "textarea", "select")])
+        data["frames"] = data.get("frames") or []
+        data["site_profile"] = site_profiles.profile_for(data.get("url"))
         return {"success": True, "action": "inspect", "data": data}
 
     def _a_click(self, page, selector="", text="", index=0, **kw) -> dict:
@@ -596,18 +570,27 @@ class BrowserKitTool(ToolPlugin):
         return {"success": False, "action": "screenshot", "error": "当前页面不支持截图"}
 
     def _a_wait(self, page, selector="", text="", url="", timeout=10000, **kw) -> dict:
-        """短轮询等待：每 20ms 泵一次 Qt 事件，绝不 300ms 连续 sleep 冻结界面。"""
+        """短轮询等待：通用适配层覆盖 shadow/iframe；可等元素、URL 或媒体就绪。"""
         deadline = time.monotonic() + min(int(timeout), 30000) / 1000.0
-        js = """(function(sel,txt,url){
-            if(sel && document.querySelector(sel)) return 'selector';
-            if(txt && (document.body.innerText||'').indexOf(txt)>=0) return 'text';
-            if(url && location.href.indexOf(url)>=0) return 'url';
-            return '';
-        })(%s,%s,%s)""" % (_s(selector), _s(text), _s(url))
+        media_ready = bool(kw.get("media_ready") or kw.get("video_ready"))
         while True:
-            hit = self._eval(page, js)
-            if hit:
-                return {"success": True, "action": "wait", "matched": hit}
+            if selector or text:
+                r = self._exists(page, selector=selector, text=text)
+                if r.get("exists"):
+                    return {"success": True, "action": "wait", "matched": r.get("by") or "adapter"}
+            if media_ready:
+                r = self._adapter(page, "media_ready")
+                if r.get("exists"):
+                    return {"success": True, "action": "wait", "matched": "media_ready",
+                            "media": r.get("media") or {}}
+            if url:
+                try:
+                    cur = page.evaluate("() => location.href") if hasattr(page, "evaluate") \
+                        else page.execute_js("location.href")
+                    if url in str(cur or ""):
+                        return {"success": True, "action": "wait", "matched": "url"}
+                except Exception:
+                    pass
             if time.monotonic() >= deadline:
                 return {"success": False, "action": "wait", "error": "等待超时", "timeout": timeout}
             self._pump_events()
@@ -838,47 +821,28 @@ class BrowserKitTool(ToolPlugin):
         }
 
     def _a_table(self, page, selector="table", index=0, **kw) -> dict:
-        js = """(function(sel,idx){
-            var t=document.querySelectorAll(sel)[idx||0]; if(!t) return null;
-            var head=[],rows=[];
-            var th=t.querySelectorAll('thead th');
-            th.forEach(function(h){head.push(h.innerText.trim());});
-            var trs=t.querySelectorAll('tbody tr');
-            trs.forEach(function(tr){
-                var r=[]; tr.querySelectorAll('td').forEach(function(td){r.push(td.innerText.trim());});
-                if(r.length) rows.push(r);
-            });
-            return {headers:head,rows:rows,count:rows.length};
-        })(%s,%d)""" % (_s(selector), int(index))
-        data = self._eval(page, js)
-        return {"success": data is not None, "action": "table", "data": data or {}}
+        r = self._adapter(page, "table", selector=selector, limit=100)
+        data = r.get("data") or {}
+        return {"success": bool(r.get("success")), "action": "table",
+                "data": data, "root": r.get("root") or "main"}
 
     def _a_scroll(self, page, direction="bottom", y=0, selector="", **kw) -> dict:
-        if selector:
-            js = "(function(){var e=document.querySelector(%s);if(!e)return false;e.scrollIntoView({block:'center'});return true;})()" % _s(selector)
-            ok = bool(self._eval(page, js))
-        elif direction == "bottom":
-            self._eval(page, "window.scrollTo(0,document.body.scrollHeight)")
-            ok = True
-        elif direction == "top":
-            self._eval(page, "window.scrollTo(0,0)")
-            ok = True
-        else:
-            self._eval(page, "window.scrollBy(0,%d)" % int(y))
-            ok = True
-        return {"success": ok, "action": "scroll", "direction": direction}
+        """单次滚动：先找可见目标（含 shadow/iframe），否则滚窗口；不自动无限滚。"""
+        r = self._adapter(page, "scroll", selector=selector, text=kw.get("text", ""),
+                          mode=direction, delta=int(y or 600))
+        return {"success": bool(r.get("success")), "action": "scroll",
+                "direction": direction, "by": r.get("by") or "",
+                "x": r.get("x") or 0, "y": r.get("y") or 0,
+                "error": r.get("error")}
 
     def _a_extract(self, page, selector="", attribute="text", limit=50, **kw) -> dict:
-        js = """(function(sel,attr,lim){
-            var out=[];
-            document.querySelectorAll(sel).forEach(function(e,i){
-                if(i>=lim) return;
-                out.push(attr==='text'? e.innerText.trim() : (e.getAttribute(attr)||''));
-            });
-            return out;
-        })(%s,%s,%d)""" % (_s(selector), _s(attribute), int(limit))
-        data = self._eval(page, js) or []
-        return {"success": True, "action": "extract", "count": len(data), "items": data}
+        r = self._adapter(page, "extract_all", selector=selector,
+                          attribute=attribute, limit=int(limit))
+        items = r.get("values") or []
+        return {"success": bool(r.get("success")), "action": "extract",
+                "count": len(items), "items": items,
+                "root_count": r.get("root_count") or 0,
+                "error": r.get("error")}
 
     def _a_upload(self, page, path="", paths=None, selector="", index=0, **kw) -> dict:
         """本地文件上传（Playwright 真上传）。

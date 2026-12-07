@@ -122,7 +122,7 @@ class ImageTool(ToolPlugin):
                     out = self._resolve_output(kwargs.get("output"), f"rotated_{os.path.basename(path)}")
                     img.rotate(degrees, expand=True).save(out)
                 elif action == "watermark":
-                    text = kwargs.get("text", "OpenOfficeAgent")
+                    text = kwargs.get("text", "智办")
                     out = self._resolve_output(kwargs.get("output"), f"wm_{os.path.basename(path)}")
                     from PIL import ImageDraw, ImageFont
 

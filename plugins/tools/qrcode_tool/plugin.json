@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "二维码生成与识别（开源组装：qrcode + pyzbar）",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:QrcodeTool",

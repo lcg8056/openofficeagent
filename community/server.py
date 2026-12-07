@@ -1,5 +1,5 @@
 """
-Open Office Agent 内置开源社区
+智办 内置开源社区
 开源组装：FlaskBB 2.x（版块/主题/回复/用户认证/权限/搜索/管理后台）
 内嵌方式：社区服务跑在本机 127.0.0.1:8767，
 主窗口「🌐 社区」按钮直接用浏览器引擎打开新标签页加载，无需跳转外部。
@@ -84,7 +84,7 @@ def _init_data():
         cat_community = Category(title="社区交流", description="功能讨论、插件分享、互助问答")
         cat_community.save()
 
-        Forum(title="官方公告", description="Open Office Agent 官方发布与更新",
+        Forum(title="官方公告", description="智办 官方发布与更新",
               category_id=cat_announce.id, position=1).save()
         Forum(title="功能讨论", description="讨论新功能与使用技巧",
               category_id=cat_community.id, position=1).save()
@@ -113,7 +113,7 @@ def _community_admin_password() -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Open Office Agent 内置开源社区")
+    parser = argparse.ArgumentParser(description="智办 内置开源社区")
     parser.add_argument("--host", default="127.0.0.1", help="监听地址（默认 127.0.0.1）")
     parser.add_argument("--port", type=int, default=8767, help="监听端口（默认 8767）")
     args = parser.parse_args()

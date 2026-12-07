@@ -146,6 +146,15 @@ class TabsTool(ToolPlugin):
                 # session_id 必然 TypeError，new 从未真正建出标签页。
                 new_page = BrowserEngine(profile=profile)
                 new_page.session_id = session_id
+                # 权限人工闸门：主窗口提供 handler 就注入；缺失时 BrowserEngine
+                # 自身 fail-closed（无 handler 即拒绝），不静默放行。
+                mw = self._main_window
+                wire = getattr(mw, "_wire_browser_permissions", None)
+                if callable(wire):
+                    try:
+                        wire(new_page)
+                    except Exception:
+                        pass
                 if url:
                     new_page.navigate(url)
                 idx = tabs.addTab(new_page, title or "新标签页")

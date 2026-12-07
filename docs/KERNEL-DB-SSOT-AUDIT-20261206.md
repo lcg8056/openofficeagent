@@ -1,7 +1,7 @@
-# 多用户自动办公代理（OOA）内核数据库检修报告（2026-12-06）
+# 智能办公代理（智办）内核数据库检修报告（2026-12-06）
 
 > 状态：**身份源 / GUI 权威键 / 接入顺序已拍板并完成全板块接线；历史行迁移未授权，未执行**。  
-> 口径：正式名「多用户自动办公代理」，简称 OOA；代码中 `tenant_id` 只是一个用户工作空间的隔离键，不代表企业租户。  
+> 口径：正式名「智能办公代理」，简称智办；代码中 `tenant_id` 只是一个用户工作空间的隔离键，不代表企业租户。  
 > 本报告只记录已核实事实与已落地改动；未做的迁移、未拍板的选择不写成"已完成"。
 
 ---
@@ -44,7 +44,7 @@
 | 契约 | 位置 | 主张 | 时间 |
 |---|---|---|---|
 | `docs/JKGJ-API-CONTRACT.md` | §0.1 | 唯一身份源 = **ooa-cloud users**；jkgj 只留 `ooa_user_id` 关联，RS256 验签 | 15:32 |
-| `docs/JKGJ-OOA-API-CONTRACT.md` + `core/user_auth.py` + `core/jkgj_api_client.py` | 头部 | 唯一身份源 = **jkgj users**；停用 ooa-cloud 账号 | 15:47 / 15:51 |
+| `docs/JKGJ-智办-API-CONTRACT.md` + `core/user_auth.py` + `core/jkgj_api_client.py` | 头部 | 唯一身份源 = **jkgj users**；停用 ooa-cloud 账号 | 15:47 / 15:51 |
 
 两份契约都写"待服务端实现"，服务端一行未动。代码目前跟随后者。**在用户拍板前，`kernel_store.authority_of("account_identity")` 如实返回 `PENDING_USER_DECISION`，不冒充已统一。**
 
@@ -100,7 +100,7 @@
 | 新增验收 | `tools/smoke/verify_kernel_store_1206.py` | **28/28 PASS**：幂等、别名冲突拒绝、严格身份跨空间隔离、别名接通只读视图、权威表唯一、审计只读、隔离清单完整 |
 | 主窗口共用工作空间键 | `ui/main_window.py` | 新增并同步 `self.tenant_id`，管家页不再恒拿空串；`verify_jkgj_console_1206` 35/35 |
 | 修 three stale 验收夹具 | `tools/smoke/extra_scenes.py`、`tools/smoke/verify_jkgj_console_1206.py`、`tools/smoke/verify_im_workbench_1206.py` | 场景7 改断言隔离真源并加严跨空间隔离；IM 桥改 stub `unified_context.resolve`；都是夹具滞后，未放宽产品判据 |
-| 正式命名同步 | `README.md`、`docs/WHITEPAPER.md`、`docs/OPEN_OFFICE_AGENT-ECOSYSTEM-20261206.md` | 中文名改「多用户自动办公代理」；英文名保留为历史代号；README 去掉"租户用户"表述 |
+| 正式命名同步 | `README.md`、`docs/WHITEPAPER.md`、`docs/OPEN_OFFICE_AGENT-ECOSYSTEM-20261206.md` | 中文名改「智能办公代理」；英文名保留为历史代号；README 去掉"租户用户"表述 |
 | 长期记忆 | `.workbuddy/memory/MEMORY.md` | 记录正式命名与口径 |
 
 回归实跑：发布门禁 `tools/smoke/regression.py` **7/7 PASS**（修复前场景 7 因断言已废弃的无 tenant 插件库而失败）；`verify_chat_report_1202` 31/31、`verify_dialog_store_1202` 30/30、`verify_redline_r3` PASS、`verify_unified_context_1206` 53/53、`verify_im_workbench_1206` 36/36、`verify_jkgj_console_1206` 35/35。`python -m py_compile` 通过。现有业务库**未做任何数据迁移、合并或删除**。

@@ -126,6 +126,32 @@ fill_form(page, {"姓名":"张三", "手机号":"13800138000", "城市":"上海"
 - **动作执行层**：`run_headless.py` 的 `SYSTEM_PROMPT` 与动作分发，负责把 LLM 决策转成浏览器操作。
 - **工具箱插件**：`plugins/tools/browser_kit/`，一个插件暴露 16 个 action，主要页面操作通过 JS 执行，兼容 Playwright（headless）与 QWebEngine（GUI）；`auto_submit` 在 Playwright 下额外用 load state 与网络响应做回执校验。
 - **页面适配层**：`core/browser_engine.py` 补齐了 `goto/click/fill/evaluate/click/select_option/check/hover/screenshot/scroll_to` 等方法，让原有插件在 GUI 里也能跑。
+- **统一网页观察层**：`core/page_adapter.py` + `core/site_profiles.py`。GUI 与 headless 共用同一套快照/定位/点击/填写/抽取/滚动/媒体就绪语义，避免“同一个网站两条代码路径、两种结果”。
+
+### 主流网站统一观察层（core/page_adapter.py）
+
+面对抖音、B站、小红书、知乎、淘宝、京东、12306 等主流站点，旧的“只扫顶层 document”会把 Shadow DOM、同源 iframe、role/aria 自定义组件、SPA 动态内容当作不存在。现在统一做这些事：
+
+- **跨根可见性**：快照递归收集顶层 DOM、Open Shadow DOM、同源 iframe/嵌套 iframe，并给每个元素打稳定 `data-oaa-eid`；跨域 iframe 受浏览器安全限制时上报 `blocked_frames`，不假装看得见。
+- **更完整的观察面**：除交互元素外，快照还输出 `media`（video/audio 的 readyState/duration/currentTime/paused）、`uploads`（原生 file input，强制原生上传）、`dialogs`（原生/自定义弹窗，只上报不代点确认）、`gate_signals`（扫码/验证码/登录墙/支付/条款信号）。
+- **动作**：`click/fill/extract/extract_all/table/scroll/media_ready/exists` 都穿透跨根；`scroll` 单次滚动/定位到元素，不做无限自动滚动；`media_ready` 能判断“看到了视频占位但还没就绪”。
+- **站点提示**：`core/site_profiles.py` 只给“先看哪里、等什么、哪些环节必须交人”的提示，并补齐 `autoplay_media/lazy_load/shadow_heavy/native_upload/requires_human_for_payment` 等观察字段；不猜私有接口、不伪造 UA/IP/指纹、不绕验证码/风控。
+- **通用能力，不锁死功能**：覆盖主流电商/短视频/资讯平台及其商家后台子域（`seller.`/`shop.`/`mms.`/`work.`/`fxg.` 等）。商家后台自动标记 `surface=merchant`、`operation_domains`（订单/商品/库存/改价/售后/客服/营销/数据/财务/发货）与 `write_confirm_required=True`。用户能在浏览器里人工做的观察、筛选、填表、上传、导出、草稿、单步操作，Agent 都按同一套通用动作完成；平台差异只沉淀为 profile 与任务模板。
+- **消费方**：`core/dom_actions.py`、`run_headless.py`、`plugins/tools/browser_kit/main.py` 已切到同一适配层；`human_takeover.detect_page()` 可直接消费快照里的二维码/验证码证据。
+
+### 跨代理店铺代运营闭环
+
+用户口径：不局限具体功能，浏览器上人工能做的，Agent 都要能做。实现按五段链路拆开，每段都有独立模块与回归：
+
+1. **通用动作**：`core/web_agent_capabilities.py` 定义观察/等待/导航/定位/点击/填表/上传/抽取/导出/媒体/截图/人工接管/桌面抓屏/微信草稿与发送等能力，标注宿主、风险级别、是否逐次确认、证据字段。
+2. **平台任务模板**：`core/platform_task_templates.py` 把商家订单巡店、商品改价改库存、售后草稿、数据导出、视频媒体检查、资讯抽取、合规私域承接等编排成通用动作序列；不写私有接口。
+3. **总指挥派单**：`core/cross_agent_dispatch.py` 复用 `core/commander_risk.py` 分层，低风险 `auto_policy` 静默派发，高风险 `local_user` 确认卡；只生成计划，不执行动作。
+4. **浏览器/桌面/微信协同**：计划带 `host`、`handoffs`、`host_lanes()`；交接载荷只含任务号、租户、步骤号与只读摘要，不带凭据或客户原文。
+5. **统一回执与复盘**：`core/cross_agent_receipt.py` 核验每步证据、租户与代理匹配；写操作必须有页面/桌面/聊天实际回读，缺证据即 `failed`，真人未完成即 `needs_human`，按租户隔离落盘且不写 PII。
+
+左侧统一入口已在任务卡生成后输出跨代理计划摘要（模板、步骤数、代理、是否逐次确认），总指挥终态按任务号落一份统一回执；没有逐步证据时如实标 `failed`，不冒充 `verified`。
+
+验证：`tools/smoke/verify_cross_agent_operation_1207.py` **29/29**；本地真浏览器端到端 `verify_cross_agent_e2e_1207.py` **6/6**；`verify_page_adapter_1207.py` **42/42**、`verify_browser_agent_defects_1206.py` **88/88**、`regression.py` **7/7**（含 example.com 公开只读场景）。真实电商后台登录态与真机平台目视仍需用户授权后逐站确认，不把离线回归冒充真机通过。
 
 ### 文件上传（upload）用法与边界
 

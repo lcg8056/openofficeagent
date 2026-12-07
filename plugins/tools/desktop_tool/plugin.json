@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "tool",
   "description": "本机桌面代理单步工具（键鼠/窗口/截图）；默认拒绝，执行前过授权与急停闸门",
-  "author": "OOA",
+  "author": "智办",
   "license": "MIT",
   "dependencies": [],
   "entry_point": "main.py:DesktopTool",

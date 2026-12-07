@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "数据可视化（开源组装：matplotlib）",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:ChartTool",

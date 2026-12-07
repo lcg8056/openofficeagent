@@ -1,4 +1,4 @@
-# OOA 全局架构评审与优化方案
+# 智办 全局架构评审与优化方案
 
 > 评审日期：2026-12-07 ｜ 口径：**只读评审**，未改动任何业务代码（临时统计脚本已删除）
 > 取证方式：全仓 AST/正则统计 + 5 个方向的分模块精读（core、ui、private-core/desktop_twin、gateway+private-cloud+distributed、plugins+integrations）+ 官方文档交叉核对

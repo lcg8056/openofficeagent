@@ -115,7 +115,7 @@ def _fetch_expected_sha256() -> str:
     for _, url in _candidate_urls():
         try:
             req = urllib.request.Request(
-                url + ".sha256", headers={"User-Agent": "OpenOfficeAgent-Setup/1.0"}
+                url + ".sha256", headers={"User-Agent": "智办-Setup/1.0"}
             )
             with urllib.request.urlopen(req, timeout=60) as resp:
                 text = resp.read().decode("utf-8", errors="replace")
@@ -131,7 +131,7 @@ def _fetch_expected_sha256() -> str:
 def _download(url: str, dest: Path, label: str) -> bool:
     """带进度条下载（1MB 分块）。"""
     req = urllib.request.Request(
-        url, headers={"User-Agent": "OpenOfficeAgent-Setup/1.0"}
+        url, headers={"User-Agent": "智办-Setup/1.0"}
     )
     with urllib.request.urlopen(req, timeout=120) as resp, open(dest, "wb") as f:
         total = int(resp.headers.get("Content-Length", 0) or 0)

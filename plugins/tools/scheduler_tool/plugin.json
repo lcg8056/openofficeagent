@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "定时任务（开源组装：schedule），定时执行 Agent 指令",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:SchedulerTool",

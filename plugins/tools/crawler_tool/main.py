@@ -72,7 +72,7 @@ class CrawlerTool(ToolPlugin):
 
     @staticmethod
     def _fetch(url: str, timeout: int = 20) -> str:
-        resp = requests.get(url, headers={"User-Agent": "OpenOfficeAgent/1.0"}, timeout=timeout)
+        resp = requests.get(url, headers={"User-Agent": "智办/1.0"}, timeout=timeout)
         resp.raise_for_status()
         return resp.text
 

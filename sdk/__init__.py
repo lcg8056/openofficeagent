@@ -1,5 +1,5 @@
 """
-Open Office Agent 插件开发 SDK
+智办 插件开发 SDK
 """
 
 from sdk.plugin_base import (

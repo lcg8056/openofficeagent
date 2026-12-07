@@ -8,7 +8,7 @@
 
 ## 0. 一页结论
 
-**产品目标**：智聊当前是 OOA 生态内的聊天对接软件，目标是成为**独立的大型智能聊天软件**——能独立安装、独立启动、独立承载多账号多工作空间、可插拔多官方通道，同时作为生态 Agent 时可被总指挥调度。
+**产品目标**：智聊当前是 智办 生态内的聊天对接软件，目标是成为**独立的大型智能聊天软件**——能独立安装、独立启动、独立承载多账号多工作空间、可插拔多官方通道，同时作为生态 Agent 时可被总指挥调度。
 
 **当前最大结构障碍**（基于代码实测，非臆测）：
 
@@ -88,12 +88,14 @@ external_send(bool)      ← 仅官方通道闸门后为真
 
 ```
 session_service.list_threads(tenant) -> list[ThreadView]
-session_service.append(tenant, contact, message, *, idempotency_key) -> Result
-send_service.draft(tenant, contact, text) -> DraftResult       # 仅草拟，不发送
-send_service.send_local(tenant, contact, text, *, confirmed) -> Result
-send_service.send_external(tenant, contact, text, *, channel) -> Result  # 唯一外发口
-auto_service.tick(tenant, *, now) -> list[Action]              # 单步可驱动，返回动作而非自己发信号
-context_service.snapshot(tenant, goal) -> ReadModel
+session_service.append_message(tenant, contact, message, *, idempotency_key) -> Result
+send_service.send_local(tenant, contact, text, *, confirmed) -> Result   # 仅落库
+send_service.send_local_gated(..., consent, confirm, write) -> Result    # P3：手动发送全闸门
+send_service.send_external_gated(..., decision, consent, adapter) -> Result  # P3：官方外发全闸门
+auto_service.choose_pending(tenant, threads, *, can_act) -> (item, reason)
+auto_service.validate_draft(tenant, contact, worker, *, guard, login, ttl_sec) -> reason
+auto_service.reply_plan(contact, text, decision, *, is_wecom) -> dict
+context_service.snapshot(tenant, goal) -> ReadModel  # 仍由 agent_data_hub 宿主注入
 ```
 
 `auto_service.tick()` 返回动作列表，由宿主（Qt 线程或 headless runner）决定如何执行——这是 UI 与业务解耦的关键，**同一内核可跑在 GUI、CLI、HTTP、队列四种入口**。
@@ -108,7 +110,7 @@ ChannelAdapter: describe() / sync_messages(cursor) / send_text(to, kfid, text) /
 
 `wecom_kf` 是第一个适配器；微信个人号**不实现该协议**（仅草拟，走 `draft()` 端口，红线不变）。
 
-### 3.4 独立入口（目标形态，非本轮实现）
+### 3.4 独立入口（P4 已落地）
 
 ```
 im_standalone.py   # 薄壳 ≤80 行：装配 core/im_services + 选择宿主
@@ -128,8 +130,8 @@ im_standalone.py   # 薄壳 ≤80 行：装配 core/im_services + 选择宿主
 | P0 | 补齐 `core/im_message_store.py`（仓储真源 + 幂等 + 状态机） | `verify_im_message_store_1207.py` | ✅ 本轮 |
 | P1 | 新增 `core/im_services/`（session/send/auto/context/ports） | `verify_im_services_1207.py` | ✅ 本轮 |
 | P2 | UI 的 `load_threads/save_threads` 委托仓储；`data_source.DOMAINS.authority` 修正 | 现有 11 套 IM 专项全绿 | ✅ 本轮 |
-| P3 | send/auto 编排下沉到服务层，UI 只渲染 | 闸门断言不减、专项全绿 | 待续 |
-| P4 | 独立入口 `im_standalone.py` + 通道适配器注册机制 | 双宿主 smoke | 待续 |
+| P3 | send/auto 编排下沉到服务层，UI 只渲染；审计迁 AuditSink | 闸门断言不减、专项全绿 | ✅ 本轮 |
+| P4 | 独立入口 `im_standalone.py` + 三宿主 + 通道适配器注册机制 | 三宿主 smoke + 架构专项 | ✅ 本轮 |
 
 **每阶段约束**：闸门一步不放宽（急停/在场/风险分级/预算/令牌/租户隔离/明示代发/失败补偿/微信仅草拟）；现有测试断言不许删，只许随结构迁移更新指向。
 
@@ -140,14 +142,25 @@ im_standalone.py   # 薄壳 ≤80 行：装配 core/im_services + 选择宿主
 - 本文是 IM 子系统的**实现架构**，服从 `ARCH-REVIEW-20261207.md` 全局目标与六规则。
 - 功能范围见 `IM-AUTOMATION-FEATURE-PLAN-20261206.md`（v2）与 `IM-PAIN-POINTS-DIFFERENTIATION-PLAN-20261207.md`（v3）。
 - 实时数据约束见 `AGENT-REALTIME-DATA-LAYER-20261207.md`（只读快照、逐次授权）。
-- 外部 Agent 契约见 `JKGJ-OOA-AGENT-DIALOG-CONTRACT.md`。
+- 外部 Agent 契约见 `JKGJ-智办-AGENT-DIALOG-CONTRACT.md`。
 
 ---
 
 ## 6. 已登记的架构债（本轮不解决但明确）
 
-1. `im_workbench_page.py:70` 从 `ui.board_settings_panels` 读配置 → 应由配置端口注入。
-2. `data_source.py:408-410`、`board_executor.py:63-65,132-134` 的 `sys.path.insert(private-core)` → 应下沉到宿主装配层。
-3. `auto_reply_log.jsonl`/`outbound.jsonl` 仍由 UI 直接写 → P3 迁到 `AuditSink` 端口。
+1. `im_workbench_page.py` 从 `ui.board_settings_panels` 读配置 → 应由配置端口注入（仍未做）。
+2. ✅ 已解决：`data_source.py` / `board_executor.py` / IM 页的 `sys.path.insert(private-core)` 已下沉到 `core/host_bootstrap.py`，由 main/standalone/headless 宿主在启动期调用一次。
+3. ✅ 已解决：`auto_reply_log.jsonl` / `outbound.jsonl` 经 `core/im_services/audit.py` 的 `AuditSink` 端口写入，UI 不再直接 open。
 4. `im_file_library` 只索引附件与前 500 字 → 会话正文全文检索待补。
 5. 事件总线常驻/跨设备同步未做 → 独立多端形态的前置条件。
+
+---
+
+## 7. P3/P4 完成记录（2026-12-07）
+
+- **P3 编排下沉**：`send_service.send_local_gated()` 收敛预算原子占用、登录授权、人确认、一次性令牌、租户切换取消、闸门执行、附件提交、失败补偿；`send_external_gated()` 收敛企微官方外发同链。`auto_service.validate_draft()` 一次校验急停/在场/登录/租户/TTL，`reply_plan()` 决定本地/外发/待确认，`build_message()` 构造消息结构。UI 保留方法签名但只采集输入、渲染结果。
+- **审计端口**：`core/im_services/audit.py` 按 workspace 构造 `JsonlAuditSink`；Qt 宿主可换 `CallableAuditSink`。审计失败如实返回，不伪造成功、不阻断已过闸门的发送。
+- **P4 三宿主**：`im_standalone.py`（≤80 行）→ `--host=qt|headless|http`；统一经 `core/im_host.build_context()` 装配。headless 只读预演（`sent=False`），http 只读（`/describe`、`/threads`，POST 一律 405），不暴露凭证/token/uid。
+- **通道注册**：`core/im_services/registry.py` 注册 `WecomKFAdapter`；飞书/钉钉官方通道只需实现 `ChannelAdapter` 再 `register()`，不改编排与闸门。微信个人号不注册、不实现该协议（仅草拟红线不变）。
+- **路径下沉**：`core/host_bootstrap.py` 是唯一注入私域路径的地方；`main.py`、`run_headless.py`、`im_standalone.py` 在启动期调用。领域层/服务层不再自改 `sys.path`，模块不可用时保持 fail-closed。
+- 🔴 **闸门未放宽**：急停、在场、风险分级、预算、令牌、登录、租户、明示代发、失败补偿、微信仅草拟、离开即停全部保留；源码断言随真源迁移且不减数量。验证：`verify_im_architecture_1207.py` 54/54，其余 12 套 IM 专项与 `regression.py` 全绿。

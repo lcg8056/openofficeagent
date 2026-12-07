@@ -41,7 +41,9 @@ except ImportError:
     logging.basicConfig(level=logging.INFO)
     logger = logging.getLogger("openofficeagent")
 
-DEFAULT_UA = "OpenOfficeAgent-Spider/1.0 (+scrapling)"
+# HTTP User-Agent 必须是 ASCII：requests/http.client 用 latin-1 编码请求头，
+# 中文 UA 会在真实抓取时抛 UnicodeEncodeError（场景5已实测）。
+DEFAULT_UA = "OOA-Spider/1.0 (+scrapling)"
 _SENSITIVE = ("password", "passwd", "token", "api_key", "secret")
 
 

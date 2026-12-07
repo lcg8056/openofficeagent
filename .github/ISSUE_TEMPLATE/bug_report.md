@@ -1,6 +1,6 @@
 ---
 name: 🐛 Bug 报告
-about: 报告一个问题，帮助我们改进 Open Office Agent
+about: 报告一个问题，帮助我们改进 智办
 title: "[Bug] 简短的 Bug 描述"
 labels: bug
 assignees: ''
@@ -12,7 +12,7 @@ assignees: ''
 
 ## 复现步骤
 
-1. 打开 Open Office Agent
+1. 打开 智办
 2. 执行 '...'
 3. 点击 '...'
 4. 看到报错

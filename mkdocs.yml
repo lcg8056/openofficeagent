@@ -1,8 +1,8 @@
-# Open Office Agent 用户文档站配置
+# 智办 用户文档站配置
 # 预览：mkdocs serve    构建：mkdocs build
-site_name: Open Office Agent (OOA) 文档
-site_description: Open Office Agent - 个人网页效率工作台，让 AI 替你在网页上完成重复操作
-site_author: Open Office Agent Team
+site_name: 智办 文档
+site_description: 智办 - 个人网页效率工作台，让 AI 替你在网页上完成重复操作
+site_author: 智办团队
 repo_url: https://github.com/lcg8056/openofficeagent
 repo_name: lcg8056/openofficeagent
 edit_uri: edit/main/docs/
@@ -69,12 +69,12 @@ extra:
       link: https://github.com/lcg8056/openofficeagent
   generator: false
 
-copyright: Copyright &copy; 2025 Open Office Agent Team · 全部能力由开源项目组装
+copyright: Copyright &copy; 2025 智办团队 · 全部能力由开源项目组装
 
 nav:
   - 首页: index.md
   - 🔴 不可协商的红线（最高原则）: COMPLIANCE-REDLINES.md
-  - OOA V1.0 白皮书: WHITEPAPER.md
+  - 智办 V1.0 白皮书: WHITEPAPER.md
   - 快速开始:
     - quickstart.md
     - 一键安装: quickstart/one-click-install.md
@@ -93,5 +93,5 @@ nav:
   - 技术文档:
     - 业务全链路与开源分发架构: business-closed-loop-and-open-source-strategy.md
     - 架构概览（公开版）: architecture.md
-    - Open Office Agent 完整项目开发文档: "Open Office Agent - 完整项目开发文档.md"
-    - 进化路线图：个人 Agent 操作系统: "Open Office Agent 进化路线图：个人 Agent 操作系统.md"
+    - 智办 完整项目开发文档: "智办 - 完整项目开发文档.md"
+    - 进化路线图：个人 Agent 操作系统: "智办 进化路线图：个人 Agent 操作系统.md"

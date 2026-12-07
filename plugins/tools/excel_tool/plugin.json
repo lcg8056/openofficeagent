@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "Excel 读写（开源组装：openpyxl）",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:ExcelTool"

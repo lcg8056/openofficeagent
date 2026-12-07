@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
 REM ============================================================
-REM  OOA (Open Office Agent) 一键构建脚本 —— Windows
-REM  产物: installer\Output\OpenOfficeAgent-Win64-1.0.1.zip（始终）
-REM        installer\Output\OOA-Setup-1.0.1.exe（装了 Inno Setup 6 才有）
+REM  智办 一键构建脚本 —— Windows
+REM  产物: installer\Output\智办-Win64-1.0.2.zip（始终）
+REM        installer\Output\智办-Setup-1.0.2.exe（装了 Inno Setup 6 才有）
 REM  发布前自动执行交付卫生校验：明文密钥/真实数据命中即中止，禁止发布。
 REM  前置: .venv + requirements-all.txt（Inno Setup 6 仅 exe 需要）
 REM  用法: 双击 build.bat（或命令行运行）
@@ -41,7 +41,7 @@ if errorlevel 1 (
 echo [2/6] 预下载可选能力工具（capcut-cli 便携包，失败不阻断）...
 "%PY%" installer\fetch_optional_tools.py
 
-echo [3/6] PyInstaller 打包主程序（dist\OpenOfficeAgent\）...
+echo [3/6] PyInstaller 打包主程序（dist\智办\）...
 "%PY%" -m PyInstaller installer\ooa.spec --noconfirm
 if errorlevel 1 (
   echo PyInstaller 主程序打包失败，请查看上方日志
@@ -57,7 +57,7 @@ if errorlevel 1 (
 
 echo [4/6] 免安装便携版 zip（不依赖 Inno Setup，始终产出）...
 if not exist "installer\Output" mkdir "installer\Output"
-"%PY%" installer\make_portable_zip.py 1.0.1
+"%PY%" installer\make_portable_zip.py 1.0.2
 if errorlevel 1 (
   echo 便携版 zip 生成失败
   pause
@@ -83,7 +83,7 @@ echo [5/6] 生成 SHA256 校验和（写入 installer\Output\SHA256SUMS.txt）..
 "%PY%" installer\make_checksums.py installer\Output
 
 echo [6/6] 交付卫生校验（明文密钥/真实数据，失败即禁止发布）...
-"%PY%" tools\smoke\verify_delivery_hygiene.py dist\OpenOfficeAgent
+"%PY%" tools\smoke\verify_delivery_hygiene.py dist\智办
 if errorlevel 1 (
   echo   交付卫生校验失败，产物禁止发布；清理后重新构建。
   pause

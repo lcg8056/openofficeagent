@@ -62,11 +62,11 @@
 
 ### 平台管理页（2026-12-06 上线）
 
-不在 OOA 桌面端另造管理后台，复用 jkgj 云端平台级管理页：
+不在 智办 桌面端另造管理后台，复用 jkgj 云端平台级管理页：
 
-- 入口：`/admin` → 技术中心管理台 → **OOA 积分**页签。
+- 入口：`/admin` → 技术中心管理台 → **智办 积分**页签。
 - 平台页接口：`/admin/llm/ooa/overview`、`/admin/llm/ooa/user/switch`、`/admin/llm/ooa/user/credits`、`/admin/llm/ooa/model`、`/admin/llm/ooa/plan`、`/admin/llm/ooa/usage`。
-- 平台页走管理员会话与 CSRF；OOA 接口走 JWT 与 `is_admin=true`。两类入口共用 `services/ooa_llm_admin.py`，不维护两套判据。
+- 平台页走管理员会话与 CSRF；智办 接口走 JWT 与 `is_admin=true`。两类入口共用 `services/ooa_llm_admin.py`，不维护两套判据。
 - 页面分为 KPI 概览、模型白名单、会员档位、用户积分、调用审计；调额必须填写原因并二次确认。
 - 所有写操作写 `ooa_llm_admin_audit`，审计不记 prompt 正文；模型 Key / provider / model_id 不下发前端。
 
@@ -92,7 +92,7 @@ app.config['OOA_LLM_TOPUP_URL'] = 'https://.../topup'
 
 6. `systemctl reload jkgj.service`，按契约逐项验证 `/models`、`/quota`、`/usage`、`/reserve`、`/settle`、`/chat` 与管理接口。
 7. 支付回调的积分入账需单独接：管理员 `credits` 接口是人工调额入口，不能替代支付回调。
-8. 管理界面：把 `private-docs/jkgj-ooa-api/ooa_llm_admin_service.py` 部署为 `/www/wwwroot/jkgj/services/ooa_llm_admin.py`；把 `admin_llm_management.py` 的 `/admin/llm/ooa/*` 路由并入 `routes/admin/llm_management.py`；把 `OoaLlmAdmin.vue` 放到 `admin_frontend/src/views/gov/`，并在 `DevDept.vue` 注册「OOA 积分」页签；前端执行 `npm run build` 后 reload 服务。
+8. 管理界面：把 `private-docs/jkgj-ooa-api/ooa_llm_admin_service.py` 部署为 `/www/wwwroot/jkgj/services/ooa_llm_admin.py`；把 `admin_llm_management.py` 的 `/admin/llm/ooa/*` 路由并入 `routes/admin/llm_management.py`；把 `OoaLlmAdmin.vue` 放到 `admin_frontend/src/views/gov/`，并在 `DevDept.vue` 注册「智办 积分」页签；前端执行 `npm run build` 后 reload 服务。
 
 > ✅ 2026-12-06 17:2x 已在 jkgj 生产环境部署并实测：`routes/ooa_llm_api.py` 已落到 `/www/wwwroot/jkgj/routes/ooa_llm_api.py`，`routes/__init__.py` 已注册 `ooa_llm` 蓝图（url_prefix=/api/ooa/llm），SQL 已建 6 张表并写入模型 2 条 / 档位 4 条；`/models`、`/quota`、`/usage` 真实账号实测 200，`/admin/usage` 非管理员 403。未上线前客户端会如实显示“后台大模型用量接口未接入”，不会伪造余额。
 >
@@ -104,11 +104,11 @@ app.config['OOA_LLM_TOPUP_URL'] = 'https://.../topup'
 >
 > 🔴 2026-12-06 19:4x 会员全链路深度质检修复：生产备份 `data/ops/backups/member_qa_fix_20261206_194309`。`ooa_llm_credits` 新增 `grant_plan`，同账期切档只更新展示口径、绝不重复发积分；annual 与月付格式统一按“同一自然年已发即不发”判定。结算余额绝不为负，不足差额写 `llm_shortfall` 审计；独立 `/settle` 严格限制 token 数超过预留单 4 倍或 1 万 token 的结算，防客户端自报价格。充值业务失败返回真实 400/404，不再把字符串错误码 `int()` 成 500。管理员改档未提交 `annual_credits` 时保留原值，避免 annual 50000 被清零。账期统计统一服务器本地时间。
 >
-> ✅ 2026-12-06 19:0x 管理员操作界面已上线：复用云端「技术中心管理台 → OOA 积分」页签，平台页 `/admin/llm/ooa/*` 与 OOA JWT 接口 `/api/ooa/llm/admin/*` 共用 `services/ooa_llm_admin.py`。生产已部署并构建前端，URL 映射、未登录 401、管理员会话读写、缺失 CSRF 被拒、带 CSRF 写入成功均已验证，探针数据已清理。独立 `/reserve` 与 `/settle` 不建议客户端拆分调用，真实付费闭环由 `/chat` 内部完整覆盖；管理员 `credits` 仍是人工调额入口，不能替代支付回调。
+> ✅ 2026-12-06 19:0x 管理员操作界面已上线：复用云端「技术中心管理台 → 智办 积分」页签，平台页 `/admin/llm/ooa/*` 与 智办 JWT 接口 `/api/ooa/llm/admin/*` 共用 `services/ooa_llm_admin.py`。生产已部署并构建前端，URL 映射、未登录 401、管理员会话读写、缺失 CSRF 被拒、带 CSRF 写入成功均已验证，探针数据已清理。独立 `/reserve` 与 `/settle` 不建议客户端拆分调用，真实付费闭环由 `/chat` 内部完整覆盖；管理员 `credits` 仍是人工调额入口，不能替代支付回调。
 
 ### PC 端支付通道（2026-12-06 17:3x 已部署）
 
-OOA 积分充值**不新建支付通道**，复用 jkgj PC/H5 微信支付 NATIVE 二维码链路：
+智办 积分充值**不新建支付通道**，复用 jkgj PC/H5 微信支付 NATIVE 二维码链路：
 
 1. `services/ooa_llm_topup.py::create_order()` 按后台套餐创建 `trade_orders`（`service_type='ooa_llm_credits'`），再调 `services/order_native_payment::create_qr_payment()` → `UnifiedGateway.create_order(prefer_scene='native')`。
 2. `code_url` 只写 Redis（30 分钟 TTL）；客户端凭 JWT 从 `/qr.png` 取图，原始支付链接不下发。
@@ -133,7 +133,7 @@ OOA 积分充值**不新建支付通道**，复用 jkgj PC/H5 微信支付 NATIV
 ## 回归与安全
 
 - `tools/smoke/verify_llm_user_usage_1206.py`：离屏 57/57，验证账号闸门、生产形状白名单、服务端 `/chat` 路由与凭据边界、结算/失败留痕、自配入口关闭、模型切换、充值对话框与个人中心展示。
-- `tools/smoke/verify_llm_admin_ui_1206.py`：离屏 33/33，验证平台页与 OOA API 共用服务层、六类管理接口齐全、写操作逐条审计、不限量账本不被调额回滚、前端二次确认与页签入口、桌面端不另造后台。
+- `tools/smoke/verify_llm_admin_ui_1206.py`：离屏 33/33，验证平台页与 智办 API 共用服务层、六类管理接口齐全、写操作逐条审计、不限量账本不被调额回滚、前端二次确认与页签入口、桌面端不另造后台。
 - 禁用账号闸门：`OOA_LLM_ACCOUNTING=0`（仅用于开发/离屏验证）；`=1` 强制启用。
 - 绝不把 token 或个人凭据写进快照、选择文件或日志；模型选择文件只含 `user_id -> model_key`。
 - 客户端不得出现任何 `api_key` / `base_url` 输入控件；不得把后台返回的 provider/model_id 展示或落盘。

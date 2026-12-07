@@ -1,7 +1,7 @@
 {
   "_notice": "公开模板：禁止填入真实密钥。真实 Key 只走服务端凭证或本地环境变量。",
-  "app_name": "Open Office Agent",
-  "version": "1.0.1",
+  "app_name": "智办",
+  "version": "1.0.2",
   "onboarding_completed": false,
   "market_url": "http://127.0.0.1:8765",
   "default_llm": "llm_adapter",
@@ -74,7 +74,7 @@
     "autopublish_whitelist": "config/autopublish_whitelist.json"
   },
   "commander": {
-    "_notice": "总指挥多智能体编排的默认开关。目标含 OOA 自有引擎、五个板块代理（微信/浏览器/桌面/IM/管家）与外部协议 Agent（Trae/Qoder ACP、WorkBuddy A2A、DSH MCP、UI 兜底）。多用户请到『总指挥 > 智能体搭建』按工作空间自行搭建：配置只存当前工作空间，令牌存 Windows 凭据管理器且界面不显示。这里只放本机默认值，绝不填密钥；WorkBuddy 地址/令牌可用 OOA_WORKBUDDY_A2A_URL / OOA_WORKBUDDY_A2A_TOKEN，DSH MCP 可用 OOA_DSH_MCP_COMMAND。全部走官方通道，权限请求回 UI 逐次批准，不记忆长期授权。",
+    "_notice": "总指挥多智能体编排的默认开关。目标含 智办 自有引擎、五个板块代理（微信/浏览器/桌面/IM/管家）与外部协议 Agent（Trae/Qoder ACP、WorkBuddy A2A、DSH MCP、UI 兜底）。多用户请到『总指挥 > 智能体搭建』按工作空间自行搭建：配置只存当前工作空间，令牌存 Windows 凭据管理器且界面不显示。这里只放本机默认值，绝不填密钥；WorkBuddy 地址/令牌可用 OOA_WORKBUDDY_A2A_URL / OOA_WORKBUDDY_A2A_TOKEN，DSH MCP 可用 OOA_DSH_MCP_COMMAND。全部走官方通道，权限请求回 UI 逐次批准，不记忆长期授权。",
     "enabled": true,
     "agents": {
       "ooa": {"enabled": true},

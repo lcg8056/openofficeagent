@@ -1,0 +1,18 @@
+{
+  "schema": "ooa-increment/1",
+  "version": "1.0.2",
+  "date": "2026-12-07",
+  "status": "released",
+  "summary": "智聊好友生态与自动聊天闭环版：服务端权威接口、好友资料卡、站内自动回复闸门与幂等。",
+  "changes": [
+    "服务端新增 routes/ooa_im_api.py：查号、邀请码、好友申请/处理/关系/偏好接口，精确建表，不改 User 表，不回明文手机号",
+    "客户端新增服务端同步适配：create_invite/sync_links/update_friend_profile 全部服务端权威，失败不写本地",
+    "好友 V3：资料卡、备注、置顶、免打扰、来源渠道展示、验证语模板；备注只展示，不改会话/发送真源",
+    "自动聊天：站内 im 与企微 wecom_kf 授权分离；auto 仍走预算、登录、一次性令牌、统一闸门；同一来文幂等不重发",
+    "同步六处版本镜像 1.0.1 → 1.0.2；便携包 zip 重新构建并验签"
+  ],
+  "locks": [],
+  "note": "status released：tag v1.0.2 指向发布提交 HEAD；产物 SHA256 以 installer/Output/SHA256SUMS.txt 为准。Ed25519 私钥仍在私域 private-state/signing/，不入包不入库。",
+  "released_at": "2026-12-07T21:10:00+08:00",
+  "created_at": "2026-12-07T21:10:00+08:00"
+}

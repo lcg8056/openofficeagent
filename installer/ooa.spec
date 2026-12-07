@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-Open Office Agent PyInstaller 打包配置
+智办 PyInstaller 打包配置
 ==================================
 把整个应用（Python 解释器 + 全部依赖）打包成单个可执行文件，
 用户无需安装 Python 即可运行。
@@ -9,10 +9,10 @@ Open Office Agent PyInstaller 打包配置
     python -m PyInstaller installer/ooa.spec --noconfirm
 
 产物：
-    dist/OpenOfficeAgent/OpenOfficeAgent.exe        # 主程序（含全部依赖，Open Office Agent / OOA）
-    dist/OpenOfficeAgent/data/                   # 配置/文档/插件/市场等运行时文件
-    dist/OpenOfficeAgent/installer/setup_environment.exe  # 一键环境搭建器
-安装包：installer/Output/OOA-Setup-x.x.x.exe（Inno Setup 编译）
+    dist/智办/智办.exe        # 主程序（含全部依赖，智办 / 智办）
+    dist/智办/data/                   # 配置/文档/插件/市场等运行时文件
+    dist/智办/installer/setup_environment.exe  # 一键环境搭建器
+安装包：installer/Output/智办-Setup-x.x.x.exe（Inno Setup 编译）
 
 提示：
   * PyQt6-WebEngine 体积较大，打包后目录约 300~500 MB 属正常。
@@ -195,7 +195,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="OpenOfficeAgent",
+    name="智办",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -215,7 +215,7 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name="OpenOfficeAgent",
+    name="智办",
 )
 
 # 🔴 一键环境搭建器已拆到 installer/setup_environment.spec 单独构建。

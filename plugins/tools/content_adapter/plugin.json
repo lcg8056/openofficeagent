@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "同源不同形文案适配：一份原稿按各平台调性改写成标题/正文/标签/话题，规避搬运判定（纯本地规则 + 可选LLM增强）",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:ContentAdapterTool",

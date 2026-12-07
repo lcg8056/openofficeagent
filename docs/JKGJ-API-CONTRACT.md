@@ -1,22 +1,22 @@
 # ⚠️ 已废弃（2026-12-06）
 
-本文方向（OOA 做身份源、jkgj 用 RS256 公钥验 OOA token）已被用户推翻。
-最新口径：**jkgj 是唯一身份源**，OOA 注册/登录/会员/订单全走 jkgj 公网 API。
-请改用 `docs/JKGJ-OOA-API-CONTRACT.md`。本文仅留档，不得据以实现。
+本文方向（智办 做身份源、jkgj 用 RS256 公钥验 智办 token）已被用户推翻。
+最新口径：**jkgj 是唯一身份源**，智办 注册/登录/会员/订单全走 jkgj 公网 API。
+请改用 `docs/JKGJ-智办-API-CONTRACT.md`。本文仅留档，不得据以实现。
 
 ---
 
 # 全能管家（jkgj）统一身份与业务 API 契约
 
-状态：**待服务端实现**（本轮只完成 OOA 客户端，未触碰服务器）
+状态：**待服务端实现**（本轮只完成 智办 客户端，未触碰服务器）
 日期：2026-12-06
 客户端落点：`core/jkgj_api_client.py`、`ui/jkgj_console_page.py`
 
 ## 0. 边界与硬约束
 
 1. **唯一身份源是 `ooa-cloud` 的 `users` 表**。jkgj 不复制口令、不建第二套账号体系，只保留一条 `ooa_user_id` 关联和自身业务数据。
-2. **身份只认 JWT**：`sub` = OOA `users.id`；`tenant_id` / `role` 服务端回查数据库派生，不信客户端自报、不信请求体。
-3. **RS256 非对称验签**：私钥只在 ooa-cloud，jkgj 只持公钥，无法伪造 OOA 身份。
+2. **身份只认 JWT**：`sub` = 智办 `users.id`；`tenant_id` / `role` 服务端回查数据库派生，不信客户端自报、不信请求体。
+3. **RS256 非对称验签**：私钥只在 ooa-cloud，jkgj 只持公钥，无法伪造 智办 身份。
 4. **权限服务端判定**：客户端只展示，不自己判权限。
 5. **写操作逐条、显式确认、幂等**：不批量、不自动重试；接单重复提交不得重复生效。
 6. **不记录 token 明文**：访问日志只记 `sub` 前缀与 `kid`。
@@ -86,7 +86,7 @@ def issue_access_token(user, *, expires_seconds=3600, kid="jwt-2026-12"):
 
 ```sql
 ALTER TABLE users
-  ADD COLUMN ooa_user_id VARCHAR(36) NULL COMMENT 'OOA cloud users.id (JWT sub)',
+  ADD COLUMN ooa_user_id VARCHAR(36) NULL COMMENT '智办 cloud users.id (JWT sub)',
   ADD COLUMN ooa_tenant_id VARCHAR(64) NULL,
   ADD UNIQUE KEY uk_ooa_user_id (ooa_user_id);
 ```
@@ -115,7 +115,7 @@ CREATE TABLE ooa_user_bindings (
 2. 查绑定：存在且 `status=active` → 继续。
 3. 不存在 → 在一个事务内插入绑定并建/关联 jkgj 本地用户；唯一键冲突时回滚后重新查（并发安全）。
 4. `tenant_id` 不一致：以 JWT 为准更新绑定，不信任请求参数。
-5. 账号在 OOA 被禁用：jkgj 每次请求都查 ooa-cloud 用户状态，或接受 1 小时内的状态窗口（需在验收清单里明确勾选）。
+5. 账号在 智办 被禁用：jkgj 每次请求都查 ooa-cloud 用户状态，或接受 1 小时内的状态窗口（需在验收清单里明确勾选）。
 
 ---
 
@@ -153,7 +153,7 @@ def require_ooa_auth(request):
 ## 4. 接口清单
 
 根路径：`/cloud/api/jkgj/*`（经 nginx 反代到后端 `/api/jkgj/*`，见 §6）
-统一请求头：`Authorization: Bearer <OOA access_token>`
+统一请求头：`Authorization: Bearer <智办 access_token>`
 
 ### 4.1 `GET /me`
 
@@ -259,7 +259,7 @@ def require_ooa_auth(request):
 
 ## 5. 权限映射（服务端判定）
 
-| OOA role | 套餐 feature | jkgj 权限 |
+| 智办 role | 套餐 feature | jkgj 权限 |
 |---|---|---|
 | `superadmin` | 任意 | 全部 |
 | `admin` | 任意 | 查看 + 接单 |
@@ -313,7 +313,7 @@ location ^~ /cloud/api/jkgj/ {
 - [ ] `GET /overview` 四个统计字段与客户端卡片对得上
 - [ ] `curl -H "Authorization: Bearer <token>" https://www.quannengguanjia.com.cn/cloud/api/jkgj/me` 返回 `ok:true`
 
-## 8. OOA 客户端联调开关
+## 8. 智办 客户端联调开关
 
 ```bash
 export OOA_JKGJ_API_BASE="https://www.quannengguanjia.com.cn/cloud"

@@ -109,8 +109,8 @@ config.json.bak*
 /verify_four_pages_out.txt
 /_exit_confirm_cn_1205_preview.png
 # 本地启动便利脚本（非公开白名单，align-guard 会拒绝入库）
-/启动驾驶舱.bat
-/启动驾驶舱.vbs
+/智办.bat
+/智办.vbs
 /能力哨兵.bat
 /launch.vbs
 /重安装包.bat

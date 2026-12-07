@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "精准网页抓取（整合开源 Scrapling BSD-3 解析器 + requests）：按 CSS/XPath/文本/正则抓指定内容",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:SpiderTool",

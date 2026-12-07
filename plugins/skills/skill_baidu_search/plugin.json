@@ -3,12 +3,12 @@
     "version": "1.0.0",
     "type": "skill",
     "description": "在百度搜索关键词，并把搜索结果保存到本地文件",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": ["navigate_tool", "fill_tool", "click_tool"],
     "entry_point": "main.py:BaiduSearchSkill",
     "default_config": {
-        "keyword": "Open Office Agent",
+        "keyword": "智办",
         "save_dir": "~/OOAWorkspace"
     }
 }

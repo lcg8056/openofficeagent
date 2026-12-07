@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "用户画像统一聚合（开源组装：pyyaml + sqlite3，聚合 preferences_tool 与 memory_tool）",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:ProfileTool",

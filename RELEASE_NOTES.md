@@ -1,6 +1,14 @@
-# Open Office Agent（OOA）1.0.1 发布说明
+# 智办 1.0.2 发布说明
 
 一句话：给办公用户的网页效率工作台——一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存。
+
+## 1.0.2 本次更新（2026-12-07）
+
+- 智聊好友全链路落地：服务端查号/申请/关系/邀请码/偏好接口上线，客户端服务端权威同步；资料卡、备注、置顶、免打扰、来源渠道与验证语模板完成。
+- 智聊自动聊天闭环修正：站内 auto 与企微授权分离、预设授权+预算+令牌+统一闸门逐项执行；同一来文幂等不重复发送；敏感/无授权/离线一律确认或停摆。
+- 微信代理与跨代理回归保持全绿；所有写操作仍受急停、租户隔离、一次性令牌与明示代理身份约束。
+
+## 1.0.1 历史内容
 
 ## 本次包含
 
@@ -12,11 +20,11 @@
 
 ## 安装与获取（如实告知）
 
-版本单一事实源 `installer/version.json` 为 **1.0.1**。GitHub Releases 尚无已发布的安装包，
+版本单一事实源 `installer/version.json` 为 **1.0.2**。GitHub Releases 尚无已发布的安装包，
 官网也没有下载入口。当前可运行方式是**从源码运行**，或使用内部测试便携 ZIP：
-解压 `OpenOfficeAgent-Win64-1.0.1.zip`，运行 `OpenOfficeAgent.exe`。
+解压 `智办-Win64-1.0.2.zip`，运行 `智办.exe`。
 
-`OOA-Setup-*.exe` **不存在**：本机未安装 Inno Setup 6，无法生成该产物。
+`智办-Setup-*.exe` **不存在**：本机未安装 Inno Setup 6，无法生成该产物。
 `tools/smoke/verify_release_readiness.py` 当前 **FAIL**（工作树不干净、缺少 tag `v1.0.1`）。
 因此请勿把下文视为"已有正式安装包可下载"。
 
@@ -41,11 +49,11 @@
 
 ## 待发布变更（代码已合入，尚未出包 / 未打 tag）
 
-- 🔴 2026-12-06 17:3x **管家中心改为完整功能页**：按用户明确要求，从"信息汇总面板"改为 `QWebEngineView` 承载线上 H5（与 PC/小程序同一份前端，不再是复刻页面）。登录态过桥复用 jkgj 现成的一次性票据：OOA 已登录会话的 Bearer JWT → `POST /api/wechat/webview-ticket` → `data.url`（`/wx/h5?t=<票据>`）→ 服务端消费票据种会话并直接渲染 `/h5/`。票据 120s TTL、单次使用、不落盘、不进日志；WebEngine/profile 惰性创建（仅进入管家页才付成本），构建/切页不弹窗挡入口。站外导航一律交系统浏览器；支付/验证码/实名仍由用户本人在页面完成，OOA 不代填不代付。保留 `refresh()`/`set_tenant()`/`login_requested` 外部契约与页栈索引 4。原 Qt 汇总页 `ui/jkgj_console_page.py` 保留作读接口参考，不再被主窗口构造。
-  - ✅ **登录态已实证闭环**（用户关切点）：OOA 已登录 → Bearer JWT 签出**登录票**（`anonymous:false`）→ 服务端种 `enterprise_session`/`remember_token` cookie → H5 渲染出 `window.__IS_LOGGED_IN__ = true`、`window.__USER__ = {id,nickname,username,avatar}`（同一个 jkgj 用户，会员系统同一套）。签票线程在 QThread 内用 `current_session(auto_refresh=True)`，JWT 进 exp 60s 窗口时静默重登，不会误判成未登录；未登录/口令不可用时如实签匿名票并在页内标注「游客态 · 未登录」，绝不伪造登录态。验证 `verify_jkgj_h5_page_1206.py` 36/36；真 WebEngine 实测票据 URL 渲染出标题「全能管家」的完整 H5。
+- 🔴 2026-12-06 17:3x **管家中心改为完整功能页**：按用户明确要求，从"信息汇总面板"改为 `QWebEngineView` 承载线上 H5（与 PC/小程序同一份前端，不再是复刻页面）。登录态过桥复用 jkgj 现成的一次性票据：智办 已登录会话的 Bearer JWT → `POST /api/wechat/webview-ticket` → `data.url`（`/wx/h5?t=<票据>`）→ 服务端消费票据种会话并直接渲染 `/h5/`。票据 120s TTL、单次使用、不落盘、不进日志；WebEngine/profile 惰性创建（仅进入管家页才付成本），构建/切页不弹窗挡入口。站外导航一律交系统浏览器；支付/验证码/实名仍由用户本人在页面完成，智办 不代填不代付。保留 `refresh()`/`set_tenant()`/`login_requested` 外部契约与页栈索引 4。原 Qt 汇总页 `ui/jkgj_console_page.py` 保留作读接口参考，不再被主窗口构造。
+  - ✅ **登录态已实证闭环**（用户关切点）：智办 已登录 → Bearer JWT 签出**登录票**（`anonymous:false`）→ 服务端种 `enterprise_session`/`remember_token` cookie → H5 渲染出 `window.__IS_LOGGED_IN__ = true`、`window.__USER__ = {id,nickname,username,avatar}`（同一个 jkgj 用户，会员系统同一套）。签票线程在 QThread 内用 `current_session(auto_refresh=True)`，JWT 进 exp 60s 窗口时静默重登，不会误判成未登录；未登录/口令不可用时如实签匿名票并在页内标注「游客态 · 未登录」，绝不伪造登录态。验证 `verify_jkgj_h5_page_1206.py` 36/36；真 WebEngine 实测票据 URL 渲染出标题「全能管家」的完整 H5。
 - 新增左导航「管家」与「视图 → 全能管家撮合工作台」入口：早期为 Qt 原生数据面板（概览 + 撮合/订单列表），现已由上面的完整 H5 页替代。
-- 🔴 2026-12-07 00:3x **H5 过桥 OOA 统一知识上下文**：`core/h5_context_bridge.py` 只从 `core.unified_context` 的 `jkgj_action` 场景解析，QWebEngine 文档级注入只读 `window.__OOA_UNIFIED_CONTEXT__`；未登录、租户不符、非 jkgj 可信域名一律不注入真实知识，payload 不含 token/uid/tenant_id，切租户立即失效。系统浏览器降级路径不注入。验收 `tools/smoke/verify_h5_context_bridge_1207.py` 27/27；服务端 H5 未改，真机读取需 GUI 重启后联调。
-- **身份源改为 jkgj（全能管家）**：注册/登录/会员/订单全走 jkgj 公网 HTTPS API，停用 ooa-cloud 账号；头像/昵称/套餐/权限以 jkgj 服务端返回为准（契约见 `docs/JKGJ-OOA-API-CONTRACT.md`）。
+- 🔴 2026-12-07 00:3x **H5 过桥 智办 统一知识上下文**：`core/h5_context_bridge.py` 只从 `core.unified_context` 的 `jkgj_action` 场景解析，QWebEngine 文档级注入只读 `window.__OOA_UNIFIED_CONTEXT__`；未登录、租户不符、非 jkgj 可信域名一律不注入真实知识，payload 不含 token/uid/tenant_id，切租户立即失效。系统浏览器降级路径不注入。验收 `tools/smoke/verify_h5_context_bridge_1207.py` 27/27；服务端 H5 未改，真机读取需 GUI 重启后联调。
+- **身份源改为 jkgj（全能管家）**：注册/登录/会员/订单全走 jkgj 公网 HTTPS API，停用 ooa-cloud 账号；头像/昵称/套餐/权限以 jkgj 服务端返回为准（契约见 `docs/JKGJ-智办-API-CONTRACT.md`）。
 - 启动全局登录：登录时可勾选「启动自动登录」，口令用 Windows DPAPI（机器+当前用户绑定）加密落本机；启动时后台静默重登，失败如实提示、不伪造登录态；账户卡片可一键清除凭据。公共电脑请勿勾选。
 - 全程不 SSH、不直连数据库、不本地库拷贝；服务端不可达 / 401 / 403 时如实提示，不伪造数据；接单逐条执行且需二次确认，不批量、不自动重试。
 - API 根地址可用统一环境变量 `OOA_JKGJ_BASE_URL`（旧名 `OOA_JKGJ_API_BASE` 仅作兼容读取）或 `config.json` 的 `jkgj_console.base_url` / `api_base_url` 覆盖，仅接受 https。
@@ -56,7 +64,7 @@
 - ✅ 公网连通性复核通过（2026-12-06 16:53）：正式域名是 `www.quannengguanjia.com.cn` → `49.233.210.220`（证书 SAN 覆盖裸域与 www），不带 `.cn` 的 `www.quannengguanjia.com` 不属于本项目、客户端未使用，无需改 A 记录。公网 HTTPS 实测闭环：注册 0 / 登录 200 / me 0（含会员与权限）/ orders 0 / logout 0 / 旧 token 401；探针账号已清理（复查 0）。
 - 新增左导航「IM」与「视图 → IM 工作台（本地+管家数据）」入口：独立会话页，统一展示本地租户知识/长期记忆与全能管家只读撮合/订单数据。
 - IM 页「Agent 起草」只生成草稿并填回输入框，绝不自动发送；「发送（需确认）」必须二次确认，确认后只落本地会话并留痕，外部发送仍须走既有执行链与频率闸门。
-- IM 页数据桥只读：本地按 tenant_id 检索，管家侧透传 OOA access_token 调只读 API；未登录/服务端不可达如实显示，不伪造数据。
+- IM 页数据桥只读：本地按 tenant_id 检索，管家侧透传 智办 access_token 调只读 API；未登录/服务端不可达如实显示，不伪造数据。
 - 验证：`tools/smoke/verify_im_workbench_1206.py` 35/35、`tools/smoke/verify_jkgj_console_1206.py` 35/35、`tools/smoke/regression.py` 7/7、`tools/smoke/verify_redline_r3.py` PASS、`tools/smoke/verify_gui_r3.py` PASS。同期把确认卡片事件指纹的回退串显式化为 `text_s` 变量，语义不变，红线契约回归恢复全绿。
 - 产品表述校正：定位为**多用户的个人用户软件**，对外/文档/UI 统一用「用户 / 工作空间 / 个人数据域」；IM 页显示「工作空间：…」，配置菜单改「工作空间与记忆」。代码层 `tenant_id` 等仅作数据隔离键保留，网关计费模块的「租户管理」暂不改名（属计量账户概念，待单独统一）。
 - 账号全局链路补齐（2026-12-06）：会话过期时间只取服务端 JWT `exp`（不臆造固定时长），到期前 60s 才触发静默重登，且只在后台线程重登；会员补取失败不再被吞，随登录回执如实带出；账户浮窗新增「退出登录」（二次确认 + 后台吊销/清理），管家页 401/403 提供页内登录入口；登录/退出/自动登录成功后统一刷新右上角按钮、账户浮窗、个人中心与管家页；设置侧 profile 数据不再声称「无账号登录系统」。
@@ -78,11 +86,11 @@
 - 回归：`verify_llm_user_usage_1206.py` 57/57；`verify_order_billing_1206.py` 40/40、`verify_jkgj_identity_1206.py` 31/31、`verify_jkgj_h5_page_1206.py` 39/39、`verify_personal_center_1206.py` 30/30、`verify_data_bridge_1206.py` 20/20。未提交 git、未打 tag、未出包；真机 GUI 需重启加载客户端改动。
 
 ### 账号级大模型管理员界面上线（2026-12-06 19:0x，已部署生产）
-- 按用户要求“把管理员操作界面做了，我们好像云端已经有平台级管理页”：不在 OOA 桌面端另造后台，直接复用 jkgj 云端平台级管理页；在「技术中心管理台」新增「OOA 积分」页签。
-- 生产部署：共用服务 `services/ooa_llm_admin.py`、平台路由 `routes/admin/llm_management.py` 的 `/admin/llm/ooa/*`、OOA JWT 路由 `routes/ooa_llm_api.py` 的 `/api/ooa/llm/admin/*`、前端 `admin_frontend/src/views/gov/OoaLlmAdmin.vue` 与 `DevDept.vue`；前端 `npm run build` 成功，服务已 reload，`jkgj.service` active。
-- 管理能力：KPI 概览（账本用户/已启用/不限量/今日调用/今日积分）、模型白名单、会员档位（含 annual 积分）、用户总开关/积分调整、调用审计；调额必须填写原因并二次确认。平台页走管理员会话 + CSRF，OOA 接口走 JWT + `is_admin=true`，两边共用同一服务层，所有写操作逐条审计；`balance=-1` 的不限量账本不会被调额回滚。
-- 生产验证：六条平台接口与五条 OOA 管理接口 URL 映射齐全；未登录访问 overview/plan 返回 401；管理员会话下 overview / plan 写入 / 用户调额 / 用户开关 / 模型更新 / 用量审计均 200 且 `code=0`；缺 CSRF 写操作被拒、带 CSRF 后成功；探针数据已清理。
-- 回归：`tools/smoke/verify_llm_admin_ui_1206.py` 33/33；`verify_llm_user_usage_1206.py` 57/57、`verify_order_billing_1206.py` 40/40、`verify_jkgj_identity_1206.py` 31/31、`verify_jkgj_h5_page_1206.py` 39/39、`verify_personal_center_1206.py` 30/30、`verify_data_bridge_1206.py` 20/20。未提交 git、未打 tag、未出包；云端管理页仍需管理员账号登录后人工目视确认，OOA 桌面端改动仍需重启 GUI 生效。
+- 按用户要求“把管理员操作界面做了，我们好像云端已经有平台级管理页”：不在 智办 桌面端另造后台，直接复用 jkgj 云端平台级管理页；在「技术中心管理台」新增「智办 积分」页签。
+- 生产部署：共用服务 `services/ooa_llm_admin.py`、平台路由 `routes/admin/llm_management.py` 的 `/admin/llm/ooa/*`、智办 JWT 路由 `routes/ooa_llm_api.py` 的 `/api/ooa/llm/admin/*`、前端 `admin_frontend/src/views/gov/OoaLlmAdmin.vue` 与 `DevDept.vue`；前端 `npm run build` 成功，服务已 reload，`jkgj.service` active。
+- 管理能力：KPI 概览（账本用户/已启用/不限量/今日调用/今日积分）、模型白名单、会员档位（含 annual 积分）、用户总开关/积分调整、调用审计；调额必须填写原因并二次确认。平台页走管理员会话 + CSRF，智办 接口走 JWT + `is_admin=true`，两边共用同一服务层，所有写操作逐条审计；`balance=-1` 的不限量账本不会被调额回滚。
+- 生产验证：六条平台接口与五条 智办 管理接口 URL 映射齐全；未登录访问 overview/plan 返回 401；管理员会话下 overview / plan 写入 / 用户调额 / 用户开关 / 模型更新 / 用量审计均 200 且 `code=0`；缺 CSRF 写操作被拒、带 CSRF 后成功；探针数据已清理。
+- 回归：`tools/smoke/verify_llm_admin_ui_1206.py` 33/33；`verify_llm_user_usage_1206.py` 57/57、`verify_order_billing_1206.py` 40/40、`verify_jkgj_identity_1206.py` 31/31、`verify_jkgj_h5_page_1206.py` 39/39、`verify_personal_center_1206.py` 30/30、`verify_data_bridge_1206.py` 20/20。未提交 git、未打 tag、未出包；云端管理页仍需管理员账号登录后人工目视确认，智办 桌面端改动仍需重启 GUI 生效。
 
 ### 浏览器代理 Trae 式双栏工作台（2026-12-06 19:2x，代码已合入待出包）
 - 按用户反馈“浏览器代理界面乱七八糟：要像 Trae 一样左边对话、右边浏览器嵌入，Agent 动作看得见、可监督、可登录扫码；设置和其它页面用 tab/二级菜单”：浏览器页改为 `browserWorkSplitter` 横向双栏——左侧唯一 `AgentChatPane`，右侧继续复用现有 `QWebEngineView` 标签页与地址栏，不重写浏览器引擎。
@@ -122,7 +130,7 @@
 - 回归：`verify_jkgj_h5_page_1206.py` 扩到 **73/73**（新增只读来源、streaming 不回流、去重、候选一次一条、跳过、填入 JS 不含发送函数等断言）；相关 GUI/红线/稳定性复跑通过。未提交 git、未打 tag、未出包；真机 GUI 需重启目视。
 
 ### P1 服务端受控 API + P2 标准 A2A（2026-12-07 12:0x，服务端已部署 / 客户端待出包）
-- 契约文档：`docs/JKGJ-OOA-AGENT-DIALOG-CONTRACT.md`。身份只从 OOA JWT 的 `sub` 派生，请求体 `user_id` 一律忽略；官方回复由 jkgj 既有 `/ai/api/chat/stream` 同一条链产出，不重造模型、不伪造回复；卡片/按钮/表单只做只读展示，`need_human` 如实标注，OOA 不代执行任何写操作。
+- 契约文档：`docs/JKGJ-智办-AGENT-DIALOG-CONTRACT.md`。身份只从 智办 JWT 的 `sub` 派生，请求体 `user_id` 一律忽略；官方回复由 jkgj 既有 `/ai/api/chat/stream` 同一条链产出，不重造模型、不伪造回复；卡片/按钮/表单只做只读展示，`need_human` 如实标注，智办 不代执行任何写操作。
 - **P1**：生产新增 `routes/ooa_agent_api.py`，`POST /api/ooa/agent/dialog` 用蓝图专用 JWT 闸门，聚合官方 SSE 的 `content / choices.delta.content / reset / cards / form / action / booking_state / engine / trace_id`；签名守卫开启时 fail-closed，不绕过；审计只记 uid/trace/字数/状态，不记正文。客户端新增 `JkgjApiClient.contract_agent_dialog()`；管家页候选卡新增「服务端通道提问」按钮，后台线程调用并把回复作为只读事实回流左栏——**不操纵右栏 H5、不点发送、不执行按钮**；与「填入右栏输入框」共用同一 token 去重，一次只选一个。
 - **P2**：生产公开只读 Agent Card `GET /api/ooa/agent/.well-known/agent-card.json`，只声明 `jkgj_dialog_readonly` 一个只读技能；`POST /api/ooa/agent/a2a` 实现标准 `SendMessage / GetTask / CancelTask`，`returnImmediately=true` 返回直接消息。客户端注册表新增 `jkgj_official`（A2A，`auth_source=ooa_session`），`A2AAdapter._token()` 只读当前会话 JWT（`auto_refresh=False`），未登录如实 401；所有派发仍走总指挥单飞锁与 `authorized_prompt()` 逐次授权，不采纳 `allow_always`。**jkgj 没有官方 ACP stdio CLI，未伪造 ACP 通道**，现有 Trae/Qoder ACP 适配器不变。
 - 生产留痕：备份 `routes/__init__.py.bak_agent_20261207_114935`；用 `/usr/bin/python3.11` 编译后 HUP 滚动重载，2 个 worker 全部更新。公网实测 Agent Card 200、未授权 401、受控对话 200（`engine=SIMPLE_QA_EXACT`）、A2A `SendMessage` 200；本地真实适配器握手 + 发送通过。两个一次性探针账号已 purge，残留为空。
@@ -249,3 +257,28 @@
 - 验证：新增 `verify_im_architecture_1207.py` 40/40；全套 IM 13 专项全绿（40+41+37+36+38+59+37+20+29+33+50+44+GUI-R3）；`regression.py` 7/7（RC=0）。
 - 并行重构影响：`main_window.py` 被并行改为首帧惰性构建场景页（`_ensure_scene_pages`/`pages[5]`），三处旧断言过期（`addWidget(self.im_page)`、`dock_src` 固定 1200 字符窗口、`__new__` 桩缺 `_scene_pages_built`），只更新测试断言/夹具，未动业务代码；我的全自动接线（`maybe_auto_start`/`stop_auto_for_leave`）确认在重构后仍存在。
 - 未做（后续 P3/P4）：send/auto 编排完全下沉 UI 只渲染、独立入口 `im_standalone.py` 三宿主、通道适配器注册机制、审计落盘迁 AuditSink。改动需重启 GUI 生效。
+
+### 智聊独立架构 P3/P4 收尾（2026-12-07，代码已合入待出包）
+- **P3 编排下沉**：`core/im_services/send_service.py` 新增 `send_local_gated()` / `send_external_gated()`，把预算原子占用→登录授权→人确认→一次性令牌→租户切换取消→统一闸门→失败补偿→审计回执全部收敛到服务层；`core/im_services/auto_service.py` 新增 `choose_pending()` / `validate_draft()` / `reply_plan()` / `build_message()`。`ui/im_workbench_page.py` 的 `send_message()` / `_send_wecom_external()` / `auto_tick()` / `_auto_apply()` 改为薄封装，保留方法签名兼容既有测试。
+- **审计端口**：UI 不再直接 open jsonl；`core/im_services/audit.py` 按 workspace 提供 `AuditSink`，真源仍是 `auto_reply_log.jsonl` / `outbound.jsonl`。
+- **P4 三宿主**：新增 `im_standalone.py`（≤80 行）支持 `--host=qt|headless|http`；`core/im_host.build_context()` 统一装配 L2/L3/L4；headless 只读预演不外发，http 只读且 POST 405。`core/im_services/registry.py` 注册企微客服适配器，飞书/钉钉可插拔；微信个人号不进注册表。
+- **路径下沉**：`core/host_bootstrap.py` 成为私域路径唯一注入点；`main.py` / `run_headless.py` / `im_standalone.py` 启动期调用；`core/data_source.py`、`core/board_executor.py` 与 IM 页不再自改 `sys.path`。
+- 🔴 **闸门一步未放宽**：急停/在场/风险分级/预算/令牌/登录/租户隔离/明示代发/失败补偿/微信仅草拟全部保留；源码断言随真源迁移且数量不减。`verify_im_architecture_1207.py` 扩到 54/54；IM 13 套专项与 `regression.py` 全绿。改动需重启 GUI 生效；未提交/tag/出包。
+
+### 桌面代理 Agent 深度质检修复（2026-12-07 15:1x-15:4x，代码已合入待出包）
+- 先做只读取证（根因+可复现探针），再按 P0→P1→P2 顺序逐项修复，判据只收紧不放宽。
+- **P0 场景闸门跨线程越权（实证）**：`core/desktop_tool_runtime.py` 旧用进程全局 `_ACTIVE_SCENE`，桌面 worker `with scene("desktop")` 期间其它线程调 `dispatch()` 会绕过 `scene_not_desktop` 直达 `da.click` 执行器。改为 `threading.local()`（支持嵌套/异常还原），跨线程与同线程语义均实测正确。
+- **P1 敏感文本绕过（实证）**：`type_text` 旧只匹配精确中文子串，`验 证 码`/`password`/`银行卡号`/`CVV` 均绕过并到达 consent。新增 `_sensitive_text_blocked()`：去空白+大小写折叠+中英文词表，纯数字整串≥6位也拦；不抠中文文本里的数字，`2026年8月9日` 等正常输入不误伤。
+- **P1 确认令牌可预测且无时效（实证）**：`desktop_agent._consume_confirm_token()` 旧只查重、令牌就是 `time.time()`（30 天前时间戳仍通过）。新增 60s 时效（拒绝未来/过期）+ GUI 端 `new_confirm_token()`（`秒.secrets.token_urlsafe(24)`，不可预测）；旧 `time.time()` 调用在窗口内兼容。GUI 两端 `ui/main_window.py`、`ui/task_pages.py::_token()` 同步改，模块不可用时返回 0 拒绝、不回退可预测时间戳。
+- **P1 假成功三件套**：① `activate_window` 在 `SetForegroundWindow` 未接受时改判 `ok=False`（旧仅字段标注却报成功）；② `_DesktopToolWorker` 接 `answer_selfcheck` 防谎报 + 桌面自定义 `_PROGRESS_ACTIONS` 空转熔断（每步抓帧指纹，抓屏失败标 unknown 不误伤）；③ worker done 回执带 `_tenant`，`_on_desktop_llm_done()` 丢弃跨租户在途结果（与对话框 worker 同源）。
+- **P2 剪贴板副作用**：`type_text` 中文走 `pyperclip` 粘贴前先备份、finally 恢复用户原剪贴板，恢复失败如实回执 `clipboard_restored=False`，不谎报。
+- 验证：新增 `tools/smoke/verify_desktop_scene_thread_1207.py` 41/41（并发越权/嵌套场景/敏感文本绕过/令牌时效重放/假成功三件套/剪贴板）；`verify_desktop_agent_1206.py` 42/42、`verify_desktop_tool_schema_1206.py` 38/38、`verify_four_pages.py` PASS、`verify_workspace_preload_hints_1207.py` 32/32、`regression.py` 7/7（RC=0）。改动需重启 GUI 生效；未提交/tag/出包，真机端到端未验证。
+
+### 桌面全局实时投屏 + 授权引导（2026-12-07 16:0x-16:2x，代码已合入待出包）
+- 用户反馈："桌面要的是全局投屏、全面代理接管，怎么提示只读屏、桌面还没读出来"。定位到截图其实是**微信代理页**的投影降级提示，但桌面页确有三处真问题，逐一修复。
+- **真 bug：成功判定键写错**：`ui/task_pages.py::_DesktopPreviewWorker` 用 `result.get("success")`，而 `desktop_agent.capture_screen()` 真源 `_result()` 只返回 `ok` 键——即使已授权、抓屏成功、PNG 已落盘，投屏也永远显示"未授权或不可用"。改为认 `ok` 并保留 `success` 兼容，实测授权后拿到真实 1920×1080 帧。
+- **单次快照 → 全局实时投屏**：桌面页新增秒级 `QTimer`（1200ms）持续抓帧；单飞（上一帧未完成不叠加线程）、可见才启动、隐藏/离开立即停、手动"暂停实时"可停、失败帧清旧图绝不复用历史画面冒充当前。控件文案从"只读快照（不录屏、不点击）"改为"全局实时投屏（感知只读，接管走授权与确认）"——投屏是感知，接管能力仍走右侧单步/左侧对话框既有闸门。
+- **授权引导**：当前用户授权清单为空（`grants: []`），默认拒绝是设计不是 bug，但界面此前没给入口。投屏失败时停止空转、显出唯一的"授权查看屏幕"按钮，用户本人点击只授予 `screen.capture` 一项（本次会话有效、可随时撤销），不授予任何点击/输入能力、不自动放行。
+- **租户隔离**：切工作空间时停投屏、弃旧帧、清授权提示，`DesktopAgentPage.set_tenant()` 先重置工作台再走既有切换，绝不把上一个空间的桌面画面带到新空间。
+- 🔴 **闸门一步未放宽**：抓屏仍过 kill_switch→consent→频率→互斥既有顺序；敏感动作一次性令牌、急停、租户隔离判据未动；私域 `desktop_twin` 闸门源码零改动。用户实测未授权返回"当前桌面 尚未授权，默认拒绝"且无画面。
+- 验证：新增 `tools/smoke/verify_desktop_live_projection_1207.py` 38/38；`verify_desktop_p0_1207.py` 24/24、`verify_desktop_scene_thread_1207.py` 41/41、`verify_desktop_agent_1206.py` 42/42、`verify_desktop_tool_schema_1206.py` 38/38、`verify_workspace_preload_hints_1207.py` 32/32、`verify_commander_layered_1207.py` 32/32、`verify_commander_chain_1207.py` 52/52 全绿。改动需重启 GUI 生效；未提交/tag/出包，真机端到端"投屏连续刷新"仍未验证。

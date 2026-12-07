@@ -3,7 +3,7 @@
     "version": "1.1.0",
     "type": "tool",
     "description": "AI 浏览器 Agent：默认本地直驱 Playwright（已验证闭环），可选 browser-use 引擎",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:BrowserUseTool",

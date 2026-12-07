@@ -7,7 +7,7 @@
     `v1.0.1` tag 已打（指向 `638bda69`）、`verify_release_readiness.py` 已 **PASS**、
     Ed25519 验签与 SHA256 校验通过。**但尚未上传**：GitHub Releases / 官网下载入口都还没有，
     `SHA256SUMS.txt` 与 `.sig` 只在本机 `installer/Output/`，仅供内部测试。
-    `OOA-Setup-*.exe` **不存在**：本机未安装 Inno Setup 6，无法生成 exe 安装包；
+    `智办-Setup-*.exe` **不存在**：本机未安装 Inno Setup 6，无法生成 exe 安装包；
     但 `dist/setup_environment.exe`（环境搭建器）已构建，`installer.iss` 会在有 Inno Setup 时把它内置。
     便携 ZIP 不含 `setup_environment.exe`（`make_portable_zip.py` 只收主程序目录），
     所以便携版拿不到"一键补齐依赖/本地模型"工具——这是当前口径差异，见交付清单。
@@ -67,7 +67,7 @@
 
 在 Windows 上双击 `build.bat`（或命令行 `build.bat`）可自动完成：
 PyInstaller 打包 → Inno Setup 编译 → SHA256 校验和。**当前本机缺少 Inno Setup 6，
-只会产出便携 ZIP，`installer\Output\OOA-Setup-1.0.1.exe` 不会生成**。
+只会产出便携 ZIP，`installer\Output\智办-Setup-1.0.1.exe` 不会生成**。
 
 前置条件：
 - 项目级虚拟环境 `.venv`（`py -3.12 -m venv .venv` + `.venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller`）
@@ -80,12 +80,12 @@ PyInstaller 打包 → Inno Setup 编译 → SHA256 校验和。**当前本机�
 :: 1) 先保证依赖装好
 .venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller
 
-:: 2) 打包主程序（产物在 dist\OpenOfficeAgent\）
+:: 2) 打包主程序（产物在 dist\智办\）
 .venv\Scripts\python.exe -m PyInstaller installer\ooa.spec --noconfirm
 
 :: 3) 仅当本机已装 ISCC.exe 时，才会生成安装包（当前本机没有，跳过）
 ISCC.exe installer\installer.iss
-:: 预期产物: installer\Output\OOA-Setup-1.0.1.exe（当前不存在）
+:: 预期产物: installer\Output\智办-Setup-1.0.1.exe（当前不存在）
 
 :: 4) 生成 SHA256 校验和
 .venv\Scripts\python.exe installer\make_checksums.py

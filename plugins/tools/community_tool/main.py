@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""OOA 社区工具插件（私人 Agent 用）。
+"""智办 社区工具插件（私人 Agent 用）。
 
 红线
 ----
@@ -27,7 +27,7 @@ class CommunityTool(ToolPlugin):
         return "1.0.0"
 
     def get_description(self) -> str:
-        return """OOA 社区工具（数据继承 OOA 总账户）
+        return """智办 社区工具（数据继承 智办 总账户）
 - boards：读已加载的板块列表（只读缓存）
 - threads：读已加载的社区主题（只读缓存；limit 可选）
 - thread：按 id 读缓存中的主题摘要
@@ -35,7 +35,7 @@ class CommunityTool(ToolPlugin):
 - draft_reply：起草社区回复，必须用户确认后才发布（参数 thread_id/body）
 - drafts：查看当前待确认草稿
 
-注意：读帖需要先在 OOA 打开社区页；发帖/回复绝不静默发布、不批量、不并发。"""
+注意：读帖需要先在 智办 打开社区页；发帖/回复绝不静默发布、不批量、不并发。"""
 
     def get_parameters_schema(self) -> dict:
         return {

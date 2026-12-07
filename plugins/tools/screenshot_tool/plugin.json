@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "截取当前页面截图并保存到本地",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:ScreenshotTool",

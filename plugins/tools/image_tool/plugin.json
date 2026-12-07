@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "tool",
     "description": "图片处理（开源组装：Pillow）",
-    "author": "OpenOfficeAgent",
+    "author": "智办",
     "license": "MIT",
     "dependencies": [],
     "entry_point": "main.py:ImageTool",

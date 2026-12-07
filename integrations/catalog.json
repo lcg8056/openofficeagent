@@ -1,5 +1,5 @@
 {
-  "_comment": "OOA 开源项目集成目录 - 按许可证分级。核实时间 2026-11-30。MIT/Apache 可闭源商用（须保留版权声明）；NOASSERTION/AGPL 需商业授权或仅远程 API 调用。",
+  "_comment": "智办 开源项目集成目录 - 按许可证分级。核实时间 2026-11-30。MIT/Apache 可闭源商用（须保留版权声明）；NOASSERTION/AGPL 需商业授权或仅远程 API 调用。",
   "verified_at": "2026-11-30 21:35",
   "projects": [
     {
@@ -489,7 +489,7 @@
       "local_run": true,
       "integration": "optional_backend",
       "status": "feasibility_done",
-      "note": "可行性验证已完成（SOCIAL_AUTO_UPLOAD_FEASIBILITY.md）：①只有 dayu/tencent/wechat/xueqiu/zhihu 有 --prepare-only/--draft/--show-options，抖音等平台 CLI 无只准备参数且源码确认真发，不能当通用草稿后端；②主体 MIT、Skill MIT-0，biliup/xhs/ykdl/yt-dlp/streamlink/doocs 等第三方许可无硬阻断，但须随包附声明并隔离 biliup 自动下载与 Node.js 22+ 主题依赖；③sau 用 storage_state JSON，OOA 用 user_data_dir 持久化 profile，launch_persistent_context 当前不支持 storage_state，不能直接复用，必须做租户隔离的会话桥接并补 profile_lock 接线。结论：不默认接入收费主链，仅保留 optional_backend；若接入须租户闸+人工确认+草稿优先+白名单平台。"
+      "note": "可行性验证已完成（SOCIAL_AUTO_UPLOAD_FEASIBILITY.md）：①只有 dayu/tencent/wechat/xueqiu/zhihu 有 --prepare-only/--draft/--show-options，抖音等平台 CLI 无只准备参数且源码确认真发，不能当通用草稿后端；②主体 MIT、Skill MIT-0，biliup/xhs/ykdl/yt-dlp/streamlink/doocs 等第三方许可无硬阻断，但须随包附声明并隔离 biliup 自动下载与 Node.js 22+ 主题依赖；③sau 用 storage_state JSON，智办 用 user_data_dir 持久化 profile，launch_persistent_context 当前不支持 storage_state，不能直接复用，必须做租户隔离的会话桥接并补 profile_lock 接线。结论：不默认接入收费主链，仅保留 optional_backend；若接入须租户闸+人工确认+草稿优先+白名单平台。"
     },
     {
       "id": "umi_ocr",

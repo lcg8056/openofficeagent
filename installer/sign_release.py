@@ -8,8 +8,8 @@
 
 用法（必须用项目 .venv）：
     .venv\\Scripts\\python.exe installer/sign_release.py keygen
-    .venv\\Scripts\\python.exe installer/sign_release.py sign installer/Output/OpenOfficeAgent-Win64-1.0.1.zip
-    .venv\\Scripts\\python.exe installer/sign_release.py verify installer/Output/OpenOfficeAgent-Win64-1.0.1.zip
+    .venv\\Scripts\\python.exe installer/sign_release.py sign installer/Output/智办-Win64-1.0.1.zip
+    .venv\\Scripts\\python.exe installer/sign_release.py verify installer/Output/智办-Win64-1.0.1.zip
     .venv\\Scripts\\python.exe installer/sign_release.py verify <zip> --sig <sig> --key <pem>
 """
 from __future__ import annotations

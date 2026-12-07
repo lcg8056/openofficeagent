@@ -89,7 +89,7 @@ class SyncTool(ToolPlugin):
     def _ensure_identity(self, repo):
         """确保 git 有提交者身份（缺失时用默认）"""
         if not repo.config_reader().get_value("user", "name", None):
-            repo.config_writer().set_value("user", "name", "Open Office Agent").release()
+            repo.config_writer().set_value("user", "name", "智办").release()
         if not repo.config_reader().get_value("user", "email", None):
             repo.config_writer().set_value("user", "email", "agent@openofficeagent.local").release()
 

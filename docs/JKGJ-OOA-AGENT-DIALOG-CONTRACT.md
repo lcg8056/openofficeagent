@@ -1,4 +1,4 @@
-# OOA ↔ 全能管家官方 Agent 受控对话契约（P1 / P2）
+# 智办 ↔ 全能管家官方 Agent 受控对话契约（P1 / P2）
 
 日期：2026-12-07
 生产域名：`https://www.quannengguanjia.com.cn`
@@ -90,7 +90,7 @@ JSON-RPC 入口：
 
 ```text
 POST /api/ooa/agent/a2a
-Authorization: Bearer <OOA JWT>
+Authorization: Bearer <智办 JWT>
 A2A-Version: 1.0
 ```
 
@@ -113,7 +113,7 @@ A2A-Version: 1.0
 }
 ```
 
-`auth_source=ooa_session` 由 `A2AAdapter._token()` 读**当前 OOA 会话 JWT**
+`auth_source=ooa_session` 由 `A2AAdapter._token()` 读**当前 智办 会话 JWT**
 （`current_session(auto_refresh=False)`，绝不在 GUI 线程刷新）；未登录时为空串，
 服务端 401，适配层如实失败。
 
@@ -123,7 +123,7 @@ A2A-Version: 1.0
 ### ACP 现状（如实说明）
 
 jkgj 官方 Agent 目前只有 Web/H5 对话入口，**没有官方 ACP stdio CLI**。
-OOA 现有 ACP 适配器（Trae / Qoder）保持原样，不为 jkgj 伪造 ACP 通道。
+智办 现有 ACP 适配器（Trae / Qoder）保持原样，不为 jkgj 伪造 ACP 通道。
 若后续 jkgj 官方提供 ACP 命令，再按同一授权口径新增注册项。
 
 ## 4. 部署留痕（2026-12-07）
@@ -144,6 +144,6 @@ OOA 现有 ACP 适配器（Trae / Qoder）保持原样，不为 jkgj 伪造 ACP 
 - A2A 任务表为进程内内存，gunicorn 多 worker 下建议用
   `returnImmediately=true`；跨 worker 轮询旧 task 可能返回“不存在或已过期”，
   这是如实失败，不是成功。
-- OOA 会话 JWT 过期后 A2A 调用会 401；需本人重新登录，不自动续期。
-- A2A 未授权时沿用 OOA 蓝图统一 `{code,message,data}` 401 信封，而不是 JSON-RPC error 对象；客户端按 HTTP 401 如实判失败，不把该响应当任务终态。
-- 官方回复里的卡片只做展示，OOA 不会替用户点任何按钮。
+- 智办 会话 JWT 过期后 A2A 调用会 401；需本人重新登录，不自动续期。
+- A2A 未授权时沿用 智办 蓝图统一 `{code,message,data}` 401 信封，而不是 JSON-RPC error 对象；客户端按 HTTP 401 如实判失败，不把该响应当任务终态。
+- 官方回复里的卡片只做展示，智办 不会替用户点任何按钮。

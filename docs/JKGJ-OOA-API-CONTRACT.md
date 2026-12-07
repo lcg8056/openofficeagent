@@ -1,4 +1,4 @@
-# jkgj → OOA 统一账号/会员/订单 API 契约
+# jkgj → 智办 统一账号/会员/订单 API 契约
 
 状态：**服务端已实现并部署（2026-12-06 16:46）**；公网 HTTPS 端到端闭环已验证通过（2026-12-06 16:53）
 日期：2026-12-06
@@ -16,8 +16,17 @@
 > 公网 HTTPS 实测闭环：注册 `code:0` → 登录 `code:200` 拿到 JWT →
 > me `code:0`（含 membership/permissions）→ orders `code:0` →
 > logout `code:0` → 旧 token 再访问 me 返回 `401`。测试账号已清理（复查 0）。
-主身份源：**jkgj 的 `users` 表**（UUID/Integer id 均以服务端返回为准）
+主身份源：**jkgj 的 `users` 表**（服务端签发的稳定 id 即全生态 `principal_id`）
 硬性纪律：**全程公网 HTTPS API，禁止 SSH / 直连数据库 / 本地库拷贝**
+
+## 0.0 全生态身份真源（2026-12-07 用户拍板）
+
+- `principal_id` 不是新账号体系/新表/新列，只是全能管家 `users.id` 在全生态契约中的统一名字；注册仍走 `/api/ooa/register`，登录仍走 `/api/ooa/login`，身份补取仍走 `/api/ooa/me`。
+- JWT `sub` 只能等于 `principal_id`；请求体自报的 `user_id` / `principal_id` 一律无效。
+- 手机号只是登录名与检索键，必须 E.164 归一化、唯一索引、加密存储；检索用服务端 HMAC 哈希。
+- 客户端数据域仍为 `jkgj:<principal_id>`，兼容既有 `jkgj:<uid>`；手机号不得进入 tenant key、URL、日志或 prompt。
+- 对外只返回 `id` / `principal_id` 与脱敏手机号 `masked_phone`（如 `138****8000`），不返回完整手机号。
+- 详见 `docs/IDENTITY-SSOT-20261207.md`。服务端字段/索引/换号冷却按该文档另行实施。
 
 ---
 
@@ -62,7 +71,7 @@ Base：`https://www.quannengguanjia.com.cn`
 
 返回：
 ```json
-{"code":0,"message":"注册成功","data":{"user":{"id":123,"username":"zhangsan","nickname":"张三"}}}
+{"code":0,"message":"注册成功","data":{"user":{"id":123,"principal_id":"123","username":"zhangsan","nickname":"张三"}}}
 ```
 错误码：`400` 参数/密码过短、`409` 用户名已存在、`429` 注册过频。
 
@@ -77,7 +86,8 @@ Base：`https://www.quannengguanjia.com.cn`
   "code":0,"message":"登录成功",
   "data":{
     "token":"<JWT>",
-    "user":{"id":123,"username":"zhangsan","nickname":"张三","role":"family",
+    "user":{"id":123,"principal_id":"123","username":"zhangsan","nickname":"张三",
+            "masked_phone":"138****8000","role":"family",
             "is_provider":false,"is_butler":false,"avatar":"..."},
     "membership":{"plan_code":"free","expire_at":"2027-01-01T00:00:00",
                   "monthly_deal_quota":0,"remaining_deals":0,
@@ -89,14 +99,15 @@ Base：`https://www.quannengguanjia.com.cn`
 ### 1.3 `GET /api/ooa/me` — 身份 + 会员 + 权限聚合（启动全局登录用）
 
 请求头：`Authorization: Bearer <JWT>`
-服务端：`decode_token` 验签 → 取 `sub` → 查 `User`（status 必须 active）→ `MembershipService.get_user_overview(user_id)` → 返回。
+服务端：`decode_token` 验签 → 取 `sub`（即 `principal_id`）→ 查 `User`（status 必须 active）→ `MembershipService.get_user_overview(user_id)` → 返回。`sub` 不得是手机号；客户端自报身份无效。
 
 返回：
 ```json
 {
   "code":0,"message":"ok",
   "data":{
-    "user":{"id":123,"username":"zhangsan","nickname":"张三","role":"family",
+    "user":{"id":123,"principal_id":"123","username":"zhangsan","nickname":"张三",
+            "masked_phone":"138****8000","role":"family",
             "is_provider":false,"is_butler":false},
     "membership":{"plan_code":"pro","plan_name":"专业版","expire_at":"...",
                   "monthly_deal_quota":20,"remaining_deals":13,
@@ -109,6 +120,29 @@ Base：`https://www.quannengguanjia.com.cn`
 }
 ```
 错误：`401` token 无效/过期、`403` 账号禁用。
+
+### 1.3.1 `POST /api/ooa/contact/lookup` — 智聊加好友查号（已实施）
+
+请求体：`{"kind":"phone|alias|invite","value":"+8613800138000 或 @别名 或 邀请码"}`。  
+服务端按手机号尾号有界候选 + 完整归一化、别名/昵称、服务端邀请码解析到 `principal_id`，只返回脱敏名片：
+
+```json
+{"code":0,"data":{"found":true,"contact":{"principal_id":"123","display_name":"张三","masked_phone":"138****8000","source":"phone"}}}
+```
+
+查不到返回 `{"found":false}`；手机号只做查找，绝不返回完整手机号。服务端实现位于 `routes/ooa_im_api.py`，表 `ooa_im_friend_request / ooa_im_friend_link / ooa_im_invite` 精确 `CREATE TABLE IF NOT EXISTS`，不改 User 表。
+
+个人生态名片二维码内容固定为 `ooa://im/add?code=<INVITE_CODE>`，只含短码，不含手机号或 `principal_id`；扫码后走 `kind="invite"` 的同一查找接口解析。邀请码由 `POST /api/ooa/friend/invite` 服务端生成，`IM-` + 6 位十六进制，1 小时有效。
+
+### 1.3.2 好友申请/关系接口（已实施）
+
+- `POST /api/ooa/friend/request`：`{from_principal_id, to_principal_id, source, note}` → `{request_id, duplicate}`。`from_principal_id` 只做一致性校验，身份严格取 JWT sub；同对 pending 去重；申请 7 天有效。
+- `GET /api/ooa/friend/requests`：只返回发给当前 JWT `principal_id` 的 pending 申请，带 `from_principal_id / display_name / masked_phone / source / note`。
+- `POST /api/ooa/friend/respond`：`{request_id, accept}` → 只有接收方本人可处理；同意后才写 `ooa_im_friend_link(owner_uid, friend_uid)`，拒绝只作废当前申请。
+- `GET /api/ooa/friend/links`：返回当前账号作为 owner 的好友关系，含 `alias / sticky / muted`，供跨设备同步。
+- `POST /api/ooa/friend/profile`：`{friend_principal_id, alias, sticky, muted}` → 只改当前 owner 名下的关系偏好；服务端权威，客户端备注不放进会话/发送键。
+
+客户端只有服务端返回成功后才写本地缓存；服务端未上线时如实失败，不伪造好友。
 
 ### 1.4 `GET /api/ooa/orders?status=&limit=&offset=` — 订单列表
 
@@ -129,7 +163,7 @@ Base：`https://www.quannengguanjia.com.cn`
 ## 2. JWT 与 CSRF 口径
 
 - 签发：`flask_jwt_extended.create_access_token(identity=str(user.id))`，沿用现有 `JWT_SECRET_KEY` 与 7 天有效期；**不另起一套密钥**。
-- OOA 客户端只保存 token，不从 token 解析身份、不伪造、不自报 `user_id`。
+- 智办 客户端只保存 token，不从 token 解析身份、不伪造、不自报 `user_id`。
   例外（2026-12-06 账号全链路）：允许读取服务端签发的 `exp` 声明，仅用于本地"何时静默重登"的时机判断；
   不得据此判定身份/权限，身份与会员一律以 `/api/ooa/me` 和服务端校验为准。无 `exp` 时客户端留空，不臆造过期时间。
 - 所有 `/api/ooa/*` 走 `/api/` 前缀豁免 CSRF；不要依赖 `Authorization: Bearer` 头做 CSRF 豁免（这是全局兜底，不是设计依赖）。
@@ -147,14 +181,14 @@ Base：`https://www.quannengguanjia.com.cn`
 
 ---
 
-## 4. OOA 客户端行为（我会按此实现）
+## 4. 智办 客户端行为（我会按此实现）
 
 - 登录面板：`POST /api/ooa/login`（失败回落到 `/api/login` 兼容期）→ 存 token + 会员快照。
 - 注册面板：`POST /api/ooa/register` → 成功后自动登录。
 - 启动全局登录：只存 DPAPI 加密的口令（`CryptProtectData`, `CRYPTPROTECT_UI_FORBIDDEN`），启动时解密 → 静默 `POST /api/ooa/login` → 成功恢复会话；失败显示原因，绝不伪造登录态。用户可在设置里关闭自动登录并清除本地口令。
 - 套餐/订单：启动与登录成功后拉 `/api/ooa/me`，页面显示 jkgj 会员档位；管家页订单读 `/api/ooa/orders`。
-- 订单中心（2026-12-06 17:xx 新增）：`GET /api/ooa/orders/detail?limit=&offset=` 走 jkgj 统一订单视图（`services.order_view.list_user_orders`，合并 `orders` + `trade_orders` 并去重），返回 uid/source/order_no/title/status_text/amount/created_at/trade_order_id/payable/pay_page_path。**只给 PC 端订单详情页相对路径 `/trade/order/<id>`，不返回 prepay_id/支付参数**；OOA 仅二次确认后 openUrl，密码/验证码/最终确认一律用户本人完成，不代填不代付不批量不自动重试。个人中心「订单与账单」页同时展示 jkgj 真实订单与 OOA 本地 `gateway.db` 用量账单（明确标注非支付订单）。服务端 LLM 接口组 `/api/ooa/llm/*` 已按 `docs/LLM-USAGE-CREDITS-CONTRACT.md` 部署上线。
-- 停用 ooa-cloud 账号：OOA 不再调用 `/cloud/auth/*`；旧 `data/user_session.json` 失效提示重新登录。
+- 订单中心（2026-12-06 17:xx 新增）：`GET /api/ooa/orders/detail?limit=&offset=` 走 jkgj 统一订单视图（`services.order_view.list_user_orders`，合并 `orders` + `trade_orders` 并去重），返回 uid/source/order_no/title/status_text/amount/created_at/trade_order_id/payable/pay_page_path。**只给 PC 端订单详情页相对路径 `/trade/order/<id>`，不返回 prepay_id/支付参数**；智办 仅二次确认后 openUrl，密码/验证码/最终确认一律用户本人完成，不代填不代付不批量不自动重试。个人中心「订单与账单」页同时展示 jkgj 真实订单与 智办 本地 `gateway.db` 用量账单（明确标注非支付订单）。服务端 LLM 接口组 `/api/ooa/llm/*` 已按 `docs/LLM-USAGE-CREDITS-CONTRACT.md` 部署上线。
+- 停用 ooa-cloud 账号：智办 不再调用 `/cloud/auth/*`；旧 `data/user_session.json` 失效提示重新登录。
 
 ---
 
@@ -181,7 +215,7 @@ export OOA_JKGJ_BASE_URL="https://www.quannengguanjia.com.cn"
 
 ---
 
-## 7. OOA 社区（账号级论坛，2026-12-06 新增，已部署）
+## 7. 智办 社区（账号级论坛，2026-12-06 新增，已部署）
 
 状态：**服务端已部署并冒烟通过（2026-12-06 18:13 首版；18:53 扩展为 15 板块 + 官方说明帖；19:04 同步帮助中心 12 篇文档帖）**。生产 `routes/ooa_community.py`
 已安装，`routes/__init__.py` 在 `ooa_llm_bp` 之后注册社区蓝图，7 条建表/种子语句已执行；
@@ -229,7 +263,7 @@ export OOA_JKGJ_BASE_URL="https://www.quannengguanjia.com.cn"
 
 - 社区是**账号级**数据，身份继承 jkgj `users`；服务端从 JWT `sub` 取 `user_id`，
   请求体里的 `user_id` 一律忽略。
-- 不按 OOA 本地工作空间分库；本地缓存按 `user_id` 分键，退出登录/换账号立即清空。
+- 不按 智办 本地工作空间分库；本地缓存按 `user_id` 分键，退出登录/换账号立即清空。
 - 官方标识 `is_official` 只能由服务端 `is_admin/is_staff` 判定，客户端不能自封；
   置顶/加精/隐藏只有官方账号可调用。
 
@@ -273,7 +307,7 @@ Base：`https://www.quannengguanjia.com.cn/api/ooa/community`
   写额度。客户端发帖框据 `/boards` 的 `official_only` 标注"仅官方可发"并二次提示，
   但**不禁用选项**——服务端是唯一判权点，避免误伤官方管理员。
 - `actor_type` 只允许 `user` / `agent`；`agent` 表示"由我的私人 Agent 代发"，
-  **不代表服务端授权 Agent 自主发布**。用户确认闸门在 OOA 客户端 `board_executor`
+  **不代表服务端授权 Agent 自主发布**。用户确认闸门在 智办 客户端 `board_executor`
   执行（一次性令牌 + 急停 + 登录统一授权 + who|when|text 去重），服务端只如实记录。
 - 写操作服务端限频：60 秒 6 次、24 小时 50 次；同一 `(user_id, idem_key)` 重试
   返回既有内容 ID，不重复写库。
@@ -289,7 +323,7 @@ Base：`https://www.quannengguanjia.com.cn/api/ooa/community`
 - [x] 60 秒内第 7 次写入 → `code:429`（生产实测）
 - [x] 普通用户 PATCH 官方动作 → `code:403`（生产实测）
 - [x] `actor_type=agent` 的帖子在列表显示 Agent 徽标，不等同官方（生产实测）
-- [x] 退出登录后 OOA 客户端社区缓存清空，不残留上一账号内容（离屏客户端回归 31/31）
+- [x] 退出登录后 智办 客户端社区缓存清空，不残留上一账号内容（离屏客户端回归 31/31）
 
 ### 7.5 社区治理与先审后发（2026-12-07 已部署）
 
@@ -310,7 +344,7 @@ Base：`https://www.quannengguanjia.com.cn/api/ooa/community`
 - **举报闭环**：`pending → wip → resolved/rejected`，支持 `spam|abuse|illegal|
   privacy|other` 分类；同目标未处理举报合并计数并写 `target_snapshot`；
   处置动作可隐藏目标或禁言作者，处理人与时间写回工单。
-- **社区禁言**：`ooa_community_user_state` 只拦社区发帖/回复，不改 OOA 账号状态、
+- **社区禁言**：`ooa_community_user_state` 只拦社区发帖/回复，不改 智办 账号状态、
   角色或其它板块权限；解除禁言是独立写操作。
 - **判权唯一真源**：`/me/moderation` 只返回服务端判定的 `is_official/silenced`；
   客户端据 `is_official` 显隐「管理」入口，403 立即收起，不做本地角色推断。
@@ -330,7 +364,7 @@ Base：`https://www.quannengguanjia.com.cn/api/ooa/community`
   `pending_review`，真实 MySQL 下恒不成立；已改为变更前取快照，并用状态感知假库
   做双向验证（错误顺序 50/52、修复后 52/52）。
 
-## 8. OOA 公网帮助中心（主站 SEO，2026-12-07 新增，已部署）
+## 8. 智办 公网帮助中心（主站 SEO，2026-12-07 新增，已部署）
 
 状态：**公网已可访问**。把社区里 15 篇官方【使用说明】+ 12 篇【帮助中心】帖
 （共 27 篇源帖）转成 25 篇公开文章：两组 `(1/2)`、`(2/2)` 分片合并，避免薄页。
