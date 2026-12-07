@@ -40,7 +40,7 @@ OOA 是**真实个人的本地电脑代理 Agent**——代替真人完成操作
 | 目录 | 说明 |
 |---|---|
 | `sdk/` | **插件开发 SDK**（`plugin_base.py` 基类）——写插件从这里开始 |
-| `plugins/` | 45+ 内置插件源码（工具/技能/LLM 适配），是最好的开发教材 |
+| `plugins/` | 内置插件源码（工具/技能/LLM 适配，数量随版本变化）——用 `for d in plugins/tools plugins/skills plugins/llm; do ls -d $d/*/ 2>/dev/null \| wc -l; done` 实测，是最好的开发教材 |
 | `market/` | 插件市场服务器（零依赖 HTTP API，可独立部署） |
 | `community/` | 内嵌社区服务端（FlaskBB 论坛引擎集成） |
 | `docs/` | 用户文档站源码（mkdocs + Material） |

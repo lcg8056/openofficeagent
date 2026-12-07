@@ -18,6 +18,27 @@
    急停、确认制）只约束微信代理自身，不外推为全生态红线；无人值守形态由各业务
    按自身风险闸门与合规红线自行约束。
 
+## 〇·补、当前模块地图（2026-12-07，动态事实口径）
+
+> 下文一到十八节是"补丁编年史"（按时间记录每次修复的来龙去脉），**不是当前结构说明**。
+> 要看"现在系统由什么组成"，以本节为准。模块数量会随插件增减变化，用命令实测，不写死数字。
+
+**分层结构**（自底向上）：
+
+| 层 | 目录/模块 | 职责 | 备注 |
+|---|---|---|---|
+| L0 身份与数据真源 | `core/data_source.py`、`core/unified_context.py`、`core/agent_memory.py` | `jkgj:<uid>` 用户数据域、统一上下文、按租户隔离记忆 | 身份 = jkgj users + JWT sub |
+| L1 执行与闸门内核 | `core/agent_runtime.py`、`core/board_executor.py`、`core/action_guard.py`、`core/desktop_tool_runtime.py` | 唯一任务内核、写操作单一出口、风险分级闸门、桌面工具强契约 | D3 目标：三套循环收敛到 agent_runtime 单核（未做） |
+| L2 编排与场景 | `core/commander*.py`、`core/agent_data_hub.py`、`core/community*.py` | 总指挥、只读数据中枢、社区闭环 | CLI/GUI 双引擎并存（D3 待收敛） |
+| L3 感知与值守 | `private-core/desktop_twin/`、`core/dialog_*.py`、`core/autoloop*` | WGC 抓帧 + OCR 感知、对话框意图、微信值守 | OCR 单点脆弱（D2 待 UIA PoC） |
+| L4 通道与生态 | `core/channels/`、`core/wecom_kf_bridge.py`、`integrations/`、`market/` | 企微客服、AIM 官方桥、外部开源项目、插件市场 | 市场已加 token 鉴权 + zip-slip（D4 已做） |
+| L5 GUI 表现层 | `ui/main_window.py`、`ui/task_pages.py`、`ui/commander_page.py`、`ui/im_workbench_page.py` 等 | 右侧 QTabBar 业务页 + 左侧常驻总指挥对话 | 页面栈 0~8，新页只能追加 |
+| L6 插件生态 | `plugins/tools/`、`plugins/skills/`、`plugins/llm/` | 工具/技能/LLM 适配插件 | **数量动态**：`ls -d plugins/tools/*/ \| wc -l` 等实测；README 不再写死数字 |
+| L7 商业与发布 | `gateway/`、`installer/`、`private-cloud/` | LLM 网关计费、打包发布、私云（路线分叉残留） | gateway 注释已按多用户口径清理（D6） |
+
+**动态计数**（2026-12-07 实测）：`plugins/tools` 59 + `plugins/skills` 3 + `plugins/llm` 1 = **63 个插件目录**。
+下次核对用命令：`for d in plugins/tools plugins/skills plugins/llm; do echo -n "$d: "; ls -d $d/*/ 2>/dev/null | wc -l; done`。
+
 ## 一、核心决策：不做重型外部服务部署
 
 **砍掉 AiToEarn 完整部署。** 原因：它是 16 个 Docker 容器（MongoDB 副本集 + Redis + RustFS + AI 服务 + 后端 + 前端 + Nginx），要求终端用户装 Docker、配数据库。这违反商业模式三原则：
