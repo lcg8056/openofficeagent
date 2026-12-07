@@ -116,7 +116,7 @@ OOA 是**真实个人的本地电脑代理 Agent**：代替真人完成操作，
 - **所有发送入口同一把频率闸**：文字（`send_message`）/图片（`send_image`）/文件（`send_file`）/自动（`auto_send`）必须全部过 `KS.rate_ok()`，任何入口不得只 `count_send` 不预检，杜绝人手连点批量发送。
 - **发送后 OCR 三态如实透出**：`capture_blocked`/`unverified` 一律转 `manual_check_required` + `KS.pause()`，不谎报成功、不自动重试；`unverified` 也必须 `count_send()` 计入频率窗口。
 - **PAUSED 恢复不假死但绝不绕过急停**：`WechatAgent.release()` 允许在 `PAUSED` 放行，前提是 `KS.allow()` 为真（真人已核对并恢复）；急停/点窗接管中一律拒绝。用户没恢复就绝不重发。
-- **切租户隔离**：换工作空间必须先停值守，再由 `MonitorDock.set_tenant()` 重建 `agent`/`auto_chat`/`full_agent`，杜绝旧租户循环跨租户动作。
+- **切用户隔离**：换工作空间必须先停值守，再由 `MonitorDock.set_tenant()` 重建 `agent`/`auto_chat`/`full_agent`，杜绝旧用户循环跨用户动作。
 - **关闭软件清理**：`MainWindow.closeEvent()` 先停常驻代理、再把嵌入的微信真窗口弹回桌面（`wx_embed.detach_window()`），不让微信随 OOA 退出而消失、不让后台线程在关闭后继续动作。
 - **确认卡片按事件去重**：已读未回确认卡片的去重键是 `who|when|text` 事件指纹，同一好友的两条消息是两次独立授权；同一条消息重复点击仍被拦，下游一次性授权契约（`confirm_requested → approve_reply`，消费即清）不变。
 

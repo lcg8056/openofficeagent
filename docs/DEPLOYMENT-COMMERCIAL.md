@@ -91,7 +91,7 @@
 .venv\Scripts\python.exe tools/smoke/regression.py
 ```
 
-`verify_deployment.py` 17 项全离线：探测分档、隐私字段、租户切换闸门、HTTPS 下载、离线 stale、版本比较、zip slip、确认闸门、无公钥拒绝、备份/原子替换/回滚、灰度门槛、云端新表、安全边界。全部用临时目录，不污染真机 `private-state`。
+`verify_deployment.py` 17 项全离线：探测分档、隐私字段、用户切换闸门、HTTPS 下载、离线 stale、版本比较、zip slip、确认闸门、无公钥拒绝、备份/原子替换/回滚、灰度门槛、云端新表、安全边界。全部用临时目录，不污染真机 `private-state`。
 
 ## 六、已知缺口（如实列出，不要当成已完成）
 
