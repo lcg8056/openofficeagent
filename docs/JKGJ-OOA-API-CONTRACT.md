@@ -240,24 +240,46 @@ Base：`https://www.quannengguanjia.com.cn/api/ooa/community`
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/boards` | 板块 + 主题计数 |
-| GET | `/threads?board=&sort=&q=&limit=&offset=&mine=` | 主题列表，`sort=latest|hot|essence`，`limit<=50` |
-| GET | `/threads/<id>` | 主题详情 + 回复 + 我是否点赞 |
+| GET | `/boards` | 板块 + 主题计数 + `official_only`（仅官方可发标记） |
+| GET | `/threads?board=&sort=&q=&limit=&offset=&mine=&include_pending=` | 主题列表，`sort=latest|hot|essence`，`limit<=50`；`include_pending=1` 仅官方有效；`mine=1` 作者回看待审/未通过/隐藏主题 |
+| GET | `/threads/<id>` | 主题详情 + 回复（含楼层/审核状态） + 我是否点赞；作者/官方可看待审回复 |
 | POST | `/threads` | 发帖，body `{board_code,title,body,actor_type,agent_name,idempotency_key}` |
 | POST | `/threads/<id>/replies` | 回复，body `{body,actor_type,agent_name,idempotency_key}` |
 | POST/DELETE | `/threads/<id>/like` | 点赞/取消点赞（幂等） |
-| POST | `/report` | 举报，body `{target_type, target_id, reason}` |
+| POST | `/report` | 举报，body `{target_type, target_id, category, reason}`；未处理重复举报合并计数 |
 | PATCH | `/threads/<id>` | 官方运营：`pin|unpin|essence|unessence|hide|restore` |
+| GET | `/me/moderation` | 当前账号是否官方、是否社区禁言；客户端据此显隐管理入口 |
+| GET | `/notifications?limit=30` | 轻量消息：新回复/新点赞/审核结果/举报处理，从现有数据派生 |
+| POST | `/notifications/read` | 按当前时间标记消息已读，未读数清零 |
+| GET | `/reports?status=pending|wip|resolved|rejected|all` | 官方举报工单队列 |
+| PATCH | `/reports/<id>` | 官方举报四态流转：`wip|resolve|reject` + `result|note` |
+| GET | `/review` | 官方统一审核队列：待审主题 + 待审回复 + 待处理举报 |
+| PATCH | `/threads/<id>/review` | 官方人工审核主题：`approve|reject` + `reason` |
+| PATCH | `/replies/<id>/review` | 官方人工审核回复：`approve|reject` + `reason` |
+| POST/DELETE | `/users/<uid>/silence` | 官方社区禁言/解除；只影响社区写操作 |
+| POST | `/boards` | 官方设立板块；`official_only` 标记仅官方可发 |
+| PATCH | `/boards/<code>` | 官方配置板块名称、描述、排序、发帖权限、启停 |
+| GET/POST | `/sensitive-words` | 官方读取/写入全生态词库，`level=block|flag|replace` |
+| PATCH | `/sensitive-words/<id>` | 官方启停词条 |
 
 ### 7.3 写入硬约束
 
+- **官方管理板块发帖限制（2026-12-07 已部署）**：`ooa_community_board.official_only=1`
+  的板块只有服务端 `is_admin/is_staff` 能发帖；普通用户及其私人 Agent 代发一律
+  返回 `403 {code:403, message:"该板块仅官方账号可发布"}`。当前标记 `announce`
+  （官方公告）与 `community`（社区事务）。清单由数据库标记驱动，增减只改
+  `UPDATE ooa_community_board SET official_only=... WHERE code=...`，不改代码。
+  判权在幂等回读与限频之前：越权请求既不占用 `(user_id, idem_key)`，也不消耗
+  写额度。客户端发帖框据 `/boards` 的 `official_only` 标注"仅官方可发"并二次提示，
+  但**不禁用选项**——服务端是唯一判权点，避免误伤官方管理员。
 - `actor_type` 只允许 `user` / `agent`；`agent` 表示"由我的私人 Agent 代发"，
   **不代表服务端授权 Agent 自主发布**。用户确认闸门在 OOA 客户端 `board_executor`
   执行（一次性令牌 + 急停 + 登录统一授权 + who|when|text 去重），服务端只如实记录。
 - 写操作服务端限频：60 秒 6 次、24 小时 50 次；同一 `(user_id, idem_key)` 重试
   返回既有内容 ID，不重复写库。
 - 标题 ≤120 字、正文 ≤5000 字；控制字符过滤，客户端按纯文本渲染，不执行社区内容里的 HTML。
-- 举报与隐藏只改状态，不物理删除；审计留痕由 jkgj 侧现有日志承担。
+- 举报与隐藏只改状态，不物理删除；审核、处置、禁言、板块与词库写入 `ooa_community_audit`，
+  LLM 判定另写 `ooa_community_llm_review`，只留摘要不留用户原文。
 
 ### 7.4 验收清单（部署后逐条打勾）
 
@@ -268,3 +290,83 @@ Base：`https://www.quannengguanjia.com.cn/api/ooa/community`
 - [x] 普通用户 PATCH 官方动作 → `code:403`（生产实测）
 - [x] `actor_type=agent` 的帖子在列表显示 Agent 徽标，不等同官方（生产实测）
 - [x] 退出登录后 OOA 客户端社区缓存清空，不残留上一账号内容（离屏客户端回归 31/31）
+
+### 7.5 社区治理与先审后发（2026-12-07 已部署）
+
+- **审核沙箱**：普通用户发帖/回复写入前先过敏感词与服务端内部 LLM；官方账号
+  （`is_admin/is_staff`）内容直接过审，官方板块仍然只有官方可发。
+  - 敏感词 `block` → 直接拒绝；`replace` → 替换后参与 LLM 审核；
+    `flag` → 即使 LLM pass 也转人工。
+  - LLM 输出严格 `pass|flag|block`；网关异常、超时、非法 JSON、审核模块缺失
+    一律 `error → pending_review`，fail-closed，不静默放行。
+  - `review_status`：`published|pending_review|rejected`；`llm_verdict`：
+    `pass|flag|block|error`；`sensitive_level`：`block|flag|replace|pass`。
+- **可见性**：公开列表只显示 `review_status=published`；待审内容仅作者与官方可见，
+  官方可用 `include_pending=1` 查看，作者可用 `mine=1` 回看自己的待审/未通过/
+  隐藏主题。`threads/<id>` 详情里作者与官方可看到自己的待审回复；待审回复不提前
+  增加公开回复数，人工通过后按变更前的 `review_status` 快照补计 +1（快照必须在
+  审核 UPDATE 之前读取）。隐藏主题仍允许作者/官方回看，避免处置后无法核验。
+  回复列表按公开顺序返回 `floor` 楼层及 `review_reason/llm_verdict/llm_reason`。
+- **举报闭环**：`pending → wip → resolved/rejected`，支持 `spam|abuse|illegal|
+  privacy|other` 分类；同目标未处理举报合并计数并写 `target_snapshot`；
+  处置动作可隐藏目标或禁言作者，处理人与时间写回工单。
+- **社区禁言**：`ooa_community_user_state` 只拦社区发帖/回复，不改 OOA 账号状态、
+  角色或其它板块权限；解除禁言是独立写操作。
+- **判权唯一真源**：`/me/moderation` 只返回服务端判定的 `is_official/silenced`；
+  客户端据 `is_official` 显隐「管理」入口，403 立即收起，不做本地角色推断。
+  `user_id`、`is_official` 等请求体自报字段一律忽略。
+- **全生态词库**：`ooa_community_sensitive_word` 是共用词库表；客户端组件
+  `core/sensitive_word_filter.py` 与服务端 `services/ooa_moderation.py` 同三档语义，
+  社区、IM、微信、管家、浏览器后续可复用同一表与规则。
+- **轻量通知中心**：`GET /notifications?limit=30` 从现有社区数据派生新回复、新点赞、
+  主题/回复审核结果、举报处理结果，不新增消息正文表；`POST /notifications/read`
+  把已读时间写入 `ooa_community_user_state.notify_read_at`，未读数据此清零。两者均需 JWT。
+- **生产验收（2026-12-07）**：治理 schema 累计加列 21（含 `notify_read_at`）、
+  索引 3、新表 4、种子词 12；`verify_community_moderation_prod.py` **34/34**；
+  `routes/ooa_community.py` 生产 SHA256 `70a6e088…93640e4`，热重载后服务 active；
+  公网 boards / notifications / me-moderation / notifications-read 未登录均 401；
+  审计、LLM 留痕、用户状态、测试主题全部为 0，种子词 12 条保留。
+  本轮发现并修复「人工通过待审回复补计」顺序 bug：原实现先 UPDATE 再 SELECT 判断
+  `pending_review`，真实 MySQL 下恒不成立；已改为变更前取快照，并用状态感知假库
+  做双向验证（错误顺序 50/52、修复后 52/52）。
+
+## 8. OOA 公网帮助中心（主站 SEO，2026-12-07 新增，已部署）
+
+状态：**公网已可访问**。把社区里 15 篇官方【使用说明】+ 12 篇【帮助中心】帖
+（共 27 篇源帖）转成 25 篇公开文章：两组 `(1/2)`、`(2/2)` 分片合并，避免薄页。
+公开内容与账号级社区解耦，只读取生产生成的
+`/www/wwwroot/jkgj/data/public/ooa_help_articles.json`，**不查社区表、不接 JWT**。
+
+### 8.1 公开路由
+
+Base：`https://quannengguanjia.com.cn`（裸域为 canonical；`www` 301 到裸域）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/help/ooa/` | 帮助中心首页，按板块分组展示 25 篇文章 |
+| GET | `/help/ooa/<slug>.html` | 文章页，含 canonical、JSON-LD、面包屑 |
+| GET | `/sitemap_ooa_help.xml` | 帮助中心 sitemap 分片（25 个 URL） |
+
+`sitemap_index.xml` 已收录帮助中心分片，`sitemap_core.xml` 已加入 `/help/ooa/`。
+robots.txt 仍指向 sitemap 索引，未改动。
+
+### 8.2 权限边界（不可放宽）
+
+- 社区 API `/api/ooa/community/*` 仍全部 JWT 鉴权，未登录访问 `/threads` 返回 HTTP 401。
+- 公开帮助中心只发布 `ooa_official` 的官方内容，不发布任何普通用户社区数据。
+- 数据生成脚本逐行脱敏；安全提示中的「不要贴 token/口令」保留，内部地址、
+  默认口令、本地管理页链接、未知外链一律剔除或拒绝。
+- `routes/ooa_help_public.py` 不 import 社区鉴权、不读 `ooa_community_*` 表；
+  社区权限模型完全不变。
+
+### 8.3 部署文件与验收
+
+- 生成：`private-docs/jkgj-ooa-api/build_public_help_data.py`
+- 路由：`private-docs/jkgj-ooa-api/routes_ooa_help_public.py`
+- 模板：`private-docs/jkgj-ooa-api/templates/ooa_help/{index,article}.html`
+- 精确补丁：`private-docs/jkgj-ooa-api/deploy_help_patch.py`
+  （仅插入蓝图注册与 sitemap 条目；备份 `routes/__init__.py.bak_ooa_help_*`、
+  `routes/seo.py.bak_ooa_help_*`）
+- 验收：`private-docs/jkgj-ooa-api/verify_public_help_prod.py` **13/13**
+  （首页 25 卡片、canonical、25 篇文章全 200、sitemap 分片与索引、
+  Article JSON-LD、敏感串 0、社区 API 401）。

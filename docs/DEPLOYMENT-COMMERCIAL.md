@@ -1,4 +1,8 @@
-# 多地域 / 多租户 / 多终端商业化部署能力
+# 多地域 / 多用户终端 / 多终端商业化部署能力
+
+> 🔴 口径（2026-12-07 总纲）：OOA 是**多用户终端软件**，不是 SaaS 多租户平台。
+> 本文及代码中的 `tenant_id` 一律解读为**本地用户/终端隔离键**（identity.py 的设备绑定身份），
+> 不含"平台方租户/订阅租户"含义。命令参数名保持不变（`bind <tenant_id>`）。
 
 > 结论先行：这五项此前**不是完全空白，但都是散点**——硬件/系统探测只在本地模型与安装脚本里各有一段，服务端有设备与版本表但客户端没接线，网络重试只覆盖个别模块，安装指引是单机手工流程。本次把它们串成一条可验证的闭环，并补上灰度、验签、回滚、离线降级与按机型生成的安装指引。
 
@@ -26,7 +30,7 @@
 .venv\Scripts\python.exe tools/deployment.py guide
 .venv\Scripts\python.exe tools/deployment.py network-guide
 
-# 多租户/多终端/地域身份
+# 多用户终端/多终端/地域身份
 .venv\Scripts\python.exe tools/deployment.py identity
 .venv\Scripts\python.exe tools/deployment.py bind <tenant_id>   # 显式绑定，禁止静默切换
 .venv\Scripts\python.exe tools/deployment.py enroll             # 需先在应用内登录

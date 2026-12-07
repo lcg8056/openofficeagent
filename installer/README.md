@@ -2,12 +2,15 @@
 
 版本单一事实源是 `installer/version.json`，当前 **1.0.1**。
 
-!!! note "发布状态（如实告知）"
-    GitHub Releases 尚无已发布安装包，官网也没有下载入口。本机 `installer/Output/` 里只有
-    未上传、未打 tag 的便携 ZIP（1.0.0 / 1.0.1）与签名、校验和文件，仅供内部测试。
-    `OOA-Setup-*.exe` **不存在**：本机未安装 Inno Setup 6，无法生成该产物。
-    `tools/smoke/verify_release_readiness.py` 当前 **FAIL**（工作树不干净、缺少 tag `v1.0.1`）。
-    下面涉及安装包的部分是构建/设计流程，**不代表已有可下载的正式产物**。
+!!! note "发布状态（如实告知，2026-12-06 更新）"
+    v1.0.1 便携 ZIP 已于 2026-12-06 20:08 本机构建完成（476.5MB / 5594 文件），
+    `v1.0.1` tag 已打（指向 `638bda69`）、`verify_release_readiness.py` 已 **PASS**、
+    Ed25519 验签与 SHA256 校验通过。**但尚未上传**：GitHub Releases / 官网下载入口都还没有，
+    `SHA256SUMS.txt` 与 `.sig` 只在本机 `installer/Output/`，仅供内部测试。
+    `OOA-Setup-*.exe` **不存在**：本机未安装 Inno Setup 6，无法生成 exe 安装包；
+    但 `dist/setup_environment.exe`（环境搭建器）已构建，`installer.iss` 会在有 Inno Setup 时把它内置。
+    便携 ZIP 不含 `setup_environment.exe`（`make_portable_zip.py` 只收主程序目录），
+    所以便携版拿不到"一键补齐依赖/本地模型"工具——这是当前口径差异，见交付清单。
 
 ## 用户实际看到的流程
 

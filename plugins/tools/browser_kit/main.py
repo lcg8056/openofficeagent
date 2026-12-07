@@ -26,7 +26,10 @@
 from __future__ import annotations
 
 import json
+import os
 import time
+import uuid
+import weakref
 from pathlib import Path
 
 # OCR 引擎：全局单例 Reader（模型首次加载约 1 分钟，绝不每次动作重载）
@@ -38,11 +41,64 @@ _OCR_LANGS = None
 _NET_RESPONSES = {}
 _NET_HOOKED = set()
 _NET_SEQ = 0  # 全局单调序号：成功判据必须关联"本次点击之后"的响应，不能复用历史 200
+# 上一次真实动作开始时的响应序号；network_wait 只能认这次动作之后的响应。
+_LAST_ACTION_SEQ = 0
+
+# P2：id(page) 在对象回收后会被新对象复用，导致网络响应缓存串页。
+# 用弱引用表给页面发稳定 token；页面销毁后条目自动消失，新页面必得新 token。
+_PAGE_KEYS = weakref.WeakKeyDictionary()
+
+
+def _page_key(page):
+    """返回页面稳定标识；绝不直接用 id(page) 当跨调用缓存键。"""
+    try:
+        key = _PAGE_KEYS.get(page)
+        if key is None:
+            key = uuid.uuid4().hex
+            _PAGE_KEYS[page] = key
+        return key
+    except TypeError:
+        # 少数对象不支持弱引用：在对象自身挂一次性 token。
+        key = getattr(page, "_oaa_page_key", "")
+        if not key:
+            key = uuid.uuid4().hex
+            try:
+                setattr(page, "_oaa_page_key", key)
+            except Exception:
+                return repr(page)[:120]
+        return key
+
+
+def _safe_output_path(path: str, *, config=None) -> Path:
+    """截图/导出路径白名单：只允许宿主配置目录或项目/用户截图目录。
+
+    🔴 LLM 不能借 screenshot/export 在用户机器上任意建目录、覆盖文件。
+    路径不存在时按文件名处理；绝对路径越界直接拒绝。
+    """
+    cfg = config if isinstance(config, dict) else {}
+    root = Path(__file__).resolve().parents[3]
+    bases = [root / "data" / "screenshots",
+             Path.home() / ".openofficeagent" / "screenshots"]
+    extra = str(cfg.get("save_dir") or cfg.get("screenshot_dir") or "")
+    if extra:
+        bases.insert(0, Path(extra))
+    target = Path(str(path or "")).expanduser()
+    if not target.is_absolute():
+        target = bases[0] / target
+    resolved = target.resolve()
+    for base in bases:
+        try:
+            b = Path(base).resolve()
+            if os.path.commonpath([str(b), str(resolved)]) == str(b):
+                return resolved
+        except Exception:
+            continue
+    raise ValueError("路径超出允许的截图/导出目录")
 
 
 def _hook_responses(page):
     global _NET_SEQ
-    pid = id(page)
+    pid = _page_key(page)
     if pid in _NET_HOOKED or not hasattr(page, "on"):
         return
     try:
@@ -132,6 +188,17 @@ class BrowserKitTool(ToolPlugin):
         }
 
     # ---------- 页面适配 ----------
+    @staticmethod
+    def _pump_events():
+        """等待期间给 Qt 事件循环让路；无 Qt 时静默跳过。"""
+        try:
+            from PyQt6.QtWidgets import QApplication
+            app = QApplication.instance()
+            if app is not None:
+                app.processEvents()
+        except Exception:
+            pass
+
     def _eval(self, page, js: str):
         if hasattr(page, "evaluate"):
             return page.evaluate(js)
@@ -181,9 +248,13 @@ class BrowserKitTool(ToolPlugin):
 
     # ---------- 主入口 ----------
     def execute(self, page, **kwargs) -> dict:
+        global _LAST_ACTION_SEQ
         action = kwargs.get("action", "inspect")
         # 任何动作都先挂网络响应监听（幂等），供后续 network_wait 查询已发生的响应。
         _hook_responses(page)
+        # network_wait 自身不是业务动作，不能重置基线；其它动作开始即记录响应序号。
+        if action != "network_wait":
+            _LAST_ACTION_SEQ = _NET_SEQ
         handler = getattr(self, "_a_" + action, None)
         if not handler:
             return {"success": False, "error": f"未知 action: {action}"}
@@ -307,7 +378,7 @@ class BrowserKitTool(ToolPlugin):
                 rec = {"success": True, "action": "download", "path": str(target),
                        "filename": dl.suggested_filename, "url": dl.url}
                 record({"filename": target.name, "path": str(target),
-                        "source": dl.url, "tenant": tenant_id or "__default__"})
+                        "source": dl.url, "tenant": __import__("core.data_source", fromlist=["account_tenant_or_empty"]).account_tenant_or_empty(tenant_id)})
                 return rec
         except Exception as e:
             # QWebEngine(GUI) 或其他不支持 expect_download 的后端：如实报不支持
@@ -332,7 +403,7 @@ class BrowserKitTool(ToolPlugin):
             return {"success": False, "error": f"{type(e).__name__}: {str(e)[:160]}"}
 
     def _a_auto_submit(self, page, dry_run=False, text="", selector="",
-                       timeout=8000, trust_level="whitelist", **kw) -> dict:
+                       timeout=8000, **kw) -> dict:
         """白名单站点全自动提交：授权→定位发布按钮→点击→成功判据+回执提取。
 
         🔴 非白名单绝不允许提交，返回 pending_confirm 让上层转人工；
@@ -345,6 +416,10 @@ class BrowserKitTool(ToolPlugin):
                     "error": f"信任策略模块不可用: {type(e).__name__}: {str(e)[:120]}"}
 
         url = getattr(page, "url", "") or str(self._eval(page, "location.href") or "")
+        # 🔴 trust_level 是宿主策略，不是模型参数；LLM 传 trust_level=all 不得绕白名单。
+        trust_level = str(self.config.get("trust_level", "whitelist") or "whitelist").lower()
+        if trust_level not in ("whitelist", "off", "all"):
+            trust_level = "whitelist"
         auth = authorize(url, "auto_submit", trust_level=trust_level)
         if not auth.get("allowed"):
             return {"success": False, "action": "auto_submit", "submitted": False,
@@ -442,7 +517,7 @@ class BrowserKitTool(ToolPlugin):
 
         resp_hit = None
         if pattern:
-            for item in reversed(_NET_RESPONSES.get(id(page), [])):
+            for item in reversed(_NET_RESPONSES.get(_page_key(page), [])):
                 if int(item.get("seq", 0) or 0) <= resp_baseline:
                     continue  # 点击之前的历史响应，不能作为本次成功证据
                 if pattern in item.get("url", ""):
@@ -492,10 +567,14 @@ class BrowserKitTool(ToolPlugin):
         return {"success": ok, "action": "check", "message": f"已勾选={checked}" if ok else "未找到复选框"}
 
     def _a_screenshot(self, page, path="", full=False, **kw) -> dict:
-        """整页截图：Playwright full_page=True；QWebEngine 用 grabPage。"""
+        """整页截图：Playwright full_page=True；QWebEngine 用 QWidget.grab。"""
         if not path:
             path = str(Path.home() / ".openofficeagent" / "screenshots" / f"shot_{int(time.time())}.png")
-        p = Path(path)
+        try:
+            p = _safe_output_path(path, config=kw.get("oaa_cfg") or self.config)
+        except Exception as exc:
+            return {"success": False, "action": "screenshot",
+                    "error": f"截图路径不被允许：{str(exc)[:120]}"}
         p.parent.mkdir(parents=True, exist_ok=True)
         if hasattr(page, "screenshot"):
             try:
@@ -509,27 +588,30 @@ class BrowserKitTool(ToolPlugin):
             except Exception as e:
                 return {"success": False, "action": "screenshot",
                         "error": f"截图失败: {type(e).__name__}: {str(e)[:120]}"}
-        if hasattr(page, "grabPage"):
-            ok = bool(page.grabPage().save(str(p)))
+        if hasattr(page, "grab"):
+            ok = bool(page.grab().save(str(p)))
             if ok and p.exists() and p.stat().st_size > 0:
                 return {"success": True, "action": "screenshot", "path": str(p)}
             return {"success": False, "action": "screenshot", "error": "截图未落盘（save 返回失败或文件为空）"}
         return {"success": False, "action": "screenshot", "error": "当前页面不支持截图"}
 
     def _a_wait(self, page, selector="", text="", url="", timeout=10000, **kw) -> dict:
-        deadline = time.time() + min(int(timeout), 30000) / 1000.0
-        while time.time() < deadline:
-            js = """(function(sel,txt,url){
-                if(sel && document.querySelector(sel)) return 'selector';
-                if(txt && (document.body.innerText||'').indexOf(txt)>=0) return 'text';
-                if(url && location.href.indexOf(url)>=0) return 'url';
-                return '';
-            })(%s,%s,%s)""" % (_s(selector), _s(text), _s(url))
+        """短轮询等待：每 20ms 泵一次 Qt 事件，绝不 300ms 连续 sleep 冻结界面。"""
+        deadline = time.monotonic() + min(int(timeout), 30000) / 1000.0
+        js = """(function(sel,txt,url){
+            if(sel && document.querySelector(sel)) return 'selector';
+            if(txt && (document.body.innerText||'').indexOf(txt)>=0) return 'text';
+            if(url && location.href.indexOf(url)>=0) return 'url';
+            return '';
+        })(%s,%s,%s)""" % (_s(selector), _s(text), _s(url))
+        while True:
             hit = self._eval(page, js)
             if hit:
                 return {"success": True, "action": "wait", "matched": hit}
-            time.sleep(0.3)
-        return {"success": False, "action": "wait", "error": "等待超时", "timeout": timeout}
+            if time.monotonic() >= deadline:
+                return {"success": False, "action": "wait", "error": "等待超时", "timeout": timeout}
+            self._pump_events()
+            time.sleep(0.02)
 
     def _login_probe(self, page, user_selector="", pass_selector="") -> dict:
         """探测登录页：账号/密码框、密码 tab、提交按钮、验证码/扫码状态。
@@ -659,13 +741,54 @@ class BrowserKitTool(ToolPlugin):
 
         s_sel = submit_selector or probe.get("submit_selector") or ""
         clicked = self._click(page, s_sel, submit_text) if (s_sel or submit_text) else False
-        ok = bool(u and p and clicked)
-        return {"success": ok, "action": "login", "username_filled": u, "password_filled": p,
-                "submitted": clicked, "password_tab_switched": switched,
+        if not (u and p and clicked):
+            return {"success": False, "action": "login", "username_filled": u, "password_filled": p,
+                    "submitted": clicked, "password_tab_switched": switched,
+                    "input_mode": {"username": u_mode, "password": p_mode},
+                    "need_human": False,
+                    "message": ("仅填写未提交：提交按钮未命中" if u and p else "登录表单定位失败")}
+
+        # P2：点击命中 ≠ 登录成功。必须看页面最新状态，绝不凭 submitted 报成功。
+        if hasattr(page, "wait_for_timeout"):
+            try:
+                page.wait_for_timeout(600)
+            except Exception:
+                pass
+        elif hasattr(page, "wait_for_load_state"):
+            try:
+                page.wait_for_load_state("domcontentloaded", timeout=3000)
+            except Exception:
+                pass
+        else:
+            self._pump_events()
+
+        from core.human_takeover import is_positive_signal
+        try:
+            after_url = str(getattr(page, "url", "") or
+                            self._eval(page, "location.href") or "")
+        except Exception:
+            after_url = ""
+        try:
+            body = str(self._eval(page, "(document.body.innerText||'').slice(0,3000)") or "")
+        except Exception:
+            body = ""
+        after_probe = self._login_probe(page)
+        left_login_form = (not after_probe.get("has_password")
+                           and not after_probe.get("user_selector"))
+        positive = is_positive_signal(text=body, url=after_url) and left_login_form
+        if not positive:
+            return {"success": False, "action": "login", "username_filled": u,
+                    "password_filled": p, "submitted": True,
+                    "password_tab_switched": switched,
+                    "input_mode": {"username": u_mode, "password": p_mode},
+                    "need_human": False, "login_state": "unverified",
+                    "error": "已提交登录但未验证登录成功，请人工核对页面状态（不冒充成功）"}
+
+        return {"success": True, "action": "login", "username_filled": u, "password_filled": p,
+                "submitted": True, "login_state": "verified",
+                "password_tab_switched": switched,
                 "input_mode": {"username": u_mode, "password": p_mode},
-                "need_human": False,
-                "message": "已自动切换登录方式并填写提交" if ok else
-                           ("仅填写未提交：提交按钮未命中" if u and p else "登录表单定位失败")}
+                "need_human": False, "message": "登录态已通过最新页面复核"}
 
     def _a_iframe(self, page, selector="", op="inspect", **kw) -> dict:
         """在 iframe 内执行简单操作（注入到 iframe document）。op: inspect/text/click/fill。"""
@@ -696,19 +819,22 @@ class BrowserKitTool(ToolPlugin):
         return {"success": ok, "action": "iframe", "data": data}
 
     def _a_dialog(self, page, accept=True, **kw) -> dict:
-        """只覆盖页面内 window.confirm/alert，绝不预注册原生对话框处理器。
+        """绝不自动同意 confirm/alert，也不预注册原生对话框处理器。
 
-        🔴 2026-12-06 安全红线：旧实现用 page.once("dialog") + 15s Timer，
-        15 秒内的任意后续原生 dialog（删除/支付/提交确认）都会被自动 accept/dismiss。
-        原生 dialog 必须交给真人处理，Agent 不得替用户点确认。
+        🔴 安全红线：
+        - 旧实现 page.once("dialog") + 15s Timer 会误确认 15 秒内任意后续原生 dialog；
+        - 中间实现覆盖 window.confirm=()=>true 等价自动同意，仍绕过真人判断；
+        - 现在一律返回 need_human，由上层升级为统一接管信号，真人在浏览器里亲自处理。
+        不改写页面 JS，不注册 dialog 监听，不替用户点确认/取消。
         """
-        self._eval(page, "window.confirm=function(){return %s};window.alert=function(){};" % ("true" if accept else "false"))
         return {
-            "success": True,
+            "success": False,
             "action": "dialog",
-            "mode": "js-override",
-            "native_dialog": "not_handled",
-            "message": "未接管浏览器原生对话框，需人工确认；仅覆盖页面内 confirm/alert 返回值",
+            "need_human": True,
+            "takeover_kind": "confirm_dialog",
+            "mode": "manual",
+            "native_dialog": "requires_human",
+            "message": "确认/提示对话框必须由真人查看并处理；Agent 不代为确认或取消",
         }
 
     def _a_table(self, page, selector="table", index=0, **kw) -> dict:
@@ -957,11 +1083,14 @@ class BrowserKitTool(ToolPlugin):
             return {"success": False, "action": "network_wait", "error": "缺少 url_pattern"}
         if hasattr(page, "on"):
             _hook_responses(page)   # 幂等：只挂一次
-            # 先看已缓存响应（动作前已发生的）
-            for item in reversed(_NET_RESPONSES.get(id(page), [])):
-                if url_pattern in item["url"]:
+            # 先看已缓存响应：必须属于上一次动作之后，且状态为 2xx/3xx。
+            # 旧实现把历史 4xx/5xx 也当成功，会把失败提交谎报为发布成功。
+            for item in reversed(_NET_RESPONSES.get(_page_key(page), [])):
+                status = int(item.get("status") or 0)
+                if (url_pattern in item["url"] and item.get("seq", 0) > _LAST_ACTION_SEQ
+                        and 200 <= status < 400):
                     return {"success": True, "action": "network_wait", "url": item["url"],
-                            "status": item["status"], "pattern": url_pattern,
+                            "status": status, "pattern": url_pattern,
                             "source": "cache"}
         if hasattr(page, "expect_response"):
             try:

@@ -13,6 +13,7 @@
 import os
 import asyncio
 import datetime
+from pathlib import Path
 
 from sdk.plugin_base import ToolPlugin
 
@@ -105,6 +106,26 @@ class PlaywrightTool(ToolPlugin):
                 }
             return {"success": False, "error": f"Playwright 执行失败: {msg[:200]}"}
 
+    # ---------- 路径安全 ----------
+
+    def _safe_screenshot_path(self, filename: str) -> tuple[str | None, str]:
+        """截图只能落在配置的 save_dir 内；拒绝绝对路径越界与 .. 穿越。"""
+        root = Path(os.path.abspath(os.path.expanduser(self.save_dir))).resolve()
+        name = str(filename or "")
+        if not name:
+            name = f"pw_{datetime.datetime.now():%Y%m%d_%H%M%S}.png"
+        candidate = Path(os.path.expanduser(name))
+        candidate = candidate if candidate.is_absolute() else root / candidate
+        try:
+            resolved = candidate.resolve()
+            if os.path.commonpath([str(root), str(resolved)]) != str(root):
+                return None, "截图路径越界：只能写入插件 save_dir"
+            if resolved == root or not resolved.name or resolved.name in (".", ".."):
+                return None, "截图路径不合法"
+        except (OSError, ValueError) as exc:
+            return None, f"截图路径不合法: {type(exc).__name__}"
+        return str(resolved), ""
+
     # ---------- Playwright 封装 ----------
 
     @staticmethod
@@ -136,14 +157,14 @@ class PlaywrightTool(ToolPlugin):
             await p.stop()
 
     async def _screenshot(self, url: str, filename: str) -> dict:
+        path, err = self._safe_screenshot_path(filename)
+        if err:
+            return {"success": False, "error": err}
         p, browser = await self._browser()
         try:
             page = await browser.new_page(viewport={"width": 1280, "height": 800})
             await page.goto(url, timeout=30000, wait_until="domcontentloaded")
             await page.wait_for_timeout(1500)
-            if not filename:
-                filename = f"pw_{datetime.datetime.now():%Y%m%d_%H%M%S}.png"
-            path = filename if os.path.isabs(filename) else os.path.join(self.save_dir, filename)
             os.makedirs(os.path.dirname(path), exist_ok=True)
             await page.screenshot(path=path, full_page=True)
             return {"success": True, "message": f"截图已保存 -> {path}", "path": path}

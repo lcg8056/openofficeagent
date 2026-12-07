@@ -1,8 +1,9 @@
 # 自动化 IM 实用功能调研与落地方案 v2（2026-12-06）
 
-> 状态：方案草案 v2.2（P0 五项、微信风险告知、P1 图片/文件、P2 配置与只读探测骨架已于 2026-12-06 晚间落地；P2 消息收发待用户凭证后补做）
+> 状态：方案草案 v2.3（P0 五项、微信风险告知、P1 图片/文件、P2 配置骨架已落地；A 业务上下文接入 + B 企微客服双向消息于 2026-12-07 凌晨落地；业务动作写回仍属后续）
 > v1 → v2 变更：①定位澄清为**独立聊天软件**（借鉴他家功能，不是站内数据看板）；②企微客服/飞书/钉钉**官方合规通道纳入本轮**，用户填 ID/凭证打通；③图片/文件收发**必须纳入 P1**；④话术库**跨工作空间共享，作为唯一真源**。
 > 关联：`OPEN_OFFICE_AGENT-ECOSYSTEM-20261206.md` §8/§8.1、`COMPLIANCE-REDLINES.md`、`core/data_source.py`、`core/unified_context.py`
+> **后续产品规划**：微信痛点驱动的差异化功能（离线权 / 硬隔离 / 文件库 / 协作空间）见 `IM-PAIN-POINTS-DIFFERENTIATION-PLAN-20261207.md`；本文只记录已落地能力与原始调研，不承载差异化方向。
 
 ---
 
@@ -306,7 +307,26 @@ ui/channel_settings.py          → 新增：渠道凭据填写 + 测试连接 +
 - 测试连接默认只做格式校验且不联网；显式勾选才发官方只读 token 请求；返回不含 token，不把 token 成功当作发送权限。
 - 未实现消息收发前，配额本地拦截、失败事件监听只作为接缝声明，不作为已交付能力。
 
-## 12. 调研来源
+## 12. A+B 落地状态（2026-12-07 凌晨）
+
+| 阶段 | 状态 | 落点 / 验收 |
+|---|---|---|
+| A 业务上下文接入 | ✅ 已完成 | `core/im_business_context.py` + IM 页 business 段注入；`verify_im_business_context_1206.py` 20/20 |
+| B 企微客服双向消息 | ✅ 已完成（骨架闭环） | `core/channels/wecom_kf.py` + `core/wecom_kf_bridge.py` + IM 页两按钮；`verify_wecom_kf_bridge_1206.py` 29/29 |
+| 全量回归 | ✅ 通过 | 10 套专项全绿；`regression.py` 7/7，RC=0 |
+
+### A 的边界
+- 业务绑定只写 `bindings.json`，来源常量由可信适配器写；消息自称来源无效。
+- LeadHub/RetentionHub/jkgj 订单与撮合都是**只读聚合**；失败如实显示，不伪造业务事实。
+- 候选事实不进 prompt；未确认内容仍走 `fact_candidates` 逐条确认。
+
+### B 的边界
+- 入站只处理 `origin=3` 文本消息，按 `msgid`/sha 去重，游标持久化；`kf:<external_userid>` 严格匹配。
+- 出站明确二次确认；预算 `reserve→commit/cancel`；失败入 `retry_queue.jsonl`，不自动重发。
+- `external_send=True` 只用于经闸门放行的企微客服官方外发；站内自动接待仍 `external_send=False`。
+- 未做线上真实拉取/发送实测（避免消费生产游标或真实外发）；飞书/钉钉未配置、未实现。
+
+## 13. 调研来源
 
 - 飞书官方帮助中心：快速上手即时消息 / 加急功能 / 群组机器人（feishu.cn/hc）
 - 钉钉开放平台：机器人概述 / 查询群消息已读人员列表（open.dingtalk.com、developers.dingtalk.com）
@@ -318,3 +338,18 @@ ui/channel_settings.py          → 新增：渠道凭据填写 + 测试连接 +
 - Slack 官方博客 / 第三方评测：Slack vs Discord、Slack vs Teams
 
 > 本文与 `COMPLIANCE-REDLINES.md` 冲突时，以红线文档为准；微信侧合规收敛（§9-1）需用户拍板后更新红线口径。
+
+---
+
+## 14. P0.5 落地状态（2026-12-07 09:30，用户拍板）
+
+差异化方向由 `IM-PAIN-POINTS-DIFFERENTIATION-PLAN-20261207.md` 承载；本节只记录落地。
+
+| 项 | 状态 | 落点 / 验收 |
+|---|---|---|
+| D1 在场状态机 | ✅ 已完成 | `core/im_presence.py` + IM 页状态条；`verify_im_p0_5_1207.py` 59/59 |
+| D2 Agent 代收明示（含企微官方外发） | ✅ 已完成 | `core/data_source.py::im_actor_type()` + `core/wecom_kf_bridge.py` + UI 徽标 |
+| D3 双身份硬隔离（现有 workspace 承载） | ✅ 已完成 | `core/im_domain_router.py` + IM 页 `set_tenant()` 清空与 worker 回调 tenant 检查 |
+| P1 全局文件库"先检索" | ✅ 已完成（2026-12-07 09:51 用户追加指令） | `core/im_file_library.py` + IM 页「文件检索」；`verify_im_file_library_1207.py` 33/33 |
+
+**不回退**：dnd/vacation 下 Agent 停摆但用户手动发送仍可用；focus 白名单为空拒绝全部；状态损坏 fail-closed、未设置默认 available；跨 workspace 附件/绑定/旧结果一律拒绝；全局话术库仍无 `tenant_id`。临时文件按 workspace 隔离（`presence.json` / `identity.json`），不新建身份系统、不改 `canonical_tenant()`。

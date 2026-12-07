@@ -97,7 +97,7 @@ def packaged_config_datas(project_root: Path) -> List[Tuple[str, str]]:
         if key and not str(key).startswith("${"):
             pcfg["api_key"] = ""
     # 网关只保留必要的默认值，不携带运营侧租户数据。
-    cfg.setdefault("gateway", {"enabled": True, "default_tenant": "local"})
+    cfg.setdefault("gateway", {"enabled": True, "default_tenant": ""})
 
     stage = Path(tempfile.mkdtemp(prefix="ooa_pack_cfg_")) / "config.json"
     stage.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")

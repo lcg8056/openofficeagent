@@ -104,8 +104,14 @@ class ContentDistributorTool(ToolPlugin):
         result: Dict[str, Any] = {}
         started = time.time()
         try:
+            # D4 止血（2026-12-07）：删除 allow_high_risk=True 硬编码。
+            # 高风险放行只能由宿主配置显式注入，插件不得self-approve；
+            # 默认 False，发布/提交动作走既有人工确认闸门。
+            allow_high_risk = bool(self.config.get("allow_high_risk", False)) \
+                if hasattr(self, "config") and isinstance(self.config, dict) else False
             run_task(task, cfg, result=result, max_steps_override=max_steps,
-                     session_id=session_id, persist_login=True, allow_high_risk=True,
+                     session_id=session_id, persist_login=True,
+                     allow_high_risk=allow_high_risk,
                      artifacts_dir=str(art_dir), enable_planner=False)
             return {"platform": name, "ok": bool(result.get("ok")),
                     "answer": str(result.get("answer") or "")[:600],

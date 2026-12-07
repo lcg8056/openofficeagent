@@ -44,6 +44,7 @@
 - 🔴 2026-12-06 17:3x **管家中心改为完整功能页**：按用户明确要求，从"信息汇总面板"改为 `QWebEngineView` 承载线上 H5（与 PC/小程序同一份前端，不再是复刻页面）。登录态过桥复用 jkgj 现成的一次性票据：OOA 已登录会话的 Bearer JWT → `POST /api/wechat/webview-ticket` → `data.url`（`/wx/h5?t=<票据>`）→ 服务端消费票据种会话并直接渲染 `/h5/`。票据 120s TTL、单次使用、不落盘、不进日志；WebEngine/profile 惰性创建（仅进入管家页才付成本），构建/切页不弹窗挡入口。站外导航一律交系统浏览器；支付/验证码/实名仍由用户本人在页面完成，OOA 不代填不代付。保留 `refresh()`/`set_tenant()`/`login_requested` 外部契约与页栈索引 4。原 Qt 汇总页 `ui/jkgj_console_page.py` 保留作读接口参考，不再被主窗口构造。
   - ✅ **登录态已实证闭环**（用户关切点）：OOA 已登录 → Bearer JWT 签出**登录票**（`anonymous:false`）→ 服务端种 `enterprise_session`/`remember_token` cookie → H5 渲染出 `window.__IS_LOGGED_IN__ = true`、`window.__USER__ = {id,nickname,username,avatar}`（同一个 jkgj 用户，会员系统同一套）。签票线程在 QThread 内用 `current_session(auto_refresh=True)`，JWT 进 exp 60s 窗口时静默重登，不会误判成未登录；未登录/口令不可用时如实签匿名票并在页内标注「游客态 · 未登录」，绝不伪造登录态。验证 `verify_jkgj_h5_page_1206.py` 36/36；真 WebEngine 实测票据 URL 渲染出标题「全能管家」的完整 H5。
 - 新增左导航「管家」与「视图 → 全能管家撮合工作台」入口：早期为 Qt 原生数据面板（概览 + 撮合/订单列表），现已由上面的完整 H5 页替代。
+- 🔴 2026-12-07 00:3x **H5 过桥 OOA 统一知识上下文**：`core/h5_context_bridge.py` 只从 `core.unified_context` 的 `jkgj_action` 场景解析，QWebEngine 文档级注入只读 `window.__OOA_UNIFIED_CONTEXT__`；未登录、租户不符、非 jkgj 可信域名一律不注入真实知识，payload 不含 token/uid/tenant_id，切租户立即失效。系统浏览器降级路径不注入。验收 `tools/smoke/verify_h5_context_bridge_1207.py` 27/27；服务端 H5 未改，真机读取需 GUI 重启后联调。
 - **身份源改为 jkgj（全能管家）**：注册/登录/会员/订单全走 jkgj 公网 HTTPS API，停用 ooa-cloud 账号；头像/昵称/套餐/权限以 jkgj 服务端返回为准（契约见 `docs/JKGJ-OOA-API-CONTRACT.md`）。
 - 启动全局登录：登录时可勾选「启动自动登录」，口令用 Windows DPAPI（机器+当前用户绑定）加密落本机；启动时后台静默重登，失败如实提示、不伪造登录态；账户卡片可一键清除凭据。公共电脑请勿勾选。
 - 全程不 SSH、不直连数据库、不本地库拷贝；服务端不可达 / 401 / 403 时如实提示，不伪造数据；接单逐条执行且需二次确认，不批量、不自动重试。
@@ -90,6 +91,43 @@
 - 入口与红线：启动默认仍是落地占位页；左导航进入浏览器页直接进入双栏，仍走 `show_legacy()` 唯一入口。页栈 0~8、导航文案、`tab_widget`、`set_active_browser_page()`、急停/确认/脱敏/失败判定全部不变；简洁模式只收起辅助面板，不删除能力。
 - 回归：`verify_four_pages.py` PASS（升级为唯一对话实例、横向双栏、接管/停止/二级菜单、事件镜像与去重、右网页文案）；`verify_browser_simple_mode` 31/31、`verify_board_settings` 44/44、`verify_browser_agent_defects` 54/54、`verify_gui_r3` PASS、`verify_im_workbench` 36/36、`verify_commander_p1` 27/27、`verify_community` 44/44、`verify_personal_center` 30/30、`verify_global_settings` 20/20、`verify_account_chain` 31/31、`verify_qa_usability` 59/59、`regression.py` 7/7。未提交 git、未打 tag、未出包；真机 GUI 需重启，实际视觉仍需用户目视确认。
 
+### Agent 浏览器操作缺陷第一批全量修复（2026-12-07 00:5x，代码已合入待出包）
+- 按只读排查建议顺序修复 **P0 + 7 项 P1 + 6 项 P2**，全部补对应断言，不放宽任何安全判据、不碰真实账号/真实站点/生产配置。
+- P0：`AgentRunner.prepare_cleanup()` 先取消并 `wait()` 所有后台 worker，未结束则延迟 `deleteLater()`；主窗口停止任务不再析构运行中的 QThread。
+- P1：截图改用真实存在的 `QWebEngineView.grab()` 并以 `save()` 返回值/落盘为准；`classify_result()` 只认 `success is True`，缺键/非 dict 一律失败；动作返回 `need_human` 经 `human_takeover.from_action()` 升级为统一 takeover 弹窗；`risk_label()` 同时检查 `params.text/label/selector` 与快照目标文案，堵住按文字点击发布/提交按钮的绕过；`_process_result()` 首行短路已取消任务，迟到结果不再写轨迹/发完成回执；`dialog` 不再覆盖 `window.confirm`，一律 `need_human`，由真人亲自处理；二维码 `img` 进入 DOM 快照，扫码登录可被主动检测；`browser_kit.wait` 改为 20ms 短轮询并泵 Qt 事件，不再 300ms 连续 sleep 冻结界面。
+- P2：`dom_actions.fill` 同时接受 `value/text`；登录提交后必须复核最新页面登录态，点击命中不再冒充成功；网络响应缓存改用页面稳定 token（弱引用表），不再用会复用的 `id(page)`；`playwright_tool.screenshot` 只能写 `save_dir` 内，拒绝绝对路径越界和 `..`；`browser_use_tool` 异常路径在 `finally` 关闭浏览器；`snapshot_error` 必须让任务 failed，不再降级为空快照继续决策。
+- 回归：`verify_browser_agent_defects_1206.py` 从 54/54 增至 **88/88**；全量矩阵通过——四页 PASS、简洁模式 31/31、板块设置 44/44、GUI 红线 PASS、IM 工作台 36/36、总指挥 27/27、社区 44/44、全局设置 20/20、账号链路 31/31、可用性 59/59、`regression.py` 7/7、管理员界面 33/33、LLM 用量 66/66、订单账单 40/40、身份 31/31、H5 页 44/44、个人中心 32/32、数据桥 20/20、多用户并发 33/33、持久化 27/27。管理员界面脚本一条旧字符串断言按现行更强 SQL（`IF(balance<0, balance, GREATEST(0, balance + :d))`）更新，产品实现未改。
+- 操作提醒：离屏跑 `verify_four_pages.py` 等 GUI 脚本必须先设 `OOA_SKIP_SCENE_PACK=1`，否则首次启动场景包模态框会卡住事件循环。未提交 git、未打 tag、未出包；客户端改动需重启 GUI 生效，真机视觉/扫码接管仍需人工目视确认。
+
+### 全能管家 H5 启动后台预加载（2026-12-07 09:3x，代码已合入待出包）
+- 按用户反馈「H5 页面要点管家菜单才加载，太慢」：`MainWindow` 首帧后由启动全局登录回执触发 `_preload_jkgj_h5()`，静默构造 `JkgjH5Page` 并走既有一次性票据加载完整 H5；自动登录成功/失败/无凭据都触发，避免"先匿名票、登录后又重签"的抖动。
+- 触发时序：登录回执后延后 800ms 再预加载，另留 6s 兜底 timer 应对登录线程自身异常；`_h5_preload_requested` 保证单次幂等，不轮询、不无人值守、不新增急停。
+- 不抢用户入口：预加载不切页栈当前页、不弹模态框、不抢焦点；构造失败只写状态栏并保留用户点菜单时正常重试。`_ensure_jkgj_page(silent=True)` 只给后台预加载使用，手动入口仍保留可见错误提示。
+- 边界不变：WebEngine/profile 仍在首帧后才创建，模块顶层不导入 QtWebEngine；签票仍在 QThread；票据不落盘、不进日志；站外导航闸门、游客态/已登录如实标注、不代付、不自动重试、账号态变化清 cookie 全部保持。
+- 回归：`verify_jkgj_h5_page_1206.py` 44→**50/50**，`verify_four_pages.py` PASS（新增单次幂等/不抢页断言，桩替身不发网络）；全量矩阵复跑：浏览器缺陷 88/88、简洁模式 31/31、板块设置 44/44、GUI 红线 PASS、IM 36/36、总指挥 27/27、社区 44/44、全局设置 20/20、账号链路 31/31、可用性 59/59、`regression.py` 7/7、管理员界面 33/33、LLM 用量 66/66、订单账单 40/40、身份 31/31、个人中心 32/32、数据桥 20/20、多用户并发 33/33、持久化 27/27、红线 PASS。`stability_suite.py` 最终 **CORE 11/11 + EXTRA 2/2 PASS**。
+- 测试夹具同步（非产品判据放宽）：IM 工作台两条旧断言按 2026-12-07 已落地的分栏/统一快照口径更新（草稿落右栏 composer、画像走 `agent_data_hub`）；`verify_mainwindow_startup.py` 给启动后台预加载补 H5 桩替身、用 `os._exit` 带出真实退出码并对事件流断言做有界等待，避免 Qt teardown 127 与启动期 QTimer 插队造成假 FAIL；稳定性中 `regression.py` 场景6 曾抖动一次，复跑通过。
+- 未提交 git、未打 tag、未出包；客户端改动需重启 GUI 生效。
+
+### 管家页恢复左侧 Agent 对话（2026-12-07 10:2x，代码已合入待出包）
+- 用户真机反馈「H5 自动加载出来了，但左边对话栏没了」。核实为当前选中的是「管家」页：它是此前按用户要求复用的完整 H5 全屏页，而 Trae 式左侧 Agent 对话只在「浏览器」页；启动预加载没有改布局。
+- 按用户拍板把管家页改为 Trae 式双栏：左侧 `AgentChatPane`（独立任务对话、Agent 轨迹、输入框），右侧仍是同一份线上 H5 与同一套票据登录态。H5 功能、登录过桥、统一知识注入、站外导航闸门、不代付/不自动重试全部不变。
+- 左栏提交走主窗口同一 `_run_agent(text, from_chat=True)`，不新增旁路发送口；右栏「接管」只把焦点交给 H5，真人亲自登录/扫码/验证码/支付，Agent 不代填。切到管家页自动把光标放进左侧输入框。
+- 回归：`verify_jkgj_h5_page_1206.py` 从 50/50 增至 **57/57**（新增左对话栏、右 H5 容器、双栏不可折叠、统一 `_run_agent` 与对象级断言）；`verify_h5_context_bridge_1207.py` 27/27、四页/启动/红线/GUI 与稳定性套件复跑通过。未提交 git、未打 tag、未出包；真机 GUI 需重启目视。
+
+### P0：官方 Agent 回复只读回流 + 候选确认（2026-12-07 10:4x，代码已合入待出包）
+- 按用户拍板顺序先做 P0，不碰服务端、不接 A2A/ACP、不消费生产会话/游标。
+- **只读回流**：`JkgjH5Page` 只在 H5 加载完成后轮询 H5 自己渲染的 `#chat-messages .msg.msg-ai:not(#typing-indicator)`；跳过打字机半句话、用户气泡和系统提示，按文本指纹去重。回流到左栏时明确标注「官方管家回复 · 只读事实，未经你确认不代表已执行」，不冒充用户 Agent 自己的结论。
+- **候选确认**：左栏输入不再跳浏览器页跑 `_run_agent`，而是生成候选确认卡（`填入右栏输入框` / `跳过`）。一次只留一条未处理候选，账号态/租户变化立即清空。用户点确认后 `fill_h5_input()` 只写 `#chat-input` 并聚焦，**绝不调用 `sendMessage()`、不点发送按钮**，由用户亲自核对并发送；跳过则不改动右栏。
+- 红线不变：不自动发送、不连续对话、不拿 H5 票据/session、不跨租户回流、不读用户气泡/系统提示；急停/F12、逐条确认、身份明示、频率闸全部保持。
+- 回归：`verify_jkgj_h5_page_1206.py` 扩到 **73/73**（新增只读来源、streaming 不回流、去重、候选一次一条、跳过、填入 JS 不含发送函数等断言）；相关 GUI/红线/稳定性复跑通过。未提交 git、未打 tag、未出包；真机 GUI 需重启目视。
+
+### P1 服务端受控 API + P2 标准 A2A（2026-12-07 12:0x，服务端已部署 / 客户端待出包）
+- 契约文档：`docs/JKGJ-OOA-AGENT-DIALOG-CONTRACT.md`。身份只从 OOA JWT 的 `sub` 派生，请求体 `user_id` 一律忽略；官方回复由 jkgj 既有 `/ai/api/chat/stream` 同一条链产出，不重造模型、不伪造回复；卡片/按钮/表单只做只读展示，`need_human` 如实标注，OOA 不代执行任何写操作。
+- **P1**：生产新增 `routes/ooa_agent_api.py`，`POST /api/ooa/agent/dialog` 用蓝图专用 JWT 闸门，聚合官方 SSE 的 `content / choices.delta.content / reset / cards / form / action / booking_state / engine / trace_id`；签名守卫开启时 fail-closed，不绕过；审计只记 uid/trace/字数/状态，不记正文。客户端新增 `JkgjApiClient.contract_agent_dialog()`；管家页候选卡新增「服务端通道提问」按钮，后台线程调用并把回复作为只读事实回流左栏——**不操纵右栏 H5、不点发送、不执行按钮**；与「填入右栏输入框」共用同一 token 去重，一次只选一个。
+- **P2**：生产公开只读 Agent Card `GET /api/ooa/agent/.well-known/agent-card.json`，只声明 `jkgj_dialog_readonly` 一个只读技能；`POST /api/ooa/agent/a2a` 实现标准 `SendMessage / GetTask / CancelTask`，`returnImmediately=true` 返回直接消息。客户端注册表新增 `jkgj_official`（A2A，`auth_source=ooa_session`），`A2AAdapter._token()` 只读当前会话 JWT（`auto_refresh=False`），未登录如实 401；所有派发仍走总指挥单飞锁与 `authorized_prompt()` 逐次授权，不采纳 `allow_always`。**jkgj 没有官方 ACP stdio CLI，未伪造 ACP 通道**，现有 Trae/Qoder ACP 适配器不变。
+- 生产留痕：备份 `routes/__init__.py.bak_agent_20261207_114935`；用 `/usr/bin/python3.11` 编译后 HUP 滚动重载，2 个 worker 全部更新。公网实测 Agent Card 200、未授权 401、受控对话 200（`engine=SIMPLE_QA_EXACT`）、A2A `SendMessage` 200；本地真实适配器握手 + 发送通过。两个一次性探针账号已 purge，残留为空。
+- 回归：`verify_agent_dialog_p1_p2_1207.py` **43/43**；既有 H5 73/73、总指挥 27/27、四页/启动 PASS、浏览器缺陷 88/88、IM 工作台 36/36、易用性 59/59 全绿。改动需重启 GUI 才生效；未提交 git、未打 tag、未出包。
+
 ### 站内 IM 全自动接待 + 统一数据真源（2026-12-06 晚间，代码已合入待出包）
 - **站内自动接待**（用户拍板「微信人在环 + 站内自动」）：IM 页新增「启动自动接待」，对本地会话里最后一条为对方消息、尚无回复的会话逐条自动起草并落本地会话。低频串行——默认 30s/轮（硬下限 10s，env 只能调慢）、每轮最多 1 条、两次回复间隔 ≥3s；一键停止立即退回纯人工，离开 IM 页自动停。
 - **急停 fail-closed**：每轮与落库前两次查全局急停 `KS.allow()`；急停/点窗接管/F12 期间不读队列、不落库、草稿作废；急停模块不可用时保守拒绝，不谎报放行。身份严格匹配，只对本地已知会话对象起草，不搭讪陌生人。
@@ -127,6 +165,15 @@
 - `core/channels/base.py`：默认「仅格式校验、不联网」，明确标注不代表已连通；用户显式勾选才发官方**只读 token 请求**（企微 `gettoken` / 飞书 `tenant_access_token` / 钉钉 `gettoken`），返回不含 token，成功也不代表获得发送权限。
 - 🔴 边界：本轮只完成凭证配置 + 只读探测骨架，**尚未实现官方通道消息收发**，因此不宣称三条通道已"打通"。消息收发仍须在拿到用户凭证后按官方 API 补做，并继续走统一出站闸门、配额本地拦截、失败补偿与逐条确认。
 - 验证：`tools/smoke/verify_channels_1206.py` 31/31；`tools/smoke/regression.py` 重跑 7/7（退出码 0；首次 6/7 为已知场景 6 本地网络等待抖动，复跑通过）。`verify_redline_r3.py`、`verify_gui_r3.py` 均 PASS。改动需重启 GUI 才生效。
+- 本机测试配置（2026-12-06 22:0x）：按 jkgj 服务器 `/www/wwwroot/jkgj/.env` 的真实参数，已写入并启用**企微客服**通道（CorpID / 客服 Secret / 回调 Token / EncodingAESKey 四项）。状态文件 `data/channel_credentials.json` 只存 DPAPI 密文，校验无明文；设置面板打开会自动回填（密码框显示）。本机与服务器均无飞书/钉钉真实凭证，未臆造、未配置。
+
+### A+B：业务上下文接入 + 企微客服双向消息（2026-12-07 凌晨，代码已合入待出包）
+- **A 业务上下文**：新增 `core/im_business_context.py`，会话级绑定独立落 `data/im_workspace/<workspace>/bindings.json`，来源只由可信适配器写常量（`im|wecom_kf`），消息体自称 channel 一律忽略；只读聚合本地 LeadHub/RetentionHub 与 jkgj `/api/ooa/orders|matches`，失败如实标注、不伪造。手动起草把 business 段优先注入 prompt（4000 字截断前），自动接待也注入同一 business 段；UI「数据上下文」新增业务绑定与上下游事实展示。候选事实确认制不变。
+- **B 企微客服双向**：新增 `core/channels/wecom_kf.py`（token 内存缓存 7000s、`sync_msg` 入站、`send_msg` 出站，官方字段 `open_kfid`，返回不含 token）、`core/wecom_kf_bridge.py`（显式拉取一次、只收 `origin=3` 文本、msgid/sha 去重、游标持久化、`kf:<external_userid>` 严格会话键、来源写入 bindings.json）。
+- IM 页新增「拉取企微消息」与「企微发送（需确认）」：拉取走后台线程、不轮询、不自动回复；出站走 `reserve_send` → `ensure_board_consent("wecom_kf")` → 二次确认 → `issue_token/execute("wecom_kf")` → 官方发送 → 本地落库 → `commit_reservation`，失败归还名额并进 `retry_queue.jsonl`（channel=wecom_kf），不自动重发。
+- 来源锁定：`data_source.list_im_threads/read_im_messages` 新增 `origin_channel`（从 bindings.json 读），保留 `channel="im"` 兼容字段；双通道视图把 wecom_kf 显示为「企微客服」。官方外发消息 `external_send=True`，仅此通道允许；站内自动接待继续 `external_send=False`。
+- 验证：`verify_im_business_context_1206.py` 20/20、`verify_wecom_kf_bridge_1206.py` 29/29；既有 P0 38/38、自动接待 37/37、IM 工作台 36/36、附件 37/37、通道 31/31、风险告知 18/18、redline/GUI PASS、全量回归 7/7（RC=0）。
+- 边界：未用真实企微凭证做线上 `sync_msg/send_msg` 实测（避免消费生产游标/真实外发）；飞书/钉钉消息收发仍未做；报价/预约/工单/成交回写仍属后续 C 阶段。
 
 ### 隐私五项决策收口（2026-12-06 晚间，代码已合入待出包）
 - **聊天原文保留期**：新增 `core/chat_retention.py`，默认 180 天、脱敏优先（只清正文保留结构化行/统计/锚点），`0`=永久保留；12h 内待回复、手工标注、记忆/候选/确认指纹、语气样例、别的空间数据一律不碰。设置中心「数据管理」页新增天数/自动清理/脱敏优先/语气样例开关 + 预演 + 立即清理（后台线程执行，关闭脱敏优先需二次确认）；启动 2.5s 后台每天最多自动清理一次，状态只记时间戳。按工作空间隔离，预演即实清。验收 `verify_chat_retention_1206.py` 42/42。
@@ -136,3 +183,69 @@
 - **声明漂移**：`data_source.DOMAINS` 补齐 `leads/retention/reminder/kernel/chat_retention`；后两者明确只存键/清理摘要，不存业务正文。验收 `verify_kernel_store_1206.py` 28/28、`verify_all_boards_tenant_1206.py` 27/27。
 - 回归：`tools/smoke/regression.py` 7/7；账号链路/管家页/四页/浏览器缺陷/IM 工作台/全局设置/板块设置均全绿；`verify_im_autoreply_1206.py` 连续两次 37/37。改动需重启 GUI 才生效。
 - ✅ 2026-12-06 18:48 生产已重载 `/api/ooa/llm/chat` 并真实联调：无 token 401；探针账号用 `deepseek-chat` 实调返回 `OK`、按实际 token 扣 1 积分；探针数据已清理，复查残留账号 0、`healthz` Blueprint 失败数 0。凭据按 `ooa_llm_models.provider` 从 jkgj 官方凭据库取，不下发 Key。开发者私域 `private-state/sync_passphrase.txt` 是仓库归档口令（已 gitignore、不随用户包分发），不属于产品凭据，未擅自删除。
+
+### IM P0.5：离线权 + Agent 明示 + 双身份隔离（2026-12-07 09:30，代码已合入待出包）
+- **D1 在场状态机**：新增 `core/im_presence.py`，五态 `available/focus/away/dnd/vacation`，落 `presence.json`（按 workspace 隔离）。dnd/vacation 下 Agent 不消费队列、不落库；focus 仅白名单会话可唤醒，白名单为空拒绝全部；文件损坏/状态非法 fail-closed，未设置默认 available（与主流 IM 一致）；`until` 过期只读恢复、不偷偷回写。**只约束 Agent 动作，用户本人手动发送不受限**；状态变更无需重登。IM 页顶栏新增状态下拉与白名单框。
+- **D2 Agent 代收明示**：新增 `core/data_source.py::im_actor_type()`，只从 `role/auto/source/origin_channel` 等结构字段推断，**消息自称 `actor_type` 一律无效**（防 Agent 伪装本人、防用户消息冒充 Agent）。消息契约与会话列表输出 `actor_type/last_actor_type`，UI 气泡显示「Agent 代发 · 非本人实时在线」。用户拍板覆盖企微官方通道外发：`core/wecom_kf_bridge.py` 外发写入 `actor_type=agent`，确认弹窗、审计、outbound 信号同步明示，官方 API 字段与闸门不变。
+- **D3 双身份硬隔离**：新增 `core/im_domain_router.py`，身份只是现有 workspace 的标签（`identity.json`），**不新建账号系统、不改 `canonical_tenant()`**。切换工作空间时断开后台 worker 信号、清空上下文/会话/引用/话题过滤/显示；上下文、草稿、企微拉取的后台结果都带来源 tenant，跨空间旧结果一律丢弃；发送前检查跨空间附件，`assert_same_workspace()` 拒绝无来源引用。全局话术库仍跨工作空间唯一真源，未加 `tenant_id`（按身份标签过滤留 D4/P1）。
+- **测试维护**：三栏重构后 4 处旧断言指向旧控件/旧写法（话术填 `input`、`pending[0]`、自动链 `business` 变量、`self.tenant_id` 预算），已改指向真实现状（`composer`、`chosen`、统一快照 sections、`budget_tenant`）；判据语义不变或更严，未放宽任何拦截。
+- 验证：`verify_im_p0_5_1207.py` 59/59；既有 IM P0 38/38、自动接待 37/37、工作台 36/36、附件 37/37、业务上下文 20/20、企微桥接 29/29、通道 31/31、微信风险 18/18、redline/GUI PASS、`regression.py` 7/7（RC=0）；跨模块 6 套（统一上下文/数据桥/板块租户/QA/可用性）全绿。
+- 边界：本轮只做 P0.5；用户拍板「先检索」的全局文件库检索列为 P1 第一优先，随后用户追加指令已于同日实现。未做线上真实企微收发实测；飞书/钉钉未配置；C 阶段业务写回未做。改动需重启 GUI 才生效。
+
+### IM P1 全局文件库检索（2026-12-07 09:51，代码已合入待出包）
+- 新增 `core/im_file_library.py`：SQLite FTS5 只读索引，**按 workspace 物理分库**（`data/im_workspace/<scope>/file_library.sqlite3`），不存在跨空间索引。索引源仅本地真源 `attachments.json` 与 `threads.json` 中显式引用的附件；按 sha + message_id 去重；绝对源路径不进索引、不进结果，只返回 `rel_path` 与 12 位 sha 前缀。
+- 检索能力：中文前缀匹配（「报价」命中「报价单.pdf」），多词 AND；支持按文件名/扩展名/联系人/时间范围/kind 过滤。IM 页右栏新增「文件检索」按钮，结果只展示在当前工作空间的上下文区。
+- 🔴 判据：空 tenant 拒绝（不做全局通查）、空词/超长词拒绝、FTS5 语法注入剥离；查询超时 = 拒绝且不返回部分结果；索引/查询异常如实报出，不伪造空结果；只检索不打开、不发送、不改附件引用计数。`core/im_attachment.py` 仍是附件唯一真源，本模块只是派生只读索引。
+- 验证：`tools/smoke/verify_im_file_library_1207.py` 33/33；既有 IM 12 套专项全绿；`regression.py` 7/7（RC=0）；跨模块 5 套全绿。工作台专项 3a 因 offscreen 构造期 QTimer 偶发多派发一轮，改为校验「接口白名单 + 本轮四调用顺序」，判据未放宽，连跑三次 36/36。
+- 仍未做：导出清单（用户拍板「先检索、导出随后」）、会话正文全文检索（本轮只索引附件与附件所在消息的前 500 字）、线上真实数据验证。改动需重启 GUI 才生效。
+
+### AIM 对外回复口径变更：风险分级确认（2026-12-07 12:38，代码已合入待出包）
+- **用户拍板**：Agent 默认自动执行所有对外业务消息回复，**只有敏感事项才弹窗让用户确认**；初衷是解放用户处理无聊废话/重复聊天。这覆盖早期"逐条确认"口径。
+- 新增 `core/im_risk_policy.py`：默认 `auto`；价格/付款/地址/电话/合同承诺/退款投诉法律/个人信息/外链二维码/转人工/语音未转写/读不清/草拟失败/附件/强制名单 → `confirm`。寒暄与重复问询标 `trivial/repeat` 走快速通道。策略 `data/im_risk_policy.json` 只可收紧不可放宽内置词表，支持一键关自动回复；配置损坏 fail-closed 到确认。
+- IM 出站链路改造：手动企微发送先分级，`auto` 不弹窗直接发、`confirm` 才弹敏感确认卡；自动接待在 `auto` 且企微会话下真正自动外发，敏感落 `pending_confirm` 草稿待人确认，闸门失败落 `failed` 不谎报成功。微信个人号维持仅草拟不变。
+- 自动回执：每条自动外发写 `data/im_workspace/<scope>/auto_reply_log.jsonl`，IM 页新增「自动回执」按钮，用户随时核对 Agent 自动发了什么。
+- 🔴 **未放宽**：急停、48h/5 条预算、登录授权、一次性令牌、身份严格匹配、代理身份明示、工作空间隔离、失败入补偿不自动重发。分级器只决定"要不要问人"，不动任何发送闸门。
+- 验证：`verify_im_risk_graded_outbound_1207.py` 50/50。回归期间 `ui/agent_worker.py` 曾被并行工作临时写成半截（缺右括号），未擅自修改他人文件，待其修复后复验；`core/data_source.py` 同期改为"账号即用户不并入共享别名"、`ui/main_window.py` 改为统一工作区 `select_scene`，三处旧断言已按新口径更新，业务代码未动。
+
+### IM 界面二次简化：常用聊天软件式极简布局（2026-12-07，代码已合入待出包）
+- **用户反馈**：前端 UI 已迭代，但右侧 IM 界面仍太复杂，不像常用聊天软件直观好用。
+- 顶栏从「IM 工作台 · 好友与商机」简化为「IM」，只留工作空间归属 + 「⋯ 高级」入口 + 统一授权徽标。
+- 新增默认折叠的「⋯ 高级」面板（`advanced_frame`）：在场状态/白名单、身份标签、会话对象输入框、启动自动接待/刷新数据/双通道会话/拉取企微消息/文件检索/自动回执共 9 个管理控件全部收进去，聊天视图默认只看「会话列表 + 聊天消息 + 输入框」。
+- 右栏聊天窗口头部只保留会话名与来源徽标；底部只留「⋯ 工具」与「发送」，数据上下文/话术工具抽屉仍默认折叠。
+- 🔴 **未放宽任何闸门**：手动「发送」仍只记本地会话（`external_send=False`、确认卡、预算、令牌、急停全在）；`send_message()` 不偷偷路由成真实外发（不新增旁路发送口）。企微会话由 `_sync_wecom_button()` 显式显示专用外发按钮，仍走 `send_wecom_message()` 的风险分级 + 统一闸门 + 明示代发。
+- 修复二次简化引入的三处回归：`toggle_advanced` 漏定义；`context_btn` 已从头部移除但 `toggle_context`/`refresh_context` 仍无保护解引用；`toggle_advanced` 用 `isVisible()` 判定导致二次点击不能收起，改 `isHidden()`。
+- 验证：`py_compile` 通过；离屏运行时探针 19/19（高级面板展开/收起、9 个控件可达、无 context_btn 不崩、企微按钮按会话类型显隐）；IM 工作台 36/36、P0 38/38、P0.5 59/59、附件 37/37、业务上下文 20/20、企微桥接 29/29、文件库 33/33、风险分级 50/50、自动接待 37/37、GUI-R3 PASS、`regression.py` 7/7（RC=0）。改动需重启 GUI 才生效。
+
+### IM 全自动代理闭环（2026-12-07，代码已合入待出包）
+- **用户拍板**：一定要全自动代理用户聊天。诊断出三个断点并逐一打通：① 入站企微消息必须手动点「拉取」才进队列；② 自动接待必须手动点「启动」；③ 启动文案仍谎报"只落本地、不调用外部发送"。
+- ① **入站自动同步**：`auto_tick()` 每轮先调 `_maybe_auto_sync_inbound()`，异步增量拉取企微官方通道新消息进待回复队列，再走既有"逐条起草→风险分级→闸门→外发/确认"链。判据：全自动开关 + 已登录 + 官方通道启用 + 全局急停 + 节流（间隔跟随接待间隔，不放宽）+ 同一时刻最多一个拉取在途；复用 `_WecomPullWorker`，游标/去重/tenant 隔离全在桥接真源；只拉 origin=3 官方文本，微信个人号不入此链。
+- ② **自动拉起**：新增 `maybe_auto_start()`，进入 IM 页时由 `main_window._nav_to()` 幂等拉起全自动接待；黑板 RELEASE 口径"离开即停"不动（离开页 `stop_auto_for_leave()` 仍停）；用户主动点停止记 `_auto_user_stopped`，本次会话不再自动拉起，切租户重置。
+- ③ **文案如实**：`toggle_auto()` 启动提示、设置面板 hint、`describe_auto()`（新增 `full_auto`/`inbound_auto_sync`/`user_stopped` 字段）统一反映"普通业务消息自动外发、敏感弹窗确认、微信个人号仅草拟、离开即停"。
+- 🔴 **闸门一步未放宽**：急停（每轮 + 落库前二次查）、在场状态先于队列、风险分级（auto/confirm）、企微外发统一闸门、预算 reserve→commit/cancel、一次性令牌、登录授权、租户隔离、明示 Agent 代发、敏感 pending_confirm、站内会话 external_send=False、失败入补偿不重发——全部保留。
+- 验证：新增 `verify_im_full_auto_1207.py` 41/41（含 12 项闸门未放宽断言 + 运行时未登录/关闭全自动不发起来站拉取）；全套 IM 11 专项全绿（41+37+36+38+59+37+20+29+33+50+44=424 项）；`regression.py` 7/7（RC=0）。回归期间 `example.com` 外网导航偶发超时属浏览器测试抖动，curl 实测 200/1s，重跑 7/7。改动需重启 GUI 生效。
+
+### 统一工作区：启动全 Tab 预加载 + 桌面只读投屏 + 提示词归左栏（2026-12-07，代码已合入待出包）
+- **用户反馈**：默认页是桌面代理却看不到桌面投屏；要求打开软件就默认拉取所有 tab 内容；界面提示词应显示在左侧对话的任务交代框（左侧是主要工作框，右侧只做监控）。
+- **启动全 Tab 预加载**：`ui/main_window.py::_preload_all_scene_pages()` 首帧 3000ms 后错峰构造总指挥/个人中心/社区/管家 H5 四个惰性页（400ms 间隔），忙时（模态窗/Agent 任务在跑）顺延 5s，单次幂等；只构造既有对象，不切当前页、不抢焦点、不弹窗。offscreen 直接跳过（不构造 WebEngine、不抓真实屏幕），避免离屏回归拖死。`_ensure_*_page(silent=True)` 让后台预加载静默降级，用户手点菜单仍走可见报错的正常重试。
+- **桌面只读投屏**：`ui/task_pages.py::DesktopWorkbenchPage` 新增 `desktop_view` + `_DesktopPreviewWorker`，经既有 `capture_screen(1, save=True)` 拉真实快照。判据：`result.success is True` 且截图文件真实存在才展示；失败如实显示，不复用旧图冒充当前画面、不逐帧录屏、不点击、不绕授权。offscreen 明确标注"离屏验证环境不抓真实屏幕"。
+- **提示词归左栏**：`AgentChatPane` 新增 `agentTaskHint` 任务提示条与 `set_task_hint()`；`append_warn()` 把"提示：/提示词："类消息路由到任务框，重复提示按次数折叠、不再刷黄色气泡。`ui/unified_agent_workspace.py::SCENE_PROMPTS` 按场景同步更新输入框 placeholder 与左侧任务提示。
+- **验证**：新增 `tools/smoke/verify_workspace_preload_hints_1207.py` 32/32；`verify_jkgj_h5_page_1206.py` 按统一总指挥路由更新后 73/73；`verify_mainwindow_startup.py` 按现行架构（右侧默认桌面代理页、左侧对话总指挥、两个惰性 tab）更新后连续三次 PASS。
+
+### 总指挥派发板块递归缺陷修复（2026-12-07，代码已合入待出包）
+- **根因**：统一工作区收敛后 `page.chat` 指向左侧唯一 `AgentChatPane`，`page.submit_request` 直连 `_on_unified_submit`。`_on_commander_board_request()` 里 wechat/desktop 分支仍 `emit(page.submit_request)`，导致用户确认第一张任务卡后，派发动作再次进入统一入口生成第二张卡并停在"等待确认"，真实场景动作永远执行不到——形成"任务卡套任务卡"。这是本轮四页回归暴露的真实产品回归，不是测试问题。
+- **修复**：`ui/main_window.py::_on_commander_board_request()` 对 wechat/desktop 改为直接调用 `_on_scene_task(key, text)`，走既有场景执行链；统一入口与确认闸门不变，不新增旁路。`_on_scene_task()` 保留全部单飞、急停、风险分级与 OCR 校验。
+- **测试维护（判据更严，未放宽）**：`verify_four_pages.py` 场景路由断言改走 `_on_scene_task`（新增两条源码断言守住"统一入口仍接 `_on_unified_submit`"与"派发桥不得回投统一入口"）；"默认页"断言按产品宪法改为"右侧默认桌面代理页 + 左侧对话总指挥场景"；导航文案 `IM`→`智聊`（用户拍板的全局改名）。回归曾因测试桩预加载 H5 插页导致数字索引漂移，改为按当前 widget 对象名判定。
+- **回归场景 7 假失败修复**：`tools/smoke/extra_scenes.py::scene7()` 换临时库后未重置 `TenantMemory._INIT_DONE` 建表缓存，前序场景已初始化真实库时会跳建表，`remember()` 吞掉 sqlite 异常返回 None，造成假失败。测试桩改为换库时同步重置/恢复缓存标志，产品判据（权益闸门 fail-closed）未动。
+- **验证**：`py_compile` 通过；`verify_four_pages.py` PASS；`verify_commander_p1_1206.py` 27/27、`verify_workspace_preload_hints_1207.py` 32/32、`verify_jkgj_h5_page_1206.py` 73/73、`verify_agent_dialog_p1_p2_1207.py` 43/43、`regression.py` 7/7（RC=0）。改动需重启 GUI 生效；仍未提交 git/tag/出包。
+
+### 智聊独立大型软件架构：第一阶段骨架（2026-12-07，代码已合入待出包）
+- **用户拍板**：智聊当前是生态内聊天对接软件，目标是独立大型智能聊天软件，必须按独立大型软件架构设计。
+- 架构调研结论：`ui/im_workbench_page.py` 2524 行单类含 5 个 QThread，UI 同时是视图/控制/服务/仓储/状态机；`data_source.DOMAINS["im_thread"].authority` 指向 UI；`im_message` 的权威文件 `core/im_message_store.py` 根本不存在。14 个 `core/im_*` 模块零 Qt 依赖，是已存在的领域层。
+- 新增 `docs/IM-STANDALONE-ARCHITECTURE-20261207.md`：L1 表示层 → L2 应用层 → L3 领域层 → L4 基础设施层，六条架构不变量（消息单写/发送单口/闸门不重复实现/UI 无业务/租户单源/无 Qt 可测）、端口适配器（DraftProvider/ChannelAdapter/AuditSink）、三宿主入口（qt/headless/http）、P0~P4 渐进迁移路径。对齐 `ARCH-REVIEW-20261207.md` 六规则。
+- P0 补齐 `core/im_message_store.py`：DOMAINS 登记的缺失真源落地——消息 CRUD + 状态机（valid/terminal）+ 幂等键（同 message_id 不双份）+ 原子写 + 来源由结构字段推断（actor_type 不采信自称）+ 租户目录委托 `im_workspace_scope`。零 Qt。
+- P1 新增 `core/im_services/` 应用服务层（无 Qt/无 ui 依赖）：`ports.py`（协议 + 审计端口，急停/登录由宿主注入不在应用层实现）、`session_service.py`（会话视图）、`send_service.py`（唯一发送编排口：`board_executor.execute` 是唯一闸门，风险/预算/在场只编排不复制）。
+- P2 解耦：UI 的 `load_threads`/`save_threads`/`pending_threads` 改为委托领域层（保留函数名兼容测试）；`DOMAINS["im_thread"].authority` 从 UI 文件改为 `core/im_message_store.py`。
+- 🔴 闸门与红线一步未放宽：急停/在场/风险分级/预算/令牌/登录/租户隔离/明示代发/失败补偿/微信个人号仅草拟/离开即停全部保留；服务层 AST 断言不复制急停判据、不自行签令牌、不直接 json.dump、不 urllib 直连。
+- 验证：新增 `verify_im_architecture_1207.py` 40/40；全套 IM 13 专项全绿（40+41+37+36+38+59+37+20+29+33+50+44+GUI-R3）；`regression.py` 7/7（RC=0）。
+- 并行重构影响：`main_window.py` 被并行改为首帧惰性构建场景页（`_ensure_scene_pages`/`pages[5]`），三处旧断言过期（`addWidget(self.im_page)`、`dock_src` 固定 1200 字符窗口、`__new__` 桩缺 `_scene_pages_built`），只更新测试断言/夹具，未动业务代码；我的全自动接线（`maybe_auto_start`/`stop_auto_for_leave`）确认在重构后仍存在。
+- 未做（后续 P3/P4）：send/auto 编排完全下沉 UI 只渲染、独立入口 `im_standalone.py` 三宿主、通道适配器注册机制、审计落盘迁 AuditSink。改动需重启 GUI 生效。

@@ -9,7 +9,7 @@
 
 设计纪律：
 - 每张表带 tenant_id，所有读写限定本租户；
-- tenant_id 从参数传入（Agent 会话上下文），缺省回落 __default__；
+- tenant_id 从参数传入（Agent 会话上下文），缺省回落当前登录账号；未登录拒绝写入；
 - 强容错：异常返回 JSON 错误，不抛到 Agent 主链；
 - 零重依赖：只用 core/lead_hub.py（sqlite3 标准库）。
 """
@@ -74,7 +74,7 @@ class LeadHubTool(ToolPlugin):
                 "action": {"type": "string", "enum": [
                     "add", "import_draft", "list", "due", "intent", "score",
                     "schedule", "follow", "draft", "close", "brief", "stats", "export"]},
-                "tenant_id": {"type": "string", "description": "租户 ID（缺省 __default__）"},
+                "tenant_id": {"type": "string", "description": "账号数据域（缺省当前登录账号；未登录拒绝写入）"},
                 "id": {"type": "integer", "description": "线索 ID"},
                 "name": {"type": "string"}, "contact": {"type": "string"},
                 "platform": {"type": "string"}, "source": {"type": "string"},
@@ -92,7 +92,7 @@ class LeadHubTool(ToolPlugin):
 
     def execute(self, page=None, **kwargs) -> dict:
         action = str(kwargs.get("action") or "").strip()
-        tenant = str(kwargs.get("tenant_id") or "").strip() or "__default__"
+        tenant = __import__("core.data_source", fromlist=["account_tenant_or_empty"]).account_tenant_or_empty(kwargs.get("tenant_id"))
         try:
             from core.lead_hub import LeadHub
             hub = LeadHub(tenant)

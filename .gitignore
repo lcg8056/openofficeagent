@@ -117,3 +117,18 @@ config.json.bak*
 # 并行线验收临时数据目录（含 channel_credentials.json 等凭据样本，禁止进公开仓库）
 /ooa_channels_1206_*/
 /ooa_im_attach_1206_*/
+/ooa_im_biz_1206_*/
+/ooa_wecom_kf_1206_*/
+
+# 一次性 GUI 布局预览图（非发布内容）
+/_im_chat_layout_*_preview.png
+# D1 归位（2026-12-07）：根目录一次性预览/审计图、临时探针、生产源码快照、
+# 本地备份目录均非发布内容。生产 routes 快照含 jkgj 计费逻辑，禁止进公开仓库。
+/_*.png
+/_*.py
+/_im
+/backups/
+/_prod_*.py
+/_local_*.py
+/_patch_*.py
+/data/plugin_staging/

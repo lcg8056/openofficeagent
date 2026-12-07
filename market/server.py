@@ -33,6 +33,7 @@ import argparse
 import datetime
 import threading
 import urllib.parse
+from typing import Optional  # 修复预存 NameError：_extract_multipart_file 注解用到 Optional
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # 支持 `python market/server.py` 直接运行：把项目根目录加入 sys.path
@@ -85,10 +86,14 @@ class MarketHandler(BaseHTTPRequestHandler):
         return f"http://{host}"
 
     def _is_admin(self) -> bool:
-        """管理令牌校验：请求头 X-API-Token 或查询参数 token"""
+        """管理令牌校验：请求头 X-API-Token 或查询参数 token。
+
+        D4 止血（2026-12-07）：fail-closed。服务端启动时已强制要求 token，
+        运行期若仍为空（异常构造/测试直连）一律视为非管理员，绝不开放放行。
+        """
         token = self.server.admin_token
         if not token:
-            return True  # 未配置令牌 = 开放模式（本地默认）
+            return False  # 无令牌 = 一律非管理员（不再有"开放模式"）
         got = self.headers.get("X-API-Token", "")
         if got:
             return got == token
@@ -591,7 +596,7 @@ th {{ background: #f5f5f5; }}
 
 def main():
     parser = argparse.ArgumentParser(description="Open Office Agent 插件市场服务端")
-    parser.add_argument("--host", default="0.0.0.0", help="监听地址（默认 0.0.0.0）")
+    parser.add_argument("--host", default="127.0.0.1", help="监听地址（默认 127.0.0.1，仅本机）")
     parser.add_argument("--port", type=int, default=8765, help="监听端口（默认 8765）")
     parser.add_argument(
         "--data",
@@ -601,9 +606,16 @@ def main():
     parser.add_argument(
         "--token",
         default=os.environ.get("MARKET_ADMIN_TOKEN", ""),
-        help="管理令牌（上传/审核/删除用，默认空=开放模式）",
+        help="管理令牌（上传/审核/删除用，必填；未配置则拒绝启动）",
     )
     args = parser.parse_args()
+
+    # D4 止血（2026-12-07）：无管理令牌拒绝启动，杜绝"默认无鉴权放行"。
+    if not args.token:
+        logger.error(
+            "拒绝启动：未配置管理令牌。请通过 --token 或环境变量 MARKET_ADMIN_TOKEN 设置。"
+        )
+        raise SystemExit(2)
 
     store = PluginStore(args.data)
     server = MarketHTTPServer((args.host, args.port), MarketHandler, store, args.token)

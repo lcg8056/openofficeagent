@@ -84,7 +84,8 @@ AI 浏览器 Agent：用 LLM 自主完成网页任务（登录、填表、搜索
                 session_id=kwargs.get("session_id") or self.config.get("session_id"),
                 persist_login=kwargs.get("persist_login",
                                         self.config.get("persist_login", False)),
-                allow_high_risk=bool(kwargs.get("allow_high_risk", False)),
+                # 🔴 allow_high_risk 只能由宿主配置注入，绝不允许 LLM 在参数里自证放行。
+                allow_high_risk=bool(self.config.get("allow_high_risk", False)),
             )
 
         try:
@@ -122,7 +123,7 @@ AI 浏览器 Agent：用 LLM 自主完成网页任务（登录、填表、搜索
             import sys
             from pathlib import Path
 
-            root = Path(__file__).resolve().parents[2]
+            root = Path(__file__).resolve().parents[3]
             if str(root) not in sys.path:
                 sys.path.insert(0, str(root))
             from run_headless import load_config, run_task
@@ -217,11 +218,18 @@ AI 浏览器 Agent：用 LLM 自主完成网页任务（登录、填表、搜索
             task, _hits = redact_text(task)
 
         llm = self._build_llm()
-        browser = Browser(headless=self.headless)
-        agent = Agent(task=task, llm=llm, browser=browser, max_steps=max_steps)
-
-        result = await agent.run()
-        await browser.close()
+        browser = None
+        try:
+            browser = Browser(headless=self.headless)
+            agent = Agent(task=task, llm=llm, browser=browser, max_steps=max_steps)
+            result = await agent.run()
+        finally:
+            # P2：异常路径也必须关闭浏览器，避免无头 Chromium 进程泄漏。
+            if browser is not None:
+                try:
+                    await browser.close()
+                except Exception as exc:
+                    logger.warning(f"browser-use 关闭浏览器失败: {type(exc).__name__}: {str(exc)[:120]}")
 
         final = getattr(result, "final_result", lambda: None)()
         history = getattr(result, "history", [])

@@ -4,6 +4,7 @@
 
 import os
 import datetime
+from pathlib import Path
 
 from sdk.plugin_base import ToolPlugin
 
@@ -52,14 +53,28 @@ class ScreenshotTool(ToolPlugin):
         filename = kwargs.get("filename", "")
         if not filename:
             filename = f"screenshot_{datetime.datetime.now():%Y%m%d_%H%M%S}.png"
-        if not os.path.isabs(filename):
-            filename = os.path.join(self.save_dir, filename)
-        os.makedirs(os.path.dirname(filename), exist_ok=True)
-        data = page.screenshot(filename)
+        # 🔴 绝对路径不再直通：必须落在宿主配置的 save_dir 内。
+        target = Path(str(filename)).expanduser()
+        if not target.is_absolute():
+            target = Path(self.save_dir) / target
+        base = Path(self.save_dir).resolve()
+        try:
+            resolved = target.resolve()
+            if os.path.commonpath([str(base), str(resolved)]) != str(base):
+                raise ValueError("路径超出截图保存目录")
+        except Exception as exc:
+            return {"success": False, "error": f"截图路径不被允许：{str(exc)[:120]}"}
+        os.makedirs(resolved.parent, exist_ok=True)
+        try:
+            data = page.screenshot(str(resolved))
+        except Exception as exc:
+            return {"success": False, "error": f"截图失败：{type(exc).__name__}: {str(exc)[:120]}"}
+        if not data or not resolved.exists() or resolved.stat().st_size == 0:
+            return {"success": False, "error": "截图未落盘（空文件或引擎返回空）"}
         return {
             "success": True,
-            "message": f"截图已保存 -> {filename}",
-            "path": filename,
+            "message": f"截图已保存 -> {resolved}",
+            "path": str(resolved),
             "bytes": len(data),
         }
 

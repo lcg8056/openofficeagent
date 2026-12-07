@@ -180,6 +180,36 @@ def _validate_plugin_zip(zip_path: str) -> tuple[bool, str]:
         return False, f"插件包结构异常：{type(exc).__name__}: {str(exc)[:120]}"
 
 
+def _safe_extractall(zf: zipfile.ZipFile, target: str) -> None:
+    """D4 止血（2026-12-07）：zip-slip 白名单解压。
+
+    逐个成员校验路径必须落在 target 内，禁止绝对路径/盘符/.. 穿越/符号链接，
+    全部通过后才写入；发现任一越界成员立即抛错（调用方据此中断安装）。
+    判据复用 _validate_plugin_zip，保持单一口径，不放宽。
+    """
+    target_root = os.path.realpath(target)
+    infos = zf.infolist()
+    if not infos or len(infos) > PLUGIN_MAX_FILES:
+        raise RuntimeError(f"插件包文件数异常（{len(infos)}）")
+    total = 0
+    for info in infos:
+        name = str(info.filename or "")
+        if name.startswith("/") or re.match(r"^[A-Za-z]:[\\/]", name) or ".." in Path(name).parts:
+            raise RuntimeError(f"插件包包含越界路径：{name[:120]}")
+        mode = (info.external_attr >> 16) & 0xFFFF
+        if stat.S_ISLNK(mode):
+            raise RuntimeError(f"插件包包含符号链接：{name[:120]}")
+        total += int(info.file_size or 0)
+        if total > PLUGIN_MAX_UNCOMPRESSED:
+            raise RuntimeError("插件包解压后体积超过 50MB 上限")
+        dest = os.path.realpath(os.path.join(target_root, name))
+        if dest != target_root and not dest.startswith(target_root + os.sep):
+            raise RuntimeError(f"插件包成员越界目标目录：{name[:120]}")
+    # 全部校验通过后再解压，避免"边校验边写入"的 TOCTOU 半写入状态。
+    for info in infos:
+        zf.extract(info, target_root)
+
+
 def _validate_plugin_permissions(permissions: Any) -> tuple[bool, str]:
     """permissions 不再死字段：未知权限与敏感权限一律拒绝自动安装。"""
     if permissions in (None, ""):
@@ -534,7 +564,7 @@ class PluginManager:
                 self.plugins_dir, ".install-" + uuid.uuid4().hex[:12])
             os.makedirs(staging, exist_ok=False)
             with zipfile.ZipFile(zip_path, "r") as zf:
-                zf.extractall(staging)
+                _safe_extractall(zf, staging)  # D4: zip-slip 白名单（不再裸 extractall）
             manifest_file = os.path.join(staging, "plugin.json")
             if not os.path.isfile(manifest_file):
                 raise RuntimeError("插件包缺少 plugin.json")
@@ -680,7 +710,7 @@ class PluginManager:
                     tmp_path = tmp.name
 
                 with zipfile.ZipFile(tmp_path, "r") as zip_ref:
-                    zip_ref.extractall(target_path)
+                    _safe_extractall(zip_ref, target_path)  # D4: zip-slip 白名单
 
                 os.unlink(tmp_path)
                 return

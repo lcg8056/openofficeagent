@@ -7,7 +7,8 @@
      用 few-shot 模板 + SDK 定义生成 plugin.json + main.py
   3. 自动校验：JSON 合法性 / 代码语法（py_compile）/ 入口类存在性
   4. 自动安全审计：复用 ops/audit 的高危模式扫描 + bandit（若安装）
-  5. 自动安装到 plugins/tools/<name>/ 并热加载（PluginManager）
+  5. D4 止血（2026-12-07）：只写 data/plugin_staging/<name>/ 隔离暂存区，
+     不落 plugins/、不热加载、禁止覆盖内置插件；须经人工审核后手动安装
   6. 可选：自动打包上传到插件市场（POST /api/plugins，进入审核）
 """
 
@@ -120,8 +121,9 @@ class PluginGeneratorTool(ToolPlugin):
 
     def get_description(self) -> str:
         return """
-插件生成工具：把用户的自然语言需求变成可用的新插件。
-- 调用用户自己的大模型生成插件代码，自动校验并安装到插件系统，可选上传到插件市场。
+插件生成工具：把用户的自然语言需求变成插件候选代码。
+- 调用用户自己的大模型生成插件代码并自动校验，结果写入隔离暂存区（不安装、不热加载、
+  不覆盖内置插件），须经人工审核后手动安装；可选上传到插件市场进入审核。
 - 参数: requirement(必需, 用户对插件功能的自然语言描述), publish_to_market(bool, 是否上传市场),
         author(可选, 作者名, 默认取当前用户)。
 - 适合场景：用户说"帮我做一个 xx 工具/插件"、现有工具不够用时。
@@ -252,9 +254,25 @@ class PluginGeneratorTool(ToolPlugin):
     # ---------- 内部：安装 ----------
 
     def _install(self, name: str, manifest: dict, code: str, author: str) -> str:
-        """写入 plugins/tools/<name>/ 并热加载，返回插件目录"""
-        plugin_dir = os.path.join(BASE_DIR, "plugins", "tools", name)
-        os.makedirs(plugin_dir, exist_ok=True)
+        """D4 止血（2026-12-07）：生成代码只落隔离暂存区，绝不覆盖内置、绝不热加载。
+
+        原实现直写 plugins/tools/<name>/ 且 makedirs(exist_ok=True)，提示注入可覆盖
+        内置插件并 load_plugin 热加载执行（供应链投毒 + 任意代码执行）。现改为：
+          1. 与内置/已安装插件同名 → 拒绝；
+          2. 代码只写 data/plugin_staging/<name>/，不进 plugins/、不进 sys.path；
+          3. 不调用 load_plugin / _reload_components，无自动热加载；
+          4. 需人工审核后手动搬运，返回 staging 路径与提示。
+        """
+        builtin_dir = os.path.join(BASE_DIR, "plugins", "tools", name)
+        if os.path.exists(builtin_dir):
+            raise ValueError(
+                f"插件名 {name!r} 与内置/已安装插件冲突，拒绝生成（禁止覆盖内置插件）")
+
+        staging_root = os.path.join(BASE_DIR, "data", "plugin_staging")
+        os.makedirs(staging_root, exist_ok=True)
+        plugin_dir = os.path.join(staging_root, name)
+        # exist_ok=False：已有同名暂存也拒绝，避免二次注入覆盖待审代码。
+        os.makedirs(plugin_dir, exist_ok=False)
         plugin_json = {
             "name": name,
             "version": manifest.get("version", "1.0.0"),
@@ -264,28 +282,16 @@ class PluginGeneratorTool(ToolPlugin):
             "license": "MIT",
             "dependencies": manifest.get("dependencies", []),
             "entry_point": "main.py:" + self._entry_class(code),
+            "staging_only": True,
+            "pending_review": True,
         }
         with open(os.path.join(plugin_dir, "plugin.json"), "w", encoding="utf-8") as f:
             json.dump(plugin_json, f, ensure_ascii=False, indent=4)
         with open(os.path.join(plugin_dir, "main.py"), "w", encoding="utf-8") as f:
             f.write(code)
 
-        # 热加载：重新发现并加载
-        if self._plugin_manager is not None:
-            try:
-                self._plugin_manager._discover_plugins()
-                self._plugin_manager.load_plugin(name)
-                logger.success(f"插件 {name} 已热加载")
-                # 刷新 Agent 工具注册表，新工具立即可用
-                engine = getattr(self, "agent_engine", None)
-                if engine is not None:
-                    try:
-                        engine._reload_components()
-                        logger.success(f"Agent 工具已刷新，{name} 立即可调用")
-                    except Exception as e:
-                        logger.warning(f"刷新 Agent 工具失败（重启后生效）: {e}")
-            except Exception as e:
-                logger.warning(f"热加载 {name} 失败（重启后生效）: {e}")
+        # D4：不热加载、不刷新 Agent 工具注册表。生成物须经人工审核后手动安装。
+        logger.info(f"插件 {name} 已生成到隔离暂存区（未安装、未加载）：{plugin_dir}")
         return plugin_dir
 
     @staticmethod
@@ -358,15 +364,16 @@ class PluginGeneratorTool(ToolPlugin):
             if "ToolPlugin" not in code:
                 return {"success": False, "error": "生成代码未继承 ToolPlugin（不符合 SDK）"}
 
-            # 4) 安装
+            # 4) 写入隔离暂存区（不安装、不热加载、不覆盖内置）
             plugin_dir = self._install(name, manifest, code, author)
 
             # 5) 可选上传市场
             result = {"success": True,
-                      "message": f"插件 {name} 已生成并安装",
+                      "message": f"插件 {name} 已生成到隔离暂存区，需人工审核后手动安装",
                       "plugin_name": name,
                       "plugin_dir": plugin_dir,
-                      "installed": True,
+                      "staged": True,
+                      "installed": False,
                       "publish_to_market": publish}
             if publish:
                 pub = self._publish_to_market(plugin_dir, name, author)
