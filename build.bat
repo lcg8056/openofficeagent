@@ -1,98 +1,98 @@
 @echo off
 chcp 65001 >nul
 REM ============================================================
-REM  æ™ºåŠ ä¸€é”®æ„å»ºè„šæœ¬ â€”â€” Windows
-REM  äº§ç‰©: installer\Output\æ™ºåŠ-Win64-1.0.3.zipï¼ˆå§‹ç»ˆï¼‰
-REM        installer\Output\æ™ºåŠ-Setup-1.0.3.exeï¼ˆè£…äº† Inno Setup 6 æ‰æœ‰ï¼‰
-REM  å‘å¸ƒå‰è‡ªåŠ¨æ‰§è¡Œäº¤ä»˜å«ç”Ÿæ ¡éªŒï¼šæ˜æ–‡å¯†é’¥/çœŸå®æ•°æ®å‘½ä¸­å³ä¸­æ­¢ï¼Œç¦æ­¢å‘å¸ƒã€‚
-REM  å‰ç½®: .venv + requirements-all.txtï¼ˆInno Setup 6 ä»… exe éœ€è¦ï¼‰
-REM  ç”¨æ³•: åŒå‡» build.batï¼ˆæˆ–å‘½ä»¤è¡Œè¿è¡Œï¼‰
+REM  ÖÇ°ì Ò»¼ü¹¹½¨½Å±¾ ¡ª¡ª Windows
+REM  ²úÎï: installer\Output\ÖÇ°ì-Win64-1.0.4.zip£¨Ê¼ÖÕ£©
+REM        installer\Output\ÖÇ°ì-Setup-1.0.4.exe£¨×°ÁË Inno Setup 6 ²ÅÓĞ£©
+REM  ·¢²¼Ç°×Ô¶¯Ö´ĞĞ½»¸¶ÎÀÉúĞ£Ñé£ºÃ÷ÎÄÃÜÔ¿/ÕæÊµÊı¾İÃüÖĞ¼´ÖĞÖ¹£¬½ûÖ¹·¢²¼¡£
+REM  Ç°ÖÃ: .venv + requirements-all.txt£¨Inno Setup 6 ½ö exe ĞèÒª£©
+REM  ÓÃ·¨: Ë«»÷ build.bat£¨»òÃüÁîĞĞÔËĞĞ£©
 REM ============================================================
 setlocal
 cd /d "%~dp0"
 
-echo [1/6] æ£€æŸ¥æ„å»ºç¯å¢ƒ...
-REM ğŸ”´ ç»Ÿä¸€å£å¾„ï¼šé¡¹ç›®å”¯ä¸€å…¥å£æ˜¯ .venvï¼ˆREADME/quickstart åŒå£å¾„ï¼‰ï¼›
-REM    å…¼å®¹æ—§ç‰ˆ venv ç›®å½•ï¼Œä½†ä¼˜å…ˆ .venvï¼Œé¿å…ä¸‰å¤„æ–‡æ¡£å„å†™ä¸€å¥—ã€‚
+echo [1/6] ¼ì²é¹¹½¨»·¾³...
+REM ?? Í³Ò»¿Ú¾¶£ºÏîÄ¿Î¨Ò»Èë¿ÚÊÇ .venv£¨README/quickstart Í¬¿Ú¾¶£©£»
+REM    ¼æÈİ¾É°æ venv Ä¿Â¼£¬µ«ÓÅÏÈ .venv£¬±ÜÃâÈı´¦ÎÄµµ¸÷Ğ´Ò»Ì×¡£
 set "PY=.venv\Scripts\python.exe"
 if not exist "%PY%" set "PY=venv\Scripts\python.exe"
 if not exist "%PY%" (
   echo.
-  echo æœªæ‰¾åˆ°è™šæ‹Ÿç¯å¢ƒï¼Œè¯·å…ˆæ‰§è¡Œ:
+  echo Î´ÕÒµ½ĞéÄâ»·¾³£¬ÇëÏÈÖ´ĞĞ:
   echo   py -3.12 -m venv .venv
   echo   .venv\Scripts\python.exe -m pip install -r requirements-all.txt
   echo.
   pause
   exit /b 1
 )
-echo   ä½¿ç”¨è§£é‡Šå™¨: %PY%
+echo   Ê¹ÓÃ½âÊÍÆ÷: %PY%
 
-echo [1b/6] å‘å¸ƒå‡†å…¥é—¸é—¨ï¼ˆåªè¯»æ ¡éªŒï¼šå·¥ä½œåŒºå¹²å‡€ + tag æŒ‡å‘ HEAD + ç‰ˆæœ¬é—¨ç¦ï¼‰...
+echo [1b/6] ·¢²¼×¼ÈëÕ¢ÃÅ£¨Ö»¶ÁĞ£Ñé£º¹¤×÷Çø¸É¾» + tag Ö¸Ïò HEAD + °æ±¾ÃÅ½û£©...
 "%PY%" tools\smoke\verify_release_readiness.py
 if errorlevel 1 (
   echo.
-  echo   [æ‹’ç»å‡ºåŒ…] å‘å¸ƒå‡†å…¥æœªé€šè¿‡ã€‚ç¦æ­¢ä»è„å·¥ä½œåŒºå‡ºåŒ…ã€‚
-  echo   å¤„ç†é¡ºåºï¼šå¹¶çº¿æ”¹åŠ¨å„è‡ªæäº¤ â†’ åˆå¹¶åˆ°å‘å¸ƒåˆ†æ”¯ â†’ è·‘å…¨é—¨ç¦ â†’ æ‰“ tag â†’ ä» tag å‡ºåŒ…ã€‚
-  echo   ç†ç”±è§ docs/DEPLOYMENT-COMMERCIAL.md ä¸ private-state/versioning/justifications/ã€‚
+  echo   [¾Ü¾ø³ö°ü] ·¢²¼×¼ÈëÎ´Í¨¹ı¡£½ûÖ¹´ÓÔà¹¤×÷Çø³ö°ü¡£
+  echo   ´¦ÀíË³Ğò£º²¢Ïß¸Ä¶¯¸÷×ÔÌá½» ¡ú ºÏ²¢µ½·¢²¼·ÖÖ§ ¡ú ÅÜÈ«ÃÅ½û ¡ú ´ò tag ¡ú ´Ó tag ³ö°ü¡£
+  echo   ÀíÓÉ¼û docs/DEPLOYMENT-COMMERCIAL.md Óë private-state/versioning/justifications/¡£
   pause
   exit /b 1
 )
 
-echo [2/6] é¢„ä¸‹è½½å¯é€‰èƒ½åŠ›å·¥å…·ï¼ˆcapcut-cli ä¾¿æºåŒ…ï¼Œå¤±è´¥ä¸é˜»æ–­ï¼‰...
+echo [2/6] Ô¤ÏÂÔØ¿ÉÑ¡ÄÜÁ¦¹¤¾ß£¨capcut-cli ±ãĞ¯°ü£¬Ê§°Ü²»×è¶Ï£©...
 "%PY%" installer\fetch_optional_tools.py
 
-echo [3/6] PyInstaller æ‰“åŒ…ä¸»ç¨‹åºï¼ˆdist\æ™ºåŠ\ï¼‰...
+echo [3/6] PyInstaller ´ò°üÖ÷³ÌĞò£¨dist\ÖÇ°ì\£©...
 "%PY%" -m PyInstaller installer\ooa.spec --noconfirm
 if errorlevel 1 (
-  echo PyInstaller ä¸»ç¨‹åºæ‰“åŒ…å¤±è´¥ï¼Œè¯·æŸ¥çœ‹ä¸Šæ–¹æ—¥å¿—
+  echo PyInstaller Ö÷³ÌĞò´ò°üÊ§°Ü£¬Çë²é¿´ÉÏ·½ÈÕÖ¾
   pause
   exit /b 1
 )
-REM ç¯å¢ƒæ­å»ºå™¨ç‹¬ç«‹ spec å•ç‹¬æ„å»ºï¼ˆç‹¬ç«‹è¿›ç¨‹ï¼Œç§’çº§ï¼›é¿å…åŒ spec å¤ç”¨æ¨¡å—å›¾Analyzeé‡å‹ä¾èµ–å¤šè€—1å°æ—¶ï¼‰
-echo [3b/6] PyInstaller æ‰“åŒ…ç¯å¢ƒæ­å»ºå™¨ï¼ˆç‹¬ç«‹è½»é‡ specï¼‰...
+REM »·¾³´î½¨Æ÷¶ÀÁ¢ spec µ¥¶À¹¹½¨£¨¶ÀÁ¢½ø³Ì£¬Ãë¼¶£»±ÜÃâÍ¬ spec ¸´ÓÃÄ£¿éÍ¼AnalyzeÖØĞÍÒÀÀµ¶àºÄ1Ğ¡Ê±£©
+echo [3b/6] PyInstaller ´ò°ü»·¾³´î½¨Æ÷£¨¶ÀÁ¢ÇáÁ¿ spec£©...
 "%PY%" -m PyInstaller installer\setup_environment.spec --noconfirm
 if errorlevel 1 (
-  echo   [è­¦å‘Š] ç¯å¢ƒæ­å»ºå™¨æ‰“åŒ…å¤±è´¥ï¼Œä½†ä¸»ç¨‹åºå·²å°±ç»ªï¼Œç»§ç»­ã€‚
+  echo   [¾¯¸æ] »·¾³´î½¨Æ÷´ò°üÊ§°Ü£¬µ«Ö÷³ÌĞòÒÑ¾ÍĞ÷£¬¼ÌĞø¡£
 )
 
-echo [4/6] å…å®‰è£…ä¾¿æºç‰ˆ zipï¼ˆä¸ä¾èµ– Inno Setupï¼Œå§‹ç»ˆäº§å‡ºï¼‰...
+echo [4/6] Ãâ°²×°±ãĞ¯°æ zip£¨²»ÒÀÀµ Inno Setup£¬Ê¼ÖÕ²ú³ö£©...
 if not exist "installer\Output" mkdir "installer\Output"
-"%PY%" installer\make_portable_zip.py 1.0.3
+"%PY%" installer\make_portable_zip.py 1.0.4
 if errorlevel 1 (
-  echo ä¾¿æºç‰ˆ zip ç”Ÿæˆå¤±è´¥
+  echo ±ãĞ¯°æ zip Éú³ÉÊ§°Ü
   pause
   exit /b 1
 )
 
-echo [4b/6] Inno Setup ç¼–è¯‘ exe å®‰è£…åŒ…ï¼ˆå¯é€‰ï¼Œæœªè£…åˆ™è·³è¿‡å¹¶è¯´æ˜ï¼‰...
+echo [4b/6] Inno Setup ±àÒë exe °²×°°ü£¨¿ÉÑ¡£¬Î´×°ÔòÌø¹ı²¢ËµÃ÷£©...
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" (
-  echo   [è·³è¿‡] æœªæ‰¾åˆ° Inno Setup 6ï¼Œexe å®‰è£…åŒ…ä¸ç”Ÿæˆã€‚
-  echo   ä¾¿æºç‰ˆ zip å·²äº§å‡ºï¼Œå¯ç›´æ¥å‘å¸ƒï¼›å¦‚éœ€ exe è¯·å®‰è£…ï¼š
+  echo   [Ìø¹ı] Î´ÕÒµ½ Inno Setup 6£¬exe °²×°°ü²»Éú³É¡£
+  echo   ±ãĞ¯°æ zip ÒÑ²ú³ö£¬¿ÉÖ±½Ó·¢²¼£»ÈçĞè exe Çë°²×°£º
   echo   https://jrsoftware.org/isinfo.php
   goto checksum
 )
 "%ISCC%" installer\installer.iss
 if errorlevel 1 (
-  echo   [è·³è¿‡] Inno Setup ç¼–è¯‘å¤±è´¥ï¼Œä½†ä¾¿æºç‰ˆ zip å·²äº§å‡ºï¼Œç»§ç»­ç”Ÿæˆæ ¡éªŒå’Œã€‚
+  echo   [Ìø¹ı] Inno Setup ±àÒëÊ§°Ü£¬µ«±ãĞ¯°æ zip ÒÑ²ú³ö£¬¼ÌĞøÉú³ÉĞ£ÑéºÍ¡£
 )
 
 :checksum
-echo [5/6] ç”Ÿæˆ SHA256 æ ¡éªŒå’Œï¼ˆå†™å…¥ installer\Output\SHA256SUMS.txtï¼‰...
+echo [5/6] Éú³É SHA256 Ğ£ÑéºÍ£¨Ğ´Èë installer\Output\SHA256SUMS.txt£©...
 "%PY%" installer\make_checksums.py installer\Output
 
-echo [6/6] äº¤ä»˜å«ç”Ÿæ ¡éªŒï¼ˆæ˜æ–‡å¯†é’¥/çœŸå®æ•°æ®ï¼Œå¤±è´¥å³ç¦æ­¢å‘å¸ƒï¼‰...
-"%PY%" tools\smoke\verify_delivery_hygiene.py dist\æ™ºåŠ
+echo [6/6] ½»¸¶ÎÀÉúĞ£Ñé£¨Ã÷ÎÄÃÜÔ¿/ÕæÊµÊı¾İ£¬Ê§°Ü¼´½ûÖ¹·¢²¼£©...
+"%PY%" tools\smoke\verify_delivery_hygiene.py dist\ÖÇ°ì
 if errorlevel 1 (
-  echo   äº¤ä»˜å«ç”Ÿæ ¡éªŒå¤±è´¥ï¼Œäº§ç‰©ç¦æ­¢å‘å¸ƒï¼›æ¸…ç†åé‡æ–°æ„å»ºã€‚
+  echo   ½»¸¶ÎÀÉúĞ£ÑéÊ§°Ü£¬²úÎï½ûÖ¹·¢²¼£»ÇåÀíºóÖØĞÂ¹¹½¨¡£
   pause
   exit /b 1
 )
 for %%z in (installer\Output\*.zip) do (
   "%PY%" tools\smoke\verify_delivery_hygiene.py "%%z"
   if errorlevel 1 (
-    echo   å‹ç¼©åŒ…å«ç”Ÿæ ¡éªŒå¤±è´¥ï¼Œç¦æ­¢å‘å¸ƒã€‚
+    echo   Ñ¹Ëõ°üÎÀÉúĞ£ÑéÊ§°Ü£¬½ûÖ¹·¢²¼¡£
     pause
     exit /b 1
   )
@@ -100,12 +100,12 @@ for %%z in (installer\Output\*.zip) do (
 
 echo.
 echo ============================================================
-echo  æ„å»ºå®Œæˆï¼å¯äº¤ä»˜äº§ç‰©ï¼ˆinstaller\Output\ï¼‰ï¼š
-for %%f in (installer\Output\*.zip installer\Output\*.exe) do echo    %%f  ï¼ˆ%~zf å­—èŠ‚ï¼‰
+echo  ¹¹½¨Íê³É£¡¿É½»¸¶²úÎï£¨installer\Output\£©£º
+for %%f in (installer\Output\*.zip installer\Output\*.exe) do echo    %%f  £¨%~zf ×Ö½Ú£©
 echo.
-echo  å‘å¸ƒï¼šæŠŠè¿™äº›äº§ç‰© + SHA256SUMS.txt ä½œä¸º GitHub Releases é™„ä»¶ä¸Šä¼ åˆ°
+echo  ·¢²¼£º°ÑÕâĞ©²úÎï + SHA256SUMS.txt ×÷Îª GitHub Releases ¸½¼şÉÏ´«µ½
 echo    https://github.com/lcg8056/openofficeagent/releases
-echo  æ ¡éªŒå’Œï¼šinstaller\Output\SHA256SUMS.txt
+echo  Ğ£ÑéºÍ£ºinstaller\Output\SHA256SUMS.txt
 echo ============================================================
 endlocal
 pause
