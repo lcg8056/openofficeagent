@@ -25,7 +25,6 @@
 from __future__ import annotations
 
 import os
-import time
 from typing import Any
 
 from sdk.plugin_base import ToolPlugin
@@ -52,7 +51,8 @@ class LeadWorkbench(ToolPlugin):
     def __init__(self) -> None:
         self.config: dict = {}
         self.max_batch: int = 10
-        self.min_interval: float = 1.0
+        # 真人快速节奏：默认 2 秒/目标（约 30/分钟），不是高速连点。
+        self.min_interval: float = 2.0
 
     def get_name(self) -> str:
         return "lead_workbench"
@@ -64,8 +64,9 @@ class LeadWorkbench(ToolPlugin):
         return (
             "合规获客工作台：scout_plan（只读线索采集）/ friend_plan（好友申请草稿，"
             "每次一条需确认）/ moment_plan（朋友圈文案草稿，不发布）/ "
-            "interact_plan（点赞/关注/评论/私信任务级授权：用户圈定目标≤10，一次确认后"
-            "串行真人式执行；评论/私信内容必须用户提供、系统不编造）。"
+            "interact_plan（点赞/关注/评论/私信任务级授权：用户圈定目标≤10，写一次内容，"
+            "一次确认后在单个浏览器会话内按真人节奏连续执行；单目标只点一次，"
+            "评论/私信内容必须用户提供、系统不编造）。"
             "不碰微信个人号协议，不批量群发、不风控对抗。"
         )
 
@@ -82,6 +83,7 @@ class LeadWorkbench(ToolPlugin):
                                 "enum": ["like", "follow", "comment", "dm"],
                                 "description": "interact_plan 用：点赞/关注/评论/私信"},
                 "targets": {"type": "array", "description": "用户圈定的目标 URL 列表，interact_plan 用，最多 10 个"},
+                "min_interval": {"type": "number", "description": "互动节奏间隔秒，默认 2 秒，最小 1 秒（固定节流，不随机规避）"},
                 "content": {"type": "string", "description": "评论/私信内容，必须由用户提供，系统不编造"},
                 "urls": {"type": "array", "description": "采集目标页面，scout_plan 用"},
                 "tenant_id": {"type": "string", "description": "租户 ID，线索隔离必填"},
@@ -97,7 +99,7 @@ class LeadWorkbench(ToolPlugin):
     def configure(self, config: dict) -> None:
         super().configure(config)
         self.max_batch = max(1, min(10, int(self.config.get("max_batch", 10) or 10)))
-        self.min_interval = max(1.0, float(self.config.get("min_interval", 1.0) or 1.0))
+        self.min_interval = max(1.0, float(self.config.get("min_interval", 2.0) or 2.0))
 
     def _scout(self, tenant_id: str, platform: str, urls: Any) -> dict:
         """只读采集：复用 web_lead_scout 真源，本插件不自己发请求。
@@ -134,12 +136,12 @@ class LeadWorkbench(ToolPlugin):
                   targets: Any, authorized: bool, content: str = "") -> dict:
         """点赞/关注/评论/私信任务级授权工作单。
 
-        🔴 设计：
-        - 用户圈定目标清单（≤10），一次授权覆盖本工作单内所有目标；
-        - 每个目标仍逐条调用 `EngagementSkill`，传 human_confirmed=授权标志，
-          不绕过核心五道闸（租户/白名单/确认/频控/profile_lock）；
-        - 串行执行、每目标一次即止、不概率化、不随机间隔规避、不群控；
-        - comment/dm 必须由用户提供内容，系统绝不编造（宪法 B1）；
+        🔴 设计（用户 2026-12-08 明确口径）：
+        - 用户圈定目标清单（≤10），评论/私信写一次内容复用给所有目标；
+        - 一次授权覆盖本工作单，**单个浏览器会话内按真人节奏连续处理**；
+        - 核心调用 `EngagementSkill.run_interaction_batch`，不绕过五道闸；
+        - 单目标只点一次/提交一次（防重复），任务内连续多目标（提生产力）；
+        - 固定节奏（默认 2 秒/目标），不概率化、不随机间隔规避、不群控；
         - 未授权时只返回预览，不执行任何点击/提交。
         """
         valid = ("like", "follow", "comment", "dm")
@@ -169,66 +171,76 @@ class LeadWorkbench(ToolPlugin):
             "human_confirmed": bool(authorized),
             "content_provided_by_user": needs_content,
             "boundary": (
-                "用户圈定目标、一次授权覆盖本工作单；逐条走核心五道闸，串行真人式"
-                f"{_label}，每目标一次即止；不概率化、不随机间隔规避、不群控、"
-                "不 auto_submit。" +
-                ("评论/私信内容由用户提供、系统不编造；未授权仍只填不提交。"
+                "用户圈定目标、一次授权覆盖本工作单；单浏览器会话内按固定真人节奏"
+                f"（{self.min_interval:.1f} 秒/目标）连续处理，逐条走核心五道闸；"
+                f"单目标只{_label}一次不重复，任务内连续多目标；"
+                "不概率化、不随机间隔规避、不群控、不 auto_submit。" +
+                ("评论/私信内容由用户提供一次、系统不编造；未授权仍只填不提交。"
                  if needs_content else "")
             ),
         }
         if not authorized:
             plan["needs_confirm"] = True
-            plan["note"] = "这是任务级授权预览；确认后将按清单串行执行，不逐条弹窗"
+            plan["note"] = ("这是任务级授权预览；确认后在一个浏览器会话内按真人节奏"
+                            "连续执行清单，不逐条弹窗")
             return {"success": True, **plan}
 
-        # 已授权：逐条交给核心执行器，不自己操作浏览器。
+        # 已授权：一次调用核心批量执行器，单会话按真人节奏连续处理。
         try:
             from gateway.engagement_skill import EngagementSkill
 
-            # 🔴 稳定性修复：核心默认频控 3次/60s 会拦截任务清单里第 4 个起的目标。
-            # 任务级授权的一次性提额：上限=本清单目标数，节奏仍由 min_interval 控制
-            # （每个目标至少 1 秒串行间隔），不是高速连点、不是无上限群发。
-            rate = {"max_per_minute": len(items), "window_seconds": 60}
-            # 独立频控桶：与手动单次动作分开计数；含目标数，避免不同规模任务挤占。
+            # 任务级授权频控：上限按"真人节奏"和"清单目标数"取较大者，
+            # 仍是固定节奏串行，不是高速连点、不是无上限群发。
+            human_rate = max(1, min(60, int(60 / self.min_interval)))
+            rate = {"max_per_minute": max(len(items), human_rate), "window_seconds": 60}
             bucket = f"{interaction}_task{len(items)}"
             skill = EngagementSkill(tenant_id=tenant_id, rate_config=rate,
                                     rate_bucket=bucket)
-            # 🔴 稳定性修复：核心会把 tenant_id 归一化为账号实际租户，
-            # 若与工作单声明的租户不一致，后续操作落到别的 scope（串号风险），
-            # 立即停止并如实报错，不静默继续执行。
             effective = getattr(skill, "tenant_id", "")
             if effective and str(effective) != str(tenant_id):
                 return {"success": False,
                         "message": "租户不一致：工作单=%s，账号实际=%s，已停止执行"
                                    % (str(tenant_id)[:40], str(effective)[:40])}
-            results = []
-            for idx, url in enumerate(items, 1):
-                try:
-                    if needs_content:
-                        # 评论/私信：内容原样来自用户，人只授权一次，提交由核心真人式完成。
-                        task_text = str(content).strip()
-                    else:
-                        task_text = f"对目标 {url} 执行一次「{_label}」"
-                    out = skill.run(
-                        interaction, platform, task_text,
-                        target_url=url, human_confirmed=True,
-                    )
-                    results.append({"index": idx, "url": url,
-                                    "success": bool(out.get("success")),
-                                    "draft_id": out.get("draft_id"),
-                                    # 🔴 稳定性修复：透出 error_code/error，
-                                    # 否则被频控/闸门拦掉时用户只看到"失败"不知原因。
-                                    "error_code": out.get("error_code"),
-                                    "error": out.get("error"),
-                                    "evidence": out.get("evidence")})
-                except Exception as exc:  # noqa: BLE001 - 单目标失败不影响其他
-                    results.append({"index": idx, "url": url, "success": False,
-                                    "error": f"{type(exc).__name__}: {str(exc)[:160]}"})
-                if idx < len(items):
-                    time.sleep(self.min_interval)
+            out = skill.run_interaction_batch(
+                interaction, platform, items,
+                content=str(content).strip() if needs_content else "",
+                human_confirmed=True, cadence_seconds=self.min_interval,
+            )
+            results = out.get("results") or []
             plan["results"] = results
-            plan["succeeded"] = sum(1 for r in results if r["success"])
-            return {"success": plan["succeeded"] > 0, **plan}
+            plan["succeeded"] = int(out.get("succeeded", sum(1 for r in results if r["success"])))
+            plan["cadence_seconds"] = out.get("cadence_seconds", self.min_interval)
+            plan["all_succeeded"] = bool(out.get("success"))
+            # 闸门/频控/崩溃前置失败，不能只回一个"失败"。
+            if out.get("error_code") and not results:
+                plan["rate_limited"] = None
+                if out.get("error_code") == "rate_limited":
+                    window = int(rate["window_seconds"])
+                    limit = int(rate["max_per_minute"])
+                    plan["rate_limited"] = {
+                        "count": len(out.get("targets") or []),
+                        "targets": out.get("targets") or [],
+                        "message": ("命中频控（%d 次/%d 秒）。请等待约 %d 秒后，"
+                                    "仅重试提示的目标；不要连续重试，也不要改成群发。"
+                                    % (limit, window, window)),
+                    }
+                return {"success": False, **plan, "error_code": out.get("error_code"),
+                        "message": out.get("error", "互动执行被拦截")}
+            # 结果级频控提示：明确等待时长和重试范围。
+            rate_hits = [r for r in results if r.get("error_code") == "rate_limited"]
+            if rate_hits:
+                window = int(rate["window_seconds"])
+                limit = int(rate["max_per_minute"])
+                plan["rate_limited"] = {
+                    "count": len(rate_hits),
+                    "targets": [r.get("url", "") for r in rate_hits],
+                    "message": (
+                        "%d 个目标命中频控（%d 次/%d 秒）。请等待约 %d 秒后，"
+                        "仅对这些目标重新提交本工作单；不要连续重试，也不要改成群发。"
+                        % (len(rate_hits), limit, window, window)
+                    ),
+                }
+            return {"success": bool(out.get("success")), **plan}
         except Exception as exc:  # noqa: BLE001
             return {"success": False, "message": "互动执行失败: " + str(exc)}
 

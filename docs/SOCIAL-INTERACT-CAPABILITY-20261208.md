@@ -42,16 +42,24 @@ INTERACTION_ACTIONS = {"like", "follow"}
    必须 `human_confirmed=True`。防止"一次授权变无人值守"。
 2. **不生成话术**：`_llm_draft()` 对 like/follow 直接返回用户给的目标描述，
    不让 LLM 编造互动内容。
-3. **一次点击即止**：`_run_browser()` 给轻互动专用提示——
-   "只点击一次目标对象的按钮，点完立即停止，不重复点击、不连续操作其他对象、不点发布按钮"。
-4. **不走 auto_submit**：白名单命中时发布类动作可走 `browser_kit.auto_submit`，
+3. **单目标不重复点，任务内连续做**：用户 2026-12-08 明确纠正——真人一分钟能点好几次，
+   "一次点击即止"若理解为整个任务只点一次就没有生产力。现改为：
+   `_run_one_in_session()` 只保证**同一目标不重复点**，任务内由
+   `run_interaction_batch()` 在**单个浏览器会话**里连续处理清单里的每个目标。
+4. **真人节奏**：默认 2 秒/目标（约 30/分钟），固定节流、可配置（1~30 秒），
+   不随机间隔规避、不高速连点；生产力来自不重开浏览器、不逐条弹窗、不疲劳漏条。
+5. **不走 auto_submit**：白名单命中时发布类动作可走 `browser_kit.auto_submit`，
    轻互动被显式排除——那会变成批量脚本。
-5. **状态回读验证**：`_verify_submit()` 用 `INTERACTION_HINTS`（已点赞/已关注/已取消/互相关注）
-   校验；读不到就如实报"未验证"，不谎报成功。
-6. **不入库线索**：只有 lead/dm/comment 成功才写线索库，点赞/关注不会污染线索。
-7. **频控仍在**：`tenant+platform+action` 滑动窗口（默认 3 次/分钟）照常生效。
+6. **状态回读验证**：`_verify_submit()` 用扩充后的 `INTERACTION_HINTS`
+   （已赞/取消点赞/已关注/取消关注/互相关注/liked/following 等 18 种）校验；
+   文本没命中时再读按钮 `aria-pressed`/title/class 做降级验证，回执标 `verified_by`。
+   读不到就如实报"未验证"，不谎报成功。
+7. **不入库线索**：只有 lead/dm/comment 成功才写线索库，点赞/关注不会污染线索。
+8. **频控仍在**：`tenant+platform+action` 滑动窗口照常生效；任务级授权的频控上限
+   按真人节奏与清单目标数取较大者，不是无上限群发。
 
-备份：`gateway/engagement_skill.py.bak_social_interact_1208`。
+备份：`gateway/engagement_skill.py.bak_social_interact_1208`、
+`gateway/engagement_skill.py.bak_batch_cadence_1208`。
 
 ---
 
