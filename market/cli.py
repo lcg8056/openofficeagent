@@ -8,11 +8,17 @@
     python -m market.cli delete <插件ID> [--url ...]
     python -m market.cli search <关键词> [--url ...]
     python -m market.cli top [--url ...]
+    python -m market.cli list-staged                # 列出暂存区待审插件
+    python -m market.cli install-staged <名称> --yes   # 人工审核后从暂存区安装
 """
 
 import argparse
 import json
+import os
+import re
+import shutil
 import sys
+import uuid
 
 import requests
 
@@ -20,6 +26,14 @@ from market.builder import build_plugin_zip
 from market.store import PluginStore
 
 DEFAULT_URL = "http://localhost:8765"
+
+# 仓库根（market/cli.py 的上一级）；暂存区与内置插件目录都锚定这里，不依赖 cwd
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STAGING_ROOT = os.path.join(BASE_DIR, "data", "plugin_staging")
+PLUGINS_ROOT = os.path.join(BASE_DIR, "plugins")
+
+# 与 plugin_generator._validate_name 同口径：字母开头，仅字母数字下划线连字符，防路径注入
+_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{2,63}$")
 
 
 # ---------- 服务端 ----------
@@ -133,6 +147,100 @@ def cmd_top(args):
         )
 
 
+# ---------- 暂存区安装（U5 断头路修复：生成 → 暂存 → 人工审核 → 安装） ----------
+
+def _staged_items():
+    """读暂存区：返回 [(名称, 版本, 描述, 目录)]，损坏条目如实标注。"""
+    items = []
+    if not os.path.isdir(STAGING_ROOT):
+        return items
+    for name in sorted(os.listdir(STAGING_ROOT)):
+        plugin_dir = os.path.join(STAGING_ROOT, name)
+        manifest_path = os.path.join(plugin_dir, "plugin.json")
+        if not os.path.isfile(manifest_path):
+            items.append((name, "?", "⚠ 缺 plugin.json，不是合法暂存插件", plugin_dir))
+            continue
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            items.append((str(data.get("name", name)),
+                          str(data.get("version", "?")),
+                          str(data.get("description", "")),
+                          plugin_dir))
+        except Exception as e:
+            items.append((name, "?", f"⚠ plugin.json 解析失败: {e}", plugin_dir))
+    return items
+
+
+def cmd_list_staged(args):
+    items = _staged_items()
+    if not items:
+        print("暂存区为空（data/plugin_staging/）")
+        return
+    print(f"暂存区待审插件 {len(items)} 个：")
+    for name, version, desc, plugin_dir in items:
+        print(f"  - {name}  v{version}  {desc[:40]}")
+        print(f"      目录: {plugin_dir}")
+    print("\n审核方式：打开目录人工阅读 main.py 与 plugin.json，")
+    print("确认无恶意代码后执行 install-staged <名称> --yes 完成安装。")
+
+
+def cmd_install_staged(args):
+    name = args.name
+    if not _NAME_RE.fullmatch(name):
+        print(f"[ERR] 非法插件名 {name!r}（仅允许字母开头的字母/数字/_/-，防路径注入）")
+        sys.exit(1)
+    if not args.yes:
+        print("[ERR] 安装生成代码前必须人工审核。请先阅读暂存目录里的 main.py，")
+        print("      确认无恶意代码后加 --yes 重新执行。")
+        sys.exit(1)
+
+    plugin_dir = os.path.join(STAGING_ROOT, name)
+    manifest_path = os.path.join(plugin_dir, "plugin.json")
+    main_path = os.path.join(plugin_dir, "main.py")
+    if not (os.path.isfile(manifest_path) and os.path.isfile(main_path)):
+        print(f"[ERR] 暂存区不存在完整插件 {name}（需同时含 plugin.json 与 main.py）")
+        sys.exit(1)
+
+    # 与内置/已安装插件同名 → 拒绝（同 plugin_generator 生成时口径，双保险）
+    target = os.path.join(PLUGINS_ROOT, "tools", name)
+    if os.path.exists(target):
+        print(f"[ERR] plugins/tools/{name} 已存在，拒绝覆盖内置/已安装插件")
+        sys.exit(1)
+
+    from core.plugin_manager import PluginManager
+    pm = PluginManager(plugins_dir=PLUGINS_ROOT, autoload=False)
+    if pm._manifest_cache.get(name):
+        print(f"[ERR] 插件名 {name} 与已发现插件冲突，拒绝安装")
+        sys.exit(1)
+
+    # 原子落地：先搬走旧占位（理论不存在），rename 失败回滚
+    backup = None
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            manifest = json.load(f)
+        manifest.pop("staging_only", None)
+        manifest.pop("pending_review", None)
+        with open(manifest_path, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, ensure_ascii=False, indent=4)
+
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        backup = target + ".bak-" + uuid.uuid4().hex[:8]
+        os.rename(plugin_dir, target)
+        pm._discover_plugins()
+        if pm.load_plugin(name) is None:
+            raise RuntimeError("插件已落地但加载失败，已回滚")
+        print(f"[OK] 插件 {name} 已从暂存区安装并加载成功: {target}")
+        print("     重启智办后可在所有场景使用（当前进程已加载）。")
+    except Exception as exc:
+        if os.path.isdir(target) and not os.path.isdir(plugin_dir):
+            shutil.move(target, plugin_dir)  # 回滚：搬回暂存区
+        if backup and os.path.isdir(backup):
+            shutil.rmtree(backup, ignore_errors=True)
+        print(f"[ERR] 安装失败：{type(exc).__name__}: {str(exc)[:200]}（暂存区已还原）")
+        sys.exit(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description="智办 插件市场工具")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -178,6 +286,17 @@ def main():
     p.add_argument("--limit", type=int, default=10)
     p.add_argument("--url", default=DEFAULT_URL)
     p.set_defaults(func=cmd_top)
+
+    # list-staged
+    p = sub.add_parser("list-staged", help="列出暂存区待审插件")
+    p.set_defaults(func=cmd_list_staged)
+
+    # install-staged
+    p = sub.add_parser("install-staged", help="人工审核后从暂存区安装插件")
+    p.add_argument("name", help="暂存插件名称（见 list-staged）")
+    p.add_argument("--yes", action="store_true",
+                   help="确认已人工审核该插件代码（不带此参数拒绝安装）")
+    p.set_defaults(func=cmd_install_staged)
 
     args = parser.parse_args()
     args.func(args)
