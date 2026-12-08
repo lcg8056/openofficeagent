@@ -132,23 +132,30 @@ class TabsTool(ToolPlugin):
             url = (kwargs.get("url") or "").strip()
             title = (kwargs.get("title") or "").strip()
             try:
-                from core.browser_engine import BrowserEngine
+                # 🔴 2026-12-08 视频站分流：优先走主窗口统一工厂（视频站用
+                # WebView2 Edge 内核，普通页 QWebEngine），保证 Agent 建的
+                # 抖音等视频标签页同样可播；主窗口不在时回退直建 QWebEngine。
+                mw = self._main_window
+                factory = getattr(mw, "_make_browser_page", None) if mw is not None else None
 
                 # 复用主窗口会话创建逻辑
                 session_id = "default"
-                if self._main_window is not None and hasattr(self._main_window, "session_manager"):
-                    sel = getattr(self._main_window, "session_selector", None)
+                profile = None
+                if mw is not None and hasattr(mw, "session_manager"):
+                    sel = getattr(mw, "session_selector", None)
                     session_id = sel.currentText() if sel and sel.currentText() else "default"
-                    profile = self._main_window.session_manager.create_profile(session_id)
+                    profile = mw.session_manager.create_profile(session_id)
+
+                if callable(factory):
+                    new_page = factory(url or None)
                 else:
-                    profile = None
-                # 🔴 BrowserEngine.__init__ 只接受 (parent, profile)：旧版多传
-                # session_id 必然 TypeError，new 从未真正建出标签页。
-                new_page = BrowserEngine(profile=profile)
+                    from core.browser_engine import BrowserEngine
+                    # 🔴 BrowserEngine.__init__ 只接受 (parent, profile)：旧版多传
+                    # session_id 必然 TypeError，new 从未真正建出标签页。
+                    new_page = BrowserEngine(profile=profile)
                 new_page.session_id = session_id
-                # 权限人工闸门：主窗口提供 handler 就注入；缺失时 BrowserEngine
-                # 自身 fail-closed（无 handler 即拒绝），不静默放行。
-                mw = self._main_window
+                # 权限人工闸门：主窗口提供 handler 就注入；缺失时引擎自身
+                # fail-closed（无 handler 即拒绝），不静默放行。
                 wire = getattr(mw, "_wire_browser_permissions", None)
                 if callable(wire):
                     try:

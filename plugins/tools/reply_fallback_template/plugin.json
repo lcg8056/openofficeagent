@@ -1,0 +1,14 @@
+{
+  "name": "reply_fallback_template",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "话术兜底与工作流模板库：借鉴竞品「无答案→话术回归→禁模糊回复」结构，产出可确认的回复草案与标准工作单模板；只生成草案，不自动对外发送",
+  "author": "智办",
+  "license": "MIT",
+  "dependencies": [],
+  "entry_point": "main.py:ReplyFallbackTemplate",
+  "default_config": {
+    "template_dir": "~/OOAWorkspace/reply_templates",
+    "max_chars": 30
+  }
+}

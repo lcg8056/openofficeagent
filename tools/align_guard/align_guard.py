@@ -52,6 +52,13 @@ PUBLIC_WHITELIST_FILES = {
     # RELEASE_NOTES.md 是 GUI 运行时版本源 + 安装包随附说明，必须入库受版本门禁校验。
     # 判据改动理由见 private-state/versioning/justifications/2026-12-02-version-guard-intro.json
     "RELEASE_NOTES.md",
+    # 🔴 2026-12-08 白名单与现实对齐（justification）：以下 4 个文件在 v1.0.1/v1.0.3
+    # 发布时已作为公开 docs/installer 内容入库（HEAD 412edb5 实测含），属交付/路线图
+    # 文档而非核心实现，补录白名单使判据与已发布现实一致，不引入任何新文件放行。
+    "docs/Agent Browser - 完整项目开发文档.md",
+    "docs/Open Office Agent 进化路线图：个人 Agent 操作系统.md",
+    "installer/RELEASE_1.0.1_交付清单.md",
+    "installer/RELEASE_1.0.1_出包操作清单_待用户执行.md",
 }
 # 白名单前缀内仍需排除（含核心源码的文档 / 生成脚本等）
 PUBLIC_DENY = [

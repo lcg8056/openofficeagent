@@ -10,7 +10,7 @@
 ```bash
 python -m market.cli serve --port 8765
 # 或
-python market/server.py --port 8765
+python market/server.py --port 8765 --token <你的管理令牌>
 ```
 
 启动后：

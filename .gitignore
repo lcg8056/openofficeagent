@@ -141,3 +141,6 @@ config.json.bak*
 /_local_*.py
 /_patch_*.py
 /data/plugin_staging/
+
+/_boot_audit_*/
+/归集前门禁.bat

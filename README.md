@@ -119,7 +119,7 @@ class MyTool(ToolPlugin):
 ## 插件市场部署（独立）
 
 ```bash
-python market/server.py --port 8765
+python market/server.py --port 8765 --token <你的管理令牌>
 # GET  http://127.0.0.1:8765/api/plugins         列表
 # GET  http://127.0.0.1:8765/api/search_semantic 语义检索
 # POST /api/plugins                               上传（zip / multipart）

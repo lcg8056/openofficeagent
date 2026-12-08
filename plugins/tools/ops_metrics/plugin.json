@@ -1,0 +1,13 @@
+{
+  "name": "ops_metrics",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "数据罗盘：从已有任务账本与执行记录生成脱敏统计报告（执行量/成功率/人工接管率），只产出报告文件，不改现有界面与核心逻辑",
+  "author": "智办",
+  "license": "MIT",
+  "dependencies": [],
+  "entry_point": "main.py:OpsMetrics",
+  "default_config": {
+    "report_dir": "~/OOAWorkspace/reports"
+  }
+}

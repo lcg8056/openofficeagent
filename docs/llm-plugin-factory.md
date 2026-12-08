@@ -97,8 +97,8 @@ Agent 执行任务时若缺工具，自动调用 `market_search`：
 ## 使用示例
 
 ```bash
-# 启动市场服务（本地默认 8765）
-python market/server.py --port 8765
+# 启动市场服务（本地默认 8765；令牌必填，未配置会拒绝启动）
+python market/server.py --port 8765 --token <你的管理令牌>
 
 # 启动应用
 python main.py

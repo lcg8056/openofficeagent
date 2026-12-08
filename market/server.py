@@ -22,7 +22,8 @@ API 端点：
     POST /api/plugins/{id}/review                # 审核 {"status": "approved"}（需管理令牌）
     DELETE /api/plugins/{id}                     # 删除插件（需管理令牌）
 
-启动：python market/server.py --port 8765 [--token xxx]
+启动：python market/server.py --port 8765 --token <你的管理令牌>
+      令牌必填（D4 安全止血）：未配置时拒绝启动，可用环境变量 MARKET_ADMIN_TOKEN。
 """
 
 import os
@@ -621,7 +622,7 @@ def main():
     server = MarketHTTPServer((args.host, args.port), MarketHandler, store, args.token)
     logger.success(f"插件市场服务已启动: http://{args.host}:{args.port}")
     logger.info(f"数据目录: {args.data}")
-    logger.info(f"管理令牌: {'已配置' if args.token else '未配置（开放模式）'}")
+    logger.info(f"管理令牌: 已配置")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

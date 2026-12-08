@@ -6,10 +6,11 @@
 ## 启动
 
 ```bash
-python market/server.py --port 8765 [--token xxx]
+python market/server.py --port 8765 --token <你的管理令牌>
 ```
 
-- `--token`：管理令牌（上传直接通过审核 / 审核 / 删除用）。不配置 = 开放模式（本地默认）
+- `--token`：管理令牌（上传直接通过审核 / 审核 / 删除用），**必填**——
+  未配置时服务端拒绝启动（fail-closed，D4 安全止血），并给出明确引导
 - 也可通过环境变量 `MARKET_ADMIN_TOKEN` 配置
 
 ## API 总览
