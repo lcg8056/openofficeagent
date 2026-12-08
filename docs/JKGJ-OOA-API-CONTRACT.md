@@ -144,9 +144,69 @@ Base：`https://www.quannengguanjia.com.cn`
 
 客户端只有服务端返回成功后才写本地缓存；服务端未上线时如实失败，不伪造好友。
 
+### 1.3.3 `GET /api/ooa/private/snapshot?since=<cursor>&include_messages=<0|1>` — 账号私有快照 P0/P2（已实现，待部署）
+
+请求头：Bearer。身份只取 JWT `sub`，服务端所有行按 `owner_uid=JWT sub` 过滤；客户端自报归属一律不采信，跨用户返回空分区而不是"存在但无权"。
+
+返回信封：
+
+```json
+{"code":0,"data":{"account_key":"jkgj:42","cursor":5,"partial":false,
+  "bindings":[{"binding_ref":"<不可逆短引用>","account_label":"工作微信","binding_ref_tail":"BEEFCA","is_default":true,"bound_at":1700000000,"status":"active","version":3}],
+  "sessions":[{"channel":"wechat","session_ref":"<短引用>","contact_masked":"张三","last_text_masked":"在吗","last_ts":1700000100,"source":"conversations.db::turns","origin_channel":"wechat","actor_type":"human","version":5}],
+  "grants":[],"work_orders":[],"friends":[],"messages":[],
+  "notice":"账号快照含摘要；P2 正文为服务端字段级加密（非端到端），微信代理启动仍需本机一次性码+只读核对。"}}
+```
+
+判据：
+
+- `since=0` 返回全量（含 `friends`）；`since>0` 只回 `version>since` 的增量，不再重复带好友全量。
+- `include_messages=1` 才解密并返回 `messages`；默认不返回正文。每条消息含 `message_uuid / channel / origin_channel / session_ref / role / text / at / actor_type / external_send / scenario_kind / status / version`。
+- 绑定只回用户备注、不可逆 `binding_ref` 与 6 位尾号，**不回 binding_uuid / wxid / uin / 手机号**。
+- 会话只回脱敏最后一句，来源 `channel/source` 由服务端校验，微信原始聊天正文 / OCR 截图 / 窗口特征永不入库。
+- 新设备能看到"账号已绑定"摘要，但启动微信代理仍必须有本机一次性码 + 只读核对证明。
+- 精确建表 `ooa_private_wechat_binding / ooa_private_session_index / ooa_private_consent_grant / ooa_private_work_order / ooa_private_sync_cursor / ooa_private_message`，不改 User 表。
+
+服务端实现：`private-docs/jkgj-ooa-api/routes_ooa_private_api.py`（部署路径 `routes/ooa_private_api.py`）；注册补丁 `deploy_private_p0_patch.py`。
+
+### 1.3.4 P1 带版本号写入回传（已实现，待部署）
+
+统一前缀 `/api/ooa/private/*`，Bearer；身份只取 JWT `sub`。客户端不传 `owner_uid`，也不自报 `version`；服务端对同一账号维护全局单调递增版本，按唯一键 upsert，成功返回新 `version`。同一内容重复写只更新同一行，不产生第二份。
+
+| 接口 | 关键请求字段 | 服务端收口 |
+| --- | --- | --- |
+| `POST /binding/upsert` | `client_uuid`、`account_label`、`binding_ref_tail`、`is_default`、`bound_at`、`status` | `client_uuid` 哈希后存 `binding_uuid`；`status ∈ {active, deleted}`；标签/尾号脱敏 |
+| `POST /session/upsert` | `channel`、`session_ref`、`contact_masked`、`last_text_masked`、`last_ts`、`source`、`origin_channel`、`actor_type`、`status` | `channel` 只允许 `wechat/im`；`source` 由服务端固定；微信来源强制 `origin_channel=wechat` |
+| `POST /work-order/upsert` | `task_uuid`、`objective_masked`、`target`、`risk_level`、`status`、`receipt_masked` | `target ∈ {browser,wechat,desktop,im}`；`status ∈ {pending,running,done,failed,canceled,need_human}`；目标/风险非法时保守回落 |
+| `POST /sync/ack` | `device_id`、`cursor` | 只记录本账号该设备的游标，不回写别的设备 |
+
+客户端对接：`core/private_snapshot.py` 的 `push_*`（同步写入）与 `enqueue_*`（本地 JSONL 持久队列）；后台线程 `flush_push_queue()` 逐条 flush。**离线或服务端拒绝时事件保留并带原因，不静默丢弃、不谎报已同步**。
+
+### 1.3.5 P2 智聊站内正文加密同步（已实现，待部署）
+
+`POST /api/ooa/private/message/upsert`：
+
+```json
+{"message_uuid":"<本机消息ID>","channel":"im","origin_channel":"im|wecom_kf",
+ "contact":"<会话对象>","role":"customer|assistant|owner|user","text":"正文",
+ "at":1700000123,"actor_type":"human|agent","external_send":false,
+ "scenario_kind":"ecommerce","status":"sent"}
+```
+
+红线：
+
+- `channel != "im"` 一律拒绝：微信个人号消息、OCR 截图、窗口特征、凭证永不进正文表。
+- `origin_channel` 只允许 `im` / `wecom_kf`；来源由本机 `bindings.json` 判据决定，消息自称无效。
+- 正文用 `OOA_PRIVATE_DATA_KEY`（hex/base64 32 字节）做 AES-GCM 字段级加密；密钥未配置或格式错返回 503，**不写明文**。
+- AAD 绑定 `uid|session_ref|message_uuid|role|actor_type`；结构化审计字段明文，正文密文。
+- 🔴 这是**服务端字段级加密，不是端到端加密**：服务端在授权服务内可解密；客户端必须明示这一边界，不得宣称"只有用户能看"。
+- 快照合并按 `message_uuid` 幂等；本机已存在的终态消息不被远端旧状态覆盖。
+
+验收：`verify_private_snapshot_p0_1207.py` 41/41、`verify_private_snapshot_p1_p2_1207.py` 55/55。均未做生产部署与真机跨设备目视。
+
 ### 1.4 `GET /api/ooa/orders?status=&limit=&offset=` — 订单列表
 
-请求头：Bearer。服务端按 `current_user.id` 过滤，**禁止跨用户/跨租户**。
+请求头：Bearer。服务端按 `current_user.id` 过滤，**禁止跨用户/跨账号**。
 返回：
 ```json
 {"code":0,"data":{"items":[{"id":9001,"subject":"上门快修","status":"serving",

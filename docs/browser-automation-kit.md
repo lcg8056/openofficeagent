@@ -153,6 +153,24 @@ fill_form(page, {"姓名":"张三", "手机号":"13800138000", "城市":"上海"
 
 验证：`tools/smoke/verify_cross_agent_operation_1207.py` **29/29**；本地真浏览器端到端 `verify_cross_agent_e2e_1207.py` **6/6**；`verify_page_adapter_1207.py` **42/42**、`verify_browser_agent_defects_1206.py` **88/88**、`regression.py` **7/7**（含 example.com 公开只读场景）。真实电商后台登录态与真机平台目视仍需用户授权后逐站确认，不把离线回归冒充真机通过。
 
+### 任务级持续执行账本（一句话一路执行到底）
+
+- `core/browser_task_state.py` 是任务级进度与完成判据真源：启动时从一句话派生执行清单（目标 URL / 读取提取 / 填表 / 点击 / 提交 / 弹窗 / 媒体），每步写证据，`done` 前逐项核验；缺项就驳回 `done`，连续驳回 3 次仍不达标则如实降级失败，不谎报完成。
+- `run_headless.py` 每步把 `page_adapter` 的 `media / uploads / dialogs / gate_signals / frames / blocked_frames` 完整复制进 LLM 快照；输入裁剪优先保留这些硬信号，只砍正文与普通 DOM。
+- 按文字点击彻底切换到统一适配层：顶层 DOM / Shadow DOM 用真实鼠标点击，同源 iframe 用适配层单步点击并标记 `degraded=cross_root_dom_click`，后续必须回读确认。跨域 iframe 仍只上报 `blocked_frames`，不假装看得见。
+- `dialog` 不再自动确认：只移交真人（`browser_kit._a_dialog` 返回 `need_human`），升级为统一接管信号，账本记 `human_takeover` 后才允许 `done`。`human_takeover.detect_page()` 同时消费 `gate_signals` 中的扫码 / 验证码 / 支付 / 条款信号。
+- 新增 `media_ready` / `table` 动作；复合任务自动把步骤预算提升到 `browser.continuation_max_steps`（默认 30），仍受失败状态机与空转熔断约束。
+- 验证：`tools/smoke/verify_browser_task_continuity_1207.py` **37/37**（含真 Playwright 本地夹具「打开 → 跨根点击 → 读取 → done」端到端）。真实平台目视与登录态验收未做，不把离线夹具冒充真站通过。
+
+### 执行期易错点第二轮检修
+
+- 🔴 风险闸门口径统一：`run_headless.py` 旧实现直接调 `action_guard.risk_label`，绕过 `agent_runtime.risk_gate` 的宪法硬判据；现在宪法禁止（如 `evaluate` 内 `fetch`）无论 `allow_high_risk` 与否都硬阻断。`dialog` 只是移交真人的只读动作，不再被当作高风险写动作误拦。
+- 任务账本只反映当前页：离开登录/弹窗页后不再用旧 `gate_signals` / `dialogs` 阻断 `done`；历史信号仍进 `all_signals_seen` 供审计。按 selector 点击「提交」时，从快照目标文案补记 `submit` 证据，避免误驳回。本地路径 URL 验收兼容 `%xx` 编码。
+- `local_planner` 修掉两处高频误判：URL 不再吞掉紧跟的中文动词；「点击详情按钮，然后告诉我结果」只取「详情按钮」作为可见文案，不再把整句当按钮名。
+- `answer_selfcheck` 补上「任务未完成」这一最常见如实失败表述；Agent 如实报未完成时一次收尾、`ok=False`，不再被反复驳回耗尽步骤。
+- 跨根读写补齐：`extract` / `extract_all` 优先走 `page_adapter` 跨根抽取；`fill` 在顶层 locator 找不到时降级适配层单步填写并标 `degraded`；`wait` 对跨根元素轮询 `exists`，不再必然超时。
+- 验证：`tools/smoke/verify_browser_execution_defects_1207.py` **22/22**。同时把 `verify_page_adapter_1207.py` 中 `exists()` 判据改为真实 bool，消除 `bool(dict)=True` 的假通过。
+
 ### 文件上传（upload）用法与边界
 
 - **headless（Playwright）**：真上传。参数 `path`（单文件）或 `paths`（多文件）、`selector`（`<input type=file>` 的 CSS；留空自动探测第一个）、`index`（第几个文件框）。文件必须是本机真实存在的绝对路径，不存在会明确拒绝。

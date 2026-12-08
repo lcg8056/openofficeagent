@@ -168,7 +168,9 @@ class BrowserKitTool(ToolPlugin):
             "scroll(滚动) / extract(抽取) / upload(文件上传) / download(下载文件) / "
             "form_detect(识别表单字段) / form_plan(试映射不写入) / "
             "auto_submit(白名单站点全自动提交+回执校验) / "
-            "human_type(逐字打字,像真人) / human_click(鼠标轨迹点击,像真人)。"
+            "human_type(逐字打字,像真人) / human_click(鼠标轨迹点击,像真人) / "
+            "place_cards(逐条读当前页可见商家卡片的店名/电话/地址,用于高德等本地生活站) / "
+            "video_cards(逐条读当前页可见作品卡片的标题/作者/互动数据,用于抖音等视频站)。"
             "填表优先用 form_fill 的 smart 模式传语义字段（如 data={\"姓名\":\"张三\"}），"
             "自动识别类型并回读校验；需要真人节奏时用 human_type/human_click（默认 UI 层操作，不用 API）。"
         )
@@ -181,8 +183,10 @@ class BrowserKitTool(ToolPlugin):
                     "inspect", "click", "fill", "form_fill", "form_detect", "form_plan", "auto_submit",
                     "human_type", "human_click",
                     "select", "check", "screenshot", "wait", "login", "iframe",
-                    "dialog", "table", "scroll", "extract", "upload", "download"]},
+                    "dialog", "table", "scroll", "extract", "upload", "download",
+                    "place_cards", "video_cards"]},
                 "selector": {"type": "string", "description": "CSS 选择器"},
+                "limit": {"type": "integer", "description": "place_cards / video_cards 最多读几条可见卡片（默认30）"},
                 "text": {"type": "string", "description": "元素可见文字（点击/等待用）"},
                 "value": {"type": "string", "description": "填入/选择的值"},
                 "media_ready": {"type": "boolean", "description": "wait 时等待可见视频/音频就绪"},
@@ -1090,5 +1094,56 @@ class BrowserKitTool(ToolPlugin):
         except Exception as e:
             return {"success": False, "action": "evaluate", "error": str(e)[:300]}
 
+    def _a_place_cards(self, page, selector="", limit=30, **kw) -> dict:
+        """逐条读取当前页面可见的商家卡片（高德等本地生活站）。
+
+        真人浏览路径：页面已由 Agent 打开并搜索好，本动作只读可见文本，
+        不调接口、不批量、不自动拨号、不落盘。无结果如实报。
+        """
+        try:
+            from core import map_places
+            js = map_places.extract_card_js(selector=selector, limit=limit)
+            val = self._eval(page, js) or {}
+            texts = [str(x) for x in (val.get("values") or [])]
+            result = map_places.normalize_cards(texts)
+            return {
+                "success": bool(result.get("ok")),
+                "action": "place_cards",
+                "count": result.get("count", 0),
+                "places": result.get("places", []),
+                "skipped_no_phone": result.get("skipped_no_phone", 0),
+                "source_url": str(val.get("url") or "")[:300],
+                "error": result.get("reason", ""),
+            }
+        except Exception as e:
+            return {"success": False, "action": "place_cards",
+                    "error": f"{type(e).__name__}: {str(e)[:200]}"}
+
+    def _a_video_cards(self, page, selector="", limit=30, **kw) -> dict:
+        """逐条读取当前页可见的作品卡片（抖音等视频站）。
+
+        真人一页页翻看路径：本动作只读当前可见 DOM 文本，
+        不调接口、不读接口响应、不批量、不落盘、不绕过登录/风控。
+        互动数字原样提取不换算；读不到如实报。
+        """
+        try:
+            from core import video_cards
+            js = video_cards.extract_card_js(selector=selector, limit=limit)
+            val = self._eval(page, js) or {}
+            texts = [str(x) for x in (val.get("values") or [])]
+            result = video_cards.normalize_cards(texts)
+            return {
+                "success": bool(result.get("ok")),
+                "action": "video_cards",
+                "count": result.get("count", 0),
+                "videos": result.get("videos", []),
+                "skipped": result.get("skipped", 0),
+                "source_url": str(val.get("url") or "")[:300],
+                "error": result.get("reason", ""),
+            }
+        except Exception as e:
+            return {"success": False, "action": "video_cards",
+                    "error": f"{type(e).__name__}: {str(e)[:200]}"}
+
     def on_load(self):
-        logger.info("浏览器工具箱 browser_kit 已加载（20 个 action）")
+        logger.info("浏览器工具箱 browser_kit 已加载（22 个 action）")

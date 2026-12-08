@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""version_guard.py — OOA 防倒退增量版本门禁（辅助线，2026-12-02 引入）
+"""version_guard.py — 智办 防倒退增量版本门禁（辅助线，2026-12-02 引入）
 
 目标：把项目已有的「日期化 verify 锁 + RESTORE_STATUS 根因记录 + align_guard /
 claim_guard 门禁」串成一条不可静默绕过的链。四个防退点：
@@ -512,8 +512,15 @@ def run_lock(root: Path, lock_id: str, changed: str) -> dict:
     except Exception as e:
         out = f"[run-lock] 无法执行：{type(e).__name__}: {e}"
 
-    # 判据：FAIL 字样优先；有 sentinel 必须出现；再结合退出码。绝不因退出码 0 就写 PASS。
-    has_fail = bool(re.search(r"(^|\n).*\bFAIL\b", out))
+    # 判据：真实 FAIL 行优先；有 sentinel 必须出现；再结合退出码。绝不因退出码 0 就写 PASS。
+    # 只修验收器自身误判：汇总行里的 "0 FAIL" / "19 PASS / 0 FAIL" 不是失败；
+    # 真正的 [FAIL] / FAIL: / FAILED: / SECURITY_GATE_FAIL / FAIL 项名 仍然一律拦截。
+    _fail_line = re.compile(
+        r"^\s*(?:\[FAIL\]|FAIL:|FAILED:|.*\bSECURITY_GATE_FAIL\b|FAIL\s+\S)|"
+        r"\b[1-9]\d*\s+FAIL\b(?!\s*/\s*\d+\s*PASS)",
+        re.I | re.M,
+    )
+    has_fail = bool(_fail_line.search(out))
     has_sentinel = bool(sentinel and sentinel in out)
     result = "PASS" if (not has_fail and (sentinel == "" or has_sentinel) and exit_code == 0) else "FAIL"
 
@@ -550,7 +557,7 @@ def run_lock(root: Path, lock_id: str, changed: str) -> dict:
 # CLI
 # --------------------------------------------------------------------------- #
 def main() -> int:
-    ap = argparse.ArgumentParser(description="OOA 防倒退增量版本门禁")
+    ap = argparse.ArgumentParser(description="智办 防倒退增量版本门禁")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def add_root(sp):

@@ -1,7 +1,7 @@
 {
   "_notice": "公开模板：禁止填入真实密钥。真实 Key 只走服务端凭证或本地环境变量。",
   "app_name": "智办",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "onboarding_completed": false,
   "market_url": "http://127.0.0.1:8765",
   "default_llm": "llm_adapter",
@@ -45,9 +45,10 @@
     }
   },
   "desktop_twin": {
-    "_notice": "桌面替身本机偏好，入口在『桌面代理 > 设置』；授权范围与逐条确认仍在工作台页签，急停与点窗接管不可在此关闭。",
+    "_notice": "桌面替身本机偏好，入口在『桌面代理 > 设置』；授权范围与逐条确认仍在工作台页签，急停与点窗接管不可在此关闭。🔴 禁止开机自启：autostart 必须恒为 false，不得写注册表 Run 键或启动文件夹。default_full_agent=true 表示用户主动打开软件后，微信后台值守与浏览器/桌面业务台面默认就绪，切页不停止；用户显式点停止才关闭。",
     "autostart": false,
-    "resume_watch": false
+    "default_full_agent": true,
+    "resume_watch": true
   },
   "im": {
     "_notice": "IM 站内自动接待间隔，入口在『IM 工作台 > 设置』。硬下限 10 秒/轮、每轮最多 1 条；环境变量 OOA_IM_AUTO_INTERVAL_SEC 只能调慢。",

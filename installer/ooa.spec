@@ -196,6 +196,9 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="智办",
+    # 🔴 2026-12-08：桌面快捷方式/任务栏/Alt-Tab 显示的产品图标。
+    # 不指定 icon 时 PyInstaller 用默认图标，安装包 SetupIconFile 再精致也没用。
+    icon=str(ROOT / "ui" / "icons" / "oab.ico"),
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

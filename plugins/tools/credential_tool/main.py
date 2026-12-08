@@ -1,7 +1,8 @@
 """
 凭据安全存储工具插件 - 由 keyring + cryptography 开源库组装
 - save: 保存凭据（参数: domain, username, password, extra 可选）
-- get: 获取凭据（参数: domain）→ {username, password, extra}
+- get: 获取凭据（参数: domain）→ 只回 {username, has_password} 脱敏摘要，
+       绝不把 password / extra 等明文回传模型上下文（G3 安全止血 2026-12-08）
 - list: 列出所有已保存的域名
 - delete: 删除凭据（参数: domain）
 - fill_form: 自动填充页面登录表单（参数: domain, page 由 Agent 传入）
@@ -47,7 +48,7 @@ class CredentialTool(ToolPlugin):
         return """
 凭据安全存储工具（keyring + cryptography 开源组装）
 - save: 保存凭据（参数: domain, username, password, extra 可选）
-- get: 获取凭据（参数: domain）
+- get: 获取凭据（参数: domain）→ 仅返回 {username, has_password} 脱敏摘要，密码不入模型上下文
 - list: 列出已保存的域名
 - delete: 删除凭据（参数: domain）
 - fill_form: 自动填充页面登录表单（参数: domain）
@@ -157,7 +158,19 @@ class CredentialTool(ToolPlugin):
                 record = self._get(domain)
                 if record is None:
                     return {"success": False, "error": f"未找到 {domain} 的凭据"}
-                return {"success": True, "content": record, "domain": domain}
+                # 🔴 G3 安全止血（2026-12-08）：绝不把完整 record 回传模型上下文。
+                # 原实现 content=record 会把 password（以及可能含密钥的 extra）原样
+                # 送进第三方 LLM。这里只回脱敏摘要；真正填表走 fill_form 本地直读，
+                # 不经过模型可见的返回值。
+                return {
+                    "success": True,
+                    "content": {
+                        "username": str(record.get("username") or ""),
+                        "has_password": bool(record.get("password")),
+                    },
+                    "domain": domain,
+                    "redacted": True,
+                }
             elif action == "list":
                 return {"success": True, "content": self._list()}
             elif action == "delete":

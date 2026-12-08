@@ -21,7 +21,7 @@
 
 #define MyAppName "智办"
 #define MyAppShortName "智办"
-#define MyAppVersion "1.0.2"
+#define MyAppVersion "1.0.3"
 #define MyAppPublisher "智办团队"
 #define MyAppExeName "智办.exe"
 #define MyAppAssocName MyAppName + " 工作台"
@@ -60,7 +60,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "startmenu"; Description: "创建开始菜单快捷方式"; GroupDescription: "{cm:AdditionalIcons}"
+; 🔴 禁止开机自启：不再提供任何"随系统启动"任务，也不得创建 {userstartup}/{commonstartup}
+;    快捷方式或写注册表 Run 键。软件只在用户主动打开时运行。
 ; 🔴 本地模型与增强包一律不进安装时自动任务：用户后续主动触发，安装器不静默安装。
 
 [Files]
@@ -78,7 +79,8 @@ Source: "..\RELEASE_NOTES.md"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\环境搭建工具"; Filename: "{app}\setup_environment.exe"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
-Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: startmenu
+; 🔴 2026-12-08 用户拍板：删除启动文件夹快捷方式，绝不开机自启。
+; 开始菜单快捷方式（上方 {group} 两项）仍无条件创建，仅供用户手动启动。
 
 [Registry]
 ; 文件关联：.abtask -> 智办

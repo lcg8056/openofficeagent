@@ -122,6 +122,15 @@ config.json.bak*
 
 # 一次性 GUI 布局预览图（非发布内容）
 /_im_chat_layout_*_preview.png
+
+# 🔴 G1 归集（2026-12-08）：本地缓存、备份目录、真机截图、非公开启动/独立入口脚本不入库。
+# 这些文件保留在磁盘，不删除；公开白名单未收录，绝不进入 GitHub 公开层。
+/.cache/
+/_backup_*/
+/_live_startup_shots/
+/im_standalone.py
+/重启智办.bat
+/重启智办.vbs
 # D1 归位（2026-12-07）：根目录一次性预览/审计图、临时探针、生产源码快照、
 # 本地备份目录均非发布内容。生产 routes 快照含 jkgj 计费逻辑，禁止进公开仓库。
 /_*.png
