@@ -351,3 +351,59 @@ self.desktop_split.setStretchFactor(0, 1)
 
 - 默认抖音页 WebView2 外网页真机加载、口语化长任务/固定工作流命中率、镜像清晰度与点击穿透真机目视、跨应用前台争夺——均待有 GPU 的正常桌面环境复验。
 - 真机目视已通过项仅：纯镜像全屏专注窗 1:1 帧 + Esc 逃生（13:45–13:47）、P0-1 焦点归位（16:40）、桌面右栏删除（11:5x）。
+
+## 十、17:2x 桌面代理全权自动（用户明确重新授权"全部自动不再确认"）
+
+> 本节为并发会话在 17:2x 的授权留痕，18:00 由本会话按用户「确认新授权」拍板收口并入库；
+> 书面红线边界见 `docs/COMPLIANCE-REDLINES.md` §8.5，版本固化见 `v1.0.6.json`。
+
+**授权边界（用户拍板）**：四个问题全要——多步自主闭环、总指挥主动代办、自然语言直控、
+输入动作可靠性；授权边界明确选"全部自动不再确认"（连对外发送/资金/删除/发布也自动）。
+我如实告知这会改写今日早前"低风险直接做"口径，用户确认重新授权。处理的硬边界：
+- **保留物理安全阀**：F12 / 对话急停 / 点窗接管——是"随时可断"的安全阀不是确认步骤，不动。
+- **真人专属永不降级**：验证码/支付密码/实名/人脸/指纹/生物识别是【能力边界】不是确认闸门，
+  物理上必须本人完成，宪法 S6；全权口径下也一律 confirm/拒绝。
+- **会话级 + 全程审计**：授权仅当前进程有效、重启失效；每次自动放行留痕。
+- **如实标注**：UI 状态栏显示"桌面全权自动已开启…F12/急停/点窗接管随时可断"；
+  任务回执写明放行了哪些确认类别、哪些仍需本人。
+
+**根因发现**：会话级全权监督机制（core/desktop_sensitive_approval）代码早写好、覆盖能力恰好
+等于全部敏感桌面动作（file.open/copy/write/app.launch），但从未在启动接线调用，且 worker
+每次 new 的 owner 与固定 owner 对不上——这才是"一直被逐次弹确认"的真正原因。不是缺能力。
+
+**改动**（备份 `_backup_full_auto_1209_1718/`）：
+1. `core/desktop_sensitive_approval.py`：Supervision 加 `full_auto` 标记（默认 False 旧语义不变）；
+   `_supervision_for` 命中时跳过 owner 比对，但 tenant/capability/scope/session/active 五道保留；
+   `start_supervision(full_auto=)` 如实审计。
+2. `ui/auto_authorize.py`：`grant_full_authority_on_start` 传 `full_auto=True`；新增只读
+   `desktop_full_auto_enabled(tenant)`（fail-closed，供分级/主动代办/UI 共用）。
+3. `ui/main_window.py`：启动首帧后 `_enable_desktop_full_auto()` 接线（失败如实回执）；
+   桌面任务在【target==desktop 且全权会话对本租户生效】时才传 `desktop_full_auto=True`；
+   回执写明放行类别与仍需本人项。
+4. `core/commander_risk.py`：`classify_task` 加 `desktop_full_auto`（默认 False 零影响）——
+   仅把【资金/删除/发布/发送/不可逆】降级 auto，真人专属/身份冒用/宪法禁止/外部 Agent
+   永不降级；新增 `_HUMAN_ONLY_PATTERN` 真人专属硬判据（全口径 confirm，补"人脸"等裸词漏洞）。
+   返回增 `downgraded` 供如实留痕。
+5. `core/commander.py` / `ui/commander_runner.py` / `ui/commander_page.py`：参数透传
+   `desktop_full_auto`（默认 False，其它场景零影响）。
+6. `ui/task_pages.py`：`_on_situation_updated` 延迟触发 `_maybe_auto_act`——全权生效+无在途
+   任务+low 档+指纹去重冷却+防重入锁才自动提交，human 档永不自动；fill 无内容不编造。
+
+**既有能力复用（未重复造轮子）**：
+- 多步自主闭环：`_DesktopToolWorker` 已有多步 LLM、每步回读、里程碑账本、软失败恢复、
+  空转熔断、瞬时冲突重试、done 核验——本轮验证其完整可用。
+- 自然语言直控：`_on_unified_submit` + `desktop_workflows.catalog` 已支持。
+- 输入动作：`ACTION_SPEC` 已含 click/double_click/right_click/scroll/drag/press/hotkey/
+  type_text（中文走剪贴板+恢复）。
+
+**验收**：新增 `tools/smoke/verify_desktop_full_auto_1209.py` 43/43 PASS（含跨租户拒绝、
+能力越界拒绝、真人专属全口径锁死、物理急停/单飞/HUMAN_ 审计仍在）；
+回归 full_mirror 38、full_control 31、mirror_clarity_click 17、commander_situation 61、
+desktop_workflow 39、commander_continuity 85 全 PASS；8 文件 py_compile 全过。
+`verify_commander_orchestrator_1208` 有 1 条既有离屏 FAIL（写操作 GUI 真实回执）、
+`verify_commander_chain_1207` 离屏 mock 未调 super().__init__ 报错——均与本轮改动路径无交集，
+非本轮引入。
+
+**边界**：离屏环境未真机目视。全权自动是高风险口径，须在真机确认：启动状态栏提示、
+删除/发送类任务确实无确认卡直接派发、真人专属仍弹卡、F12/急停随时可断、主动代办不循环。
+未 commit / push / 出包。
