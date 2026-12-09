@@ -213,6 +213,51 @@
 
 真源：`core/desktop_sensitive_approval.py::ApprovalBroker`（`_supervision_for` / `start_supervision` / `stop_supervision` / `cancel_for_owner`）；UI 接线 `ui/task_pages.py` 批准卡与 `ui/main_window.py` 唯一批准出口。
 
+### 8.2 桌面镜像「人工即点即用」通道（2026-12-09 用户拍板）
+
+> 用户口径："要像向日葵一样全局镜像桌面、能点能用。" 落地为**人工镜像直控**：用户在实时镜像画面上的操作就是用户本人在操作自己的电脑，性质等同真人碰鼠标键盘。
+
+**这是什么**：置顶悬浮镜像窗（`ui/mirror_float.py`）+ 实时帧流（`desktop_twin/human_frame.py`，mss→BGRA，8-15fps 档位，零落盘）+ 人工直通注入（`desktop_twin/human_input.py`，SendInput 绝对坐标/KEYEVENTF_UNICODE/中文剪贴板粘贴）。人手操作直达，不再占用 AI 的 consent/确认/频率闸门。
+
+**一个都不放宽的硬约束**：
+1. **AI 通道零改动**：`desktop_agent.capture_screen/_action_ctx`（急停+授权+确认+频率+互斥五闸）一行未改，AI 感知抓屏仍排除智办自身窗口、仍落盘审计、仍逐次过闸；
+2. **人工通道仍受三道约束**：全局急停 `KS.allow()`（一按帧流清空、输入拒绝）、单飞锁（上一步注入未完成拒绝新注入）、`HUMAN_` 前缀审计分账；
+3. **不是远程控制**：无跨设备连接、无远程推流、无无人值守入口；帧流只在悬浮窗可见时运行，隐藏/最小化即停；
+4. **默认排除智办自身窗口**（12-07 拍板沿用）；悬浮窗提供"含智办画面"开关，默认关、仅影响人工帧；
+5. 注入事件自带 LLMHF_INJECTED 位，`takeover` 低级钩子按注入忽略，不会把人工镜像点击误判成真人接管点击而误停 AI 通道；
+6. 注入 fail-closed：穿透设置失败/离屏坐标/未知键一律拒绝并回执，绝不猜坐标、绝不谎报成功。
+
+验收：`tools/verify_human_mirror_1209.py`（40/40，2026-12-09 实跑）。
+
+### 8.3 启动即全屏接管（2026-12-09 最终形态）
+
+> 用户口径："启动后全面接管用户电脑桌面，不能再点原生桌面操控，必须通过智办桌面代理窗口操作。" 最终落地为**启动即全屏置顶宿主**（`ui/fullscreen_host.py`）：主窗 `showFullScreen()` + `WindowStaysOnTopHint`，默认页落在桌面代理；整屏镜像画在智办窗口内，真人点击经 `ui/mirror_actions.py → desktop_twin/human_input.py` 注入到底层真桌面，智办窗口始终置顶——视觉与交互上原生桌面不可直接触达，所有操作经智办窗口完成。
+>
+> **已取消的旧方案**：早前同日拍板的"虚拟桌面壳"（`ui/shell_cover.py` + `ui/dwm_desktop_mirror.py` 的 DWM 缩略图遮挡层）经用户实测"点不动、无用"已取消，config `desktop_twin.shell_cover_mode` 默认 `false`、不装配。相关文件保留仅作历史参考，不是运行态；`main.py` 实际只装 `install_fullscreen_host()`。两套 F1/Esc 热键 ID 不同（0xB00F / 0xC00D），不可同时启用，恢复旧壳需显式改 config 并自行验证。
+
+**是什么/不是什么**：
+- **不是 explorer shell 替换**：不改系统注册表、不替换桌面进程、不开机自启全屏；Win 键/Alt-Tab/系统通知/UAC 弹窗仍会冒到前面——这是 Windows 对应用层 kiosk 的硬边界，如实告知不谎称绝对锁死。
+- **掀开热键永不失效**（可用性底线）：**Esc** 全局热键（RegisterHotKey）切换全屏/普通窗口；注册失败则**不进全屏**、普通窗口照常，绝不把用户困住（fail-closed 到可见界面）。
+- **抓屏闭环**：抓帧瞬间用 `WDA_EXCLUDEFROMCAPTURE`（`desktop_twin/_capture_exclusion.py`）临时排除智办自身窗口，全屏置顶后仍能抓到底层真桌面；抓完立即恢复原值，不持久排除。
+- **AI 通道零改动**：AI 仍走 desktop_agent `_action_ctx` 五闸（急停/授权/确认/频率/互斥），判据一行未放宽；`action_feed`（desktop_twin/action_feed.py）只是**事后通知**（AI 每步动作推事件流，镜像上红圈高亮 3 秒淡出），不是闸门、不可反向控制。
+- **人工通道守 §8.2 三约束**：急停 KS.allow、单飞、HUMAN_ 分账审计；分派单一真源 `ui/mirror_actions.py`（桌面页与壳层共用），AI 不经此通道。
+- **配置回退**：`desktop_twin.shell_cover_mode` 保持 `false`（默认，不启用旧壳）；关掉全屏接管走 Esc 或桌面代理页按钮。
+
+验收：`tools/verify_fullscreen_host_1209.py`（33/33，2026-12-09 实跑：状态机/热键注册与 fail-closed/WM_HOTKEY 过滤/offscreen 守卫/接线静态核对，全程离屏+mock，不碰真机热键与真窗口）。旧壳验收 `tools/verify_dwm_shell_1209.py` 测的是已取消方案，离屏实跑 22/22；其中"真机热键已注销（可重新注册）"一项在 F1 被其它进程占用时会 FAIL（曾实测 21/22），属测试自身环境耦合、非运行态缺陷，不作交付依据。
+
+### 8.4 纯镜像全屏专注窗（2026-12-09 用户拍板，默认关）
+
+> 用户口径："启动就全面接管原生桌面，所有电脑操作必须在软件窗口内完成，必须完整桌面镜像。" 落地为**独立全屏专注窗**（`ui/mirror_focus.py`）：进入全屏时开窗，整屏 1:1 显示 native desktop 的 1920×1080 实时镜像（含任务栏、无黑边、无变形），所有键鼠经窗内 `DesktopMirrorView → mirror_actions → human_input` 注入真桌面；退出全屏即销毁窗口、停帧停线程。config `desktop_twin.mirror_focus_mode` 默认 `false`，用户验证后显式改 true 才启用。
+
+**一个都不放宽的硬约束**：
+1. **默认关 + fail-closed**：开关读不到/键缺失/非 Windows/offscreen 一律不开窗，绝不默认强接管；
+2. **不困住用户**：专注窗随 `FullscreenHost` 全屏态生灭，Esc（系统级 RegisterHotKey，不依赖专注窗焦点）/ F11 退出必调 `exit_focus()` 关窗、停帧、注销抓屏排除句柄、恢复普通界面；关窗异常被吞也不阻断主窗恢复；
+3. **自排除防套娃**：开窗把专注窗句柄注册进抓屏排除真源（`register_app_window`），关窗必注销，绝不残留"永久排除自己"；
+4. **AI 五闸零改动**：帧源走 `human_frame`（默认排除自身、急停 KS.allow、单飞、可见才抓、零落盘），输入走 `mirror_actions` 单一分派（急停/单飞/HUMAN_ 分账），与 AI `capture_screen`/`_action_ctx` 完全分账；
+5. **无常驻后台**：帧线程随窗口可见而活，退出全屏 stop + join(2s)，无孤儿线程/窗口。
+
+验收：`tools/verify_mirror_focus_1209.py`（26/26，2026-12-09 实跑：默认关判据、1:1 坐标映射恒等、offscreen fail-closed、exit 无条件清理、自排除注册/注销、接线静态核对、AI 分账，全程离屏+mock）。**真机已验证（2026-12-09 13:45–13:47）**：开关置 true 重启后专注窗内部帧（`data/screenshots/gui/verify_focus_inner_frame.png`）确认 1920×1080 完整桌面、底部任务栏在、无黑边无变形、无套娃；系统级 Esc 后专注窗与全屏同时退出、主界面恢复（`verify_focus_03_after_esc.png`），窗口枚举 2→1 实证。验证用调试落帧仅 `OOA_MIRROR_FOCUS_DEBUG=1` 生效、默认关。
+
 验证：`tools/smoke/verify_desktop_agent_1206.py`（默认拒绝/授权失效/敏感确认/闸门/审计/UI 结构）、`tools/smoke/verify_desktop_tool_schema_1206.py`（schema 暴露/场景闸门/参数闸门/逐次闸门/审计）与 `tools/smoke/verify_four_pages.py`。
 
 ## 对协同建设者的约束

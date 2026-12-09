@@ -2,8 +2,8 @@
 chcp 65001 >nul
 REM ============================================================
 REM  智办 一键构建脚本 —— Windows
-REM  产物: installer\Output\智办-Win64-1.0.4.zip（始终）
-REM        installer\Output\智办-Setup-1.0.4.exe（装了 Inno Setup 6 才有）
+REM  产物: installer\Output\智办-Win64-1.0.5.zip（始终）
+REM        installer\Output\智办-Setup-1.0.5.exe（装了 Inno Setup 6 才有）
 REM  发布前自动执行交付卫生校验：明文密钥/真实数据命中即中止，禁止发布。
 REM  前置: .venv + requirements-all.txt（Inno Setup 6 仅 exe 需要）
 REM  用法: 双击 build.bat（或命令行运行）
@@ -57,7 +57,7 @@ if errorlevel 1 (
 
 echo [4/6] 免安装便携版 zip（不依赖 Inno Setup，始终产出）...
 if not exist "installer\Output" mkdir "installer\Output"
-"%PY%" installer\make_portable_zip.py 1.0.4
+"%PY%" installer\make_portable_zip.py 1.0.5
 if errorlevel 1 (
   echo 便携版 zip 生成失败
   pause

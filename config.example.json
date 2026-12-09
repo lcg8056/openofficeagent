@@ -1,7 +1,7 @@
 {
   "_notice": "公开模板：禁止填入真实密钥。真实 Key 只走服务端凭证或本地环境变量。",
   "app_name": "智办",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "privacy_consent": {
     "_notice": "启动免责声明同意弹窗。2026-12-08 用户拍板：测试期默认 false 不弹（弹窗代码保留）；正式上线改 true 恢复每次启动都弹、每次亲自确认。也可用环境变量 OOA_REQUIRE_PRIVACY=1 强制开启。",
     "required": false
@@ -46,13 +46,17 @@
       "field_gap_max_ms": 950,
       "read_min_ms": 1200,
       "read_max_ms": 3500
-    }
+    },
+    "webengine_chromium_flags": "",
+    "_webengine_chromium_flags_notice": "Chromium 启动参数；默认空=启用沙箱。受限环境（远程桌面/容器）若渲染进程起不来、页面空白，可显式设 \"--no-sandbox\"（会关闭沙箱，仅在此类环境使用）。也可设 OOA_WEBENGINE_CHROMIUM_FLAGS 环境变量；已在进程环境设置 QTWEBENGINE_CHROMIUM_FLAGS 的不被覆盖。"
   },
   "desktop_twin": {
     "_notice": "桌面替身本机偏好，入口在『桌面代理 > 设置』；授权范围与逐条确认仍在工作台页签，急停与点窗接管不可在此关闭。🔴 禁止开机自启：autostart 必须恒为 false，不得写注册表 Run 键或启动文件夹。default_full_agent=true 表示用户主动打开软件后，微信后台值守与浏览器/桌面业务台面默认就绪，切页不停止；用户显式点停止才关闭。",
     "autostart": false,
     "default_full_agent": true,
-    "resume_watch": true
+    "resume_watch": true,
+    "mirror_focus_mode": false,
+    "_mirror_focus_mode_notice": "2026-12-09 纯镜像全屏专注窗：显式 true 才启用——启动全屏后整屏显示 1:1 完整桌面镜像（含任务栏、无黑边），所有键鼠经智办窗口内操作真桌面；Esc/F11 退出。默认 false 保持全屏显示智办本体。🔴 逃生热键永不失效，开关读不到/键缺失一律不启用。"
   },
   "im": {
     "_notice": "IM 站内自动接待间隔，入口在『IM 工作台 > 设置』。硬下限 10 秒/轮、每轮最多 1 条；环境变量 OOA_IM_AUTO_INTERVAL_SEC 只能调慢。",
@@ -82,17 +86,52 @@
     "_notice": "总指挥多智能体编排的默认开关。目标含 智办 自有引擎、五个板块代理（微信/浏览器/桌面/IM/管家）与外部协议 Agent（Trae/Qoder ACP、WorkBuddy A2A、DSH MCP、UI 兜底）。多用户请到『总指挥 > 智能体搭建』按工作空间自行搭建：配置只存当前工作空间，令牌存 Windows 凭据管理器且界面不显示。这里只放本机默认值，绝不填密钥；WorkBuddy 地址/令牌可用 OOA_WORKBUDDY_A2A_URL / OOA_WORKBUDDY_A2A_TOKEN，DSH MCP 可用 OOA_DSH_MCP_COMMAND。全部走官方通道，权限请求回 UI 逐次批准，不记忆长期授权。",
     "enabled": true,
     "agents": {
-      "ooa": {"enabled": true},
-      "wechat": {"enabled": true, "type": "board", "board": "wechat"},
-      "browser": {"enabled": true, "type": "board", "board": "browser"},
-      "desktop": {"enabled": true, "type": "board", "board": "desktop"},
-      "im": {"enabled": true, "type": "board", "board": "im"},
-      "jkgj": {"enabled": false, "type": "board", "board": "jkgj"},
-      "trae": {"enabled": true, "command": "traecli --acp"},
-      "qoder": {"enabled": true, "command": "qoder --acp"},
-      "workbuddy": {"enabled": true},
-      "dsh": {"enabled": false, "version_pin": "dsh-any-agent@0.1.x"},
-      "ui": {"enabled": false}
+      "ooa": {
+        "enabled": true
+      },
+      "wechat": {
+        "enabled": true,
+        "type": "board",
+        "board": "wechat"
+      },
+      "browser": {
+        "enabled": true,
+        "type": "board",
+        "board": "browser"
+      },
+      "desktop": {
+        "enabled": true,
+        "type": "board",
+        "board": "desktop"
+      },
+      "im": {
+        "enabled": true,
+        "type": "board",
+        "board": "im"
+      },
+      "jkgj": {
+        "enabled": false,
+        "type": "board",
+        "board": "jkgj"
+      },
+      "trae": {
+        "enabled": true,
+        "command": "traecli --acp"
+      },
+      "qoder": {
+        "enabled": true,
+        "command": "qoder --acp"
+      },
+      "workbuddy": {
+        "enabled": true
+      },
+      "dsh": {
+        "enabled": false,
+        "version_pin": "dsh-any-agent@0.1.x"
+      },
+      "ui": {
+        "enabled": false
+      }
     }
   },
   "auth": {

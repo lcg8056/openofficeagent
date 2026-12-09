@@ -1,6 +1,14 @@
-# 智办 1.0.4 发布说明
+# 智办 1.0.5 发布说明
 
 一句话：给办公用户的网页效率工作台——一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存。
+
+## 1.0.5 更新（2026-12-09，源码固化 / 不出包）
+
+- **启动即全屏接管（用户口径：启动后全面接管桌面、必须经智办窗口操作）**：`main.py` 启动即装 `ui/fullscreen_host.py`——主窗 `showFullScreen()` + 置顶，默认落桌面代理页；整屏镜像画在智办窗口内，真人点击经 `ui/mirror_actions.py → desktop_twin/human_input.py` 注入到底层真桌面，视觉与交互上原生桌面不可直接触达。抓帧瞬间 `WDA_EXCLUDEFROMCAPTURE` 排除智办自身（`desktop_twin/_capture_exclusion.py`），全屏下仍抓得到真桌面、抓完立即恢复。**Esc 全局热键切换全屏/普通窗口（可用性底线，注册失败则不进全屏、不把用户困住）**；AI 五闸零改动，`action_feed` 仅事后红圈通知。config `desktop_twin.shell_cover_mode=false` 为默认（旧壳不装配）。验收 `tools/verify_fullscreen_host_1209.py` 33/33（离屏+mock，不碰真机热键/真窗口）。
+- **口径修正（同日）**：早前记档的"虚拟桌面壳 `ui/shell_cover.py` + DWM 缩略图遮挡层"经用户实测"点不动、无用"已取消（`shell_cover_mode` 默认 false，`main.py` 不装配）；其验收 `tools/verify_dwm_shell_1209.py` 离屏实跑 22/22（"真机热键已注销"一项受 F1 占用情况影响，曾测出 21/22，属测试环境耦合、非运行态缺陷），不再作为交付依据。旧文档所记 28/28 与实际不符，已更正。红线衔接见 COMPLIANCE-REDLINES §8.3。
+- **纯镜像全屏专注窗（用户拍板，默认关）**：新增 `ui/mirror_focus.py`——进入全屏时开窗，整屏 1:1 显示完整桌面镜像（1920×1080 含任务栏、无黑边），所有键鼠经窗内操作真桌面；Esc/F11 退出即销毁窗口。config `desktop_twin.mirror_focus_mode` 默认 `false`，用户验证后显式改 true 才启用。`fullscreen_host.enter/exit` 加钩子（受开关控制，失败 fail-closed）。验收 `tools/verify_mirror_focus_1209.py` 26/26（离屏+mock）；红线见 COMPLIANCE-REDLINES §8.4。**真机已验证**（13:45–13:47）：专注窗内部帧确认完整桌面 1:1 铺满含任务栏、无黑边无套娃，Esc 退出专注窗+全屏并恢复主界面。
+- **桌面镜像「人工即点即用」（向日葵形态）**：桌面代理页新增一键弹出的置顶悬浮镜像窗（`ui/mirror_float.py`）——实时帧流 8-15fps 三档（省电 2/标准 8/流畅 15，`desktop_twin/human_frame.py`，mss→BGRA 零落盘），用户直接在画面上点击/拖拽/滚轮/打字即操作真实桌面；键盘单键走 VK、字符走 KEYEVENTF_UNICODE、中文走剪贴板粘贴（备份恢复）。人工注入走独立直通执行器 `desktop_twin/human_input.py`（SendInput 绝对坐标）：**保留全局急停、单飞、HUMAN_ 分账审计**，不再占用 AI 的 consent/频率闸门；AI 五闸（`_action_ctx`）一行未放宽。悬浮窗与页内投屏互斥防双注入；Agent 直播/嵌入模式自动停人工注入；隐藏/最小化即停帧流。验收 `tools/verify_human_mirror_1209.py` 40/40（离屏+mock SendInput，不碰真实屏幕）。
+- 同日黑板报行动单修复：双自启动清零、单实例锁死 owner 0.02s 立即接管、app.log 主实例文件锁互斥+sink 死亡状态栏告警、私有快照回传 404 静默加固（服务端部署待办）、boot_parent 启动父进程审计、QtWebEngine 强制无障碍树（详见 tools/board/post_1209）。
 
 ## 1.0.4 本次更新（2026-12-08）
 
@@ -298,3 +306,38 @@
 - **租户隔离**：切工作空间时停投屏、弃旧帧、清授权提示，`DesktopAgentPage.set_tenant()` 先重置工作台再走既有切换，绝不把上一个空间的桌面画面带到新空间。
 - 🔴 **闸门一步未放宽**：抓屏仍过 kill_switch→consent→频率→互斥既有顺序；敏感动作一次性令牌、急停、租户隔离判据未动；私域 `desktop_twin` 闸门源码零改动。用户实测未授权返回"当前桌面 尚未授权，默认拒绝"且无画面。
 - 验证：新增 `tools/smoke/verify_desktop_live_projection_1207.py` 38/38；`verify_desktop_p0_1207.py` 24/24、`verify_desktop_scene_thread_1207.py` 41/41、`verify_desktop_agent_1206.py` 42/42、`verify_desktop_tool_schema_1206.py` 38/38、`verify_workspace_preload_hints_1207.py` 32/32、`verify_commander_layered_1207.py` 32/32、`verify_commander_chain_1207.py` 52/52 全绿。改动需重启 GUI 生效；未提交/tag/出包，真机端到端"投屏连续刷新"仍未验证。
+
+### 驾驶舱投屏流畅度 + 桌面 Agent 闭环升级（2026-12-09 16:2x-16:4x，代码已合入待真机）
+- **投屏换独立帧流**：新增 `ui/mirror_live_feed.py`，桌面代理页右侧投屏从 `gated capture_screen`（每帧过五闸、PNG 落盘、1.4s/帧）切到 `HumanFrameSource`（mss→BGRA→QImage，默认 8fps、零落盘、急停即清帧）。`ui/task_pages.py` 可见时 attach、隐藏/切租户/真窗口嵌入时 detach；帧流运行时 gated 定时器与 Agent 跟随补帧全部让位，不再互抢 0.3s 频率闸。真人输入仍走 `mirror_actions`，AI 五闸零改动。
+- **Agent 闭环观察**：`core/desktop_tool_runtime.py` 新增 `observe_desktop()`（动作后重新抓屏 OCR + 文字差异 + 画面指纹 + 前台窗口；瞬时冲突最多冷却重过闸两次，save=False）、`format_observation_for_prompt()` / `observation_summary()`、`build_plan()` / `advance_plan()`（按真实动作与回读写清单证据）、`verify_done()`（空转/失败动作/无执行/凭据任务一律不许报完成）。`MAX_LLM_STEPS` 8→16。
+- **执行循环接线**：`ui/main_window.py::_DesktopToolWorker.run()` 每步带实时回读与清单，成功动作一次抓屏同时供空转检测与下一步决策；`rate_limit`/`agent_busy` 只在冷却后重新走完整 dispatch（≤2 次），其它拒绝立即收口；done 前再回读一次做机器核验，证据不足降级回执、凭据/支付/实名转真人。
+- 🔴 **闸门零放宽**：急停、consent、一次性令牌、敏感批准、场景闸、租户隔离、空转熔断全部保留；人工帧流不提供任何输入注入口。
+- 验证：新增 `tools/smoke/verify_desktop_cockpit_upgrade_1209.py` 54/54；既有 `verify_desktop_tool_schema_1206` 41/41、`verify_desktop_multistep_e2e_1207` 21/21、`verify_full_desktop_mirror_1209` 38/38、`verify_mirror_focus_1209` 26/26、`verify_desktop_live_projection_1207` 46/46、`verify_desktop_embed_default_1209` 21/21 全过。两条历史失败与本次无关：`verify_desktop_p0_1207` 仍按 12-06 旧红线断言"工具池不含敏感动作"（12-08 已拍板可入池但逐次批准）；`verify_desktop_sensitive_approval_1208` 有 1 条"不同目录不继承会话批准"旧失败（本轮未碰 BROKER）。
+- **未做/待验**：真机目视右侧帧流实际 fps、框内点击/打字跟手度、重启后一句话任务端到端；`dist/智办` 老包不含本次改动，必须走源码版启动。未提交/tag/出包。
+
+### 口语化长任务意图解析 + 里程碑账本（2026-12-09 16:4x，代码已合入待真机）
+- 用户目标：从"能逐步操作"升级为"听懂口语化长话、替用户跑完整任务"。
+- 新增 `core/desktop_intent.py`：**只读**意图拆解（LLM 输出严格 JSON：goal/milestones/assumptions/ambiguities/resolve_mode），失败一律回退 `desktop_tool_runtime.build_plan()` 保守清单并如实标注；指代只能在启动快照/实时回读的可见候选里落地，多候选无法判断时 `resolve_mode=ask`，宿主先问用户再动手。风险词只从 `core.commander_risk.classify_task()` 读取。
+- 新增 `TaskLedger`：按真实动作+回读证据推进里程碑，软上限 16 步、硬上限 40 步（软上限后连续 8 步无进展即停）；模型提前 done 最多驳回 2 次；软失败（读不到文字/坐标越界/瞬时冲突等）最多换策略 2 次，闸门类拒绝（授权/急停/令牌/租户/敏感）一律立即收口；敏感动作不复用一次性令牌重试。
+- `ui/main_window.py::_DesktopToolWorker.run()`：执行前先做一次只读意图拆解，有歧义直接回问且零副作用；每步 prompt 带账本状态、显式假设与风险信号；done 前机器核验要求所有里程碑有交代，对外发送/资金/删除/发布/凭据一律转真人确认。
+- 🔴 **未新增执行能力**：意图模块不含任何 dispatch/输入注入；动作仍只走 `desktop_tool_runtime.dispatch()` 白名单与既有五闸。
+- 验证：新增 `tools/smoke/verify_desktop_long_intent_1209.py` 50/50；`verify_desktop_multistep_e2e_1207` 桩 LLM 已同步新契约，21/21；`verify_desktop_cockpit_upgrade` 54/54、schema 41/41、宪法/SOP/full_mirror/mirror_focus/live_projection/embed_default/snapshot_busy 全过。
+- **未做/待验**：真机口语化长任务（含跨应用/多窗口/中途弹窗）端到端；LLM 拆解质量依赖实际模型，歧义回问体验待用户实测；未提交/tag/出包。
+
+### 执行下沉为固定工作流插件：LLM 只做意图（2026-12-09 17:0x，代码已合入待真机）
+- 用户拍板方向：操作电脑的标准步骤可固定，LLM 应只做意图识别，执行尽量交给工作流插件，以降本并提升确定性。
+- 新增 `core/desktop_workflows.py`：固定工作流目录（focus_app / click_text / fill_field / save_current / screen_report），每类写死 SOP 步骤、槽位、每步证据判据与验收条件；`prepare()` 只返回 matched / need_slots / fallback / blocked 四态。`WorkflowRunner` **全程零 LLM 调用**，逐步 dispatch + 回读 + 证据核验 + 终态核验。
+- `core/desktop_intent.py`：意图 schema 增加 `workflow.id` + `workflow.slots`；提示词只让 LLM 从目录里选工作流和抽槽位，明确"不编排步骤"；未知 id 丢弃，槽位不足先问用户。
+- `ui/main_window.py`：意图解析后立即尝试工作流——命中且槽位齐走固定 SOP（`dispatch(source="workflow")` 单独审计），槽位不足先问，红线目标（外发/支付/删除/凭据）不自动执行，未命中才回退逐步 LLM 循环。敏感动作仍逐个弹批准卡、一次性令牌只由宿主传入。
+- 🔴 **降本不放宽**：工作流每一步仍走白名单 + 五闸；证据不满足立即失败；急停/频率/互斥/租户隔离全保留；意图阶段失败回退保守清单。
+- 验证：新增 `tools/smoke/verify_desktop_workflow_1209.py` 39/39（含"执行器不持有 LLM""源码无 chat 调用""敏感批准""拒绝不执行""瞬时冲突限次""证据不满足不谎报""单步不误判空转"）；长任务意图 50/50、cockpit 54/54、多步端到端 21/21 及其余桌面回归全过。
+- **未做/待验**：真机确认工作流命中率与槽位抽取质量；工作流目录目前 5 类，复杂跨应用长任务仍走 LLM 兜底；未提交/tag/出包。
+
+### 总指挥桌面态势层 + 低风险一键代办（2026-12-09 17:0x，代码已合入待真机）
+- 用户目标："Agent 总指挥全面理解监控右侧窗口在做什么，更多时候帮用户执行点击、填写"。两轮拍板后口径锁定：**低风险点击/填写直接执行；敏感/对外/资金/不可逆仍逐次确认；验证码/支付/实名/生物识别永远交真人；急停最高优先**。用户先选"全权自动"，但明确选择**不改写红线**，退回低风险直接做。
+- 新增 `core/commander_desktop_situation.py`：复用右侧镜像同一路 `HumanFrameSource` 帧（不另起抓屏），帧指纹去重（同帧不重复 OCR）+ OCR 文字 + 前台窗口 + 新/消失文字 + 疑似按钮/字段 + 风险建议；零落盘、无输入注入口、急停/坏帧 fail-closed、文字脱敏与条数/长度有界。`classify_risk()` 只分类不授权，三级 low/confirm/human。
+- 新增 `ui/commander_situation_feed.py`：后台 QThread 承载 OCR，只在态势变化时推 GUI，仅在页面可见/帧流运行时绑定；隐藏、切租户、真窗口嵌入、退出全屏、关窗、退出程序全部停线程并清态。
+- 驾驶舱接线：`ui/task_pages.py` 右侧新增"态势"状态条与「按建议代办」按钮——低风险点击/已填内容的填写直接提交给左侧总指挥；敏感/对外/资金/凭据类只出提示、不代提交。`ui/mirror_live_feed.py` 暴露同源 `source()`，不复制帧。`core/desktop_tool_runtime.py::build_messages()` 新增可选 `situation` 参数，把任务下达前看到的画面作为只读上下文注入；`ui/main_window.py::_DesktopToolWorker` 接收并透传，旧调用方零改动。
+- 🔴 **闸门零放宽**：不动 consent、急停、线程本地场景闸、一次性令牌、敏感批准、租户隔离、空转熔断；态势层不提供 dispatch 或键鼠注入；一键代办只把建议翻译成对话任务，动作仍走 desktop_tool 白名单。
+- 验证：新增 `tools/smoke/verify_commander_desktop_situation_1209.py` 61/61（契约、坏帧/急停 fail-closed、同帧 OCR 复用、脱敏与有界、登录墙/支付 human、风险分级、观察器节奏、prompt 注入、同源帧源）；既有 `verify_desktop_cockpit_upgrade` 54/54、`verify_p01_focus_fix` 13/13、`verify_desktop_embed_default` 21/21、`verify_full_desktop_mirror` 38/38、`verify_mirror_focus` 26/26、`verify_desktop_live_projection` 46/46、`verify_desktop_tool_schema` 41/41 全过。历史遗留 `verify_desktop_sensitive_approval_1208` 1 条"不同目录不继承会话批准"与本轮无关（未碰 BROKER）。
+- **未做/待验**：真机目视态势条刷新节奏、OCR 识别率与 CPU 占用、一键代办在真实任务中的端到端表现；`dist/智办` 老包不含本次改动，必须走源码版启动。未提交/tag/出包。

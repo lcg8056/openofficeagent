@@ -1,0 +1,353 @@
+# 变更清单 · 2026-12-09
+
+> 供提交/封存对照。状态：版本镜像已固化到 **1.0.5**（公开仓 commit + tag v1.0.5），核心代码固化在 private-ui-tools / private-core / private-state 三个私域仓，**不出包 / 不 push**。
+> 真机未验项见第九节与 `installer/version_history/v1.0.5.json::unverified`，不冒充通过。
+> 编译：全部暂存 .py + 本会话真机脚本 `py_compile` 全过。
+> 本清单区分「本会话改动」与「并行会话改动」，后者非本轮产出、未触碰。
+
+## 一、本会话改动（4 轮真机问题修复）
+
+真机起点：用户令「直接去启动软件，指挥它完成任务，找问题」，用 Win32 API 驱动 GUI
+（本机无 computer-use skill），提交两条任务并落盘账本，随后按优先级修复 4 个问题。
+
+| # | 文件 | 用途 | 备份 |
+|---|---|---|---|
+| 1 | `core/webview2_embed.py` | ExecuteScript 的 COM 调用抛 `com_error` 时归一为 RuntimeError，保留原始类型/错误码，不吞细节 | `_backup_comerror_retry_20261209_0943/` |
+| 1 | `core/webview2_engine.py` | `execute_js` 对 COM 状态瞬态错误做有界重试（3 次、0.15s 递增退避）；超时/hr/callback 非瞬态一次即如实失败 | 同上 |
+| 2 | `ui/monitor_dock.py` | 全面代理自动续值守从无限重试改为有界 5 次 + 一次人工出口；首轮提示一次、auto 失败不再每次 emit error；成功可恢复 | 同上 |
+| 3 | `ui/task_pages.py` | 导入 `PyQt6.sip`；给 `refresh`/`refresh_preview`/`_live_tick`/`_on_preview_done` 加 `sip.isdeleted` 守卫，修 QListWidget deleted 错误卡 | `_backup_qlist_deleted_20261209_0950/` |
+| 4 | `ui/main_window.py` | `_scene_grab_desktop` 决策类抓屏重试 3×0.35s → 5 次递增退避（仅瞬时冲突，闸门不放宽）；另含早前轮次的模型自检、显式目标冲突早停等 | `_backup_explicit_target_conflict_20261208_2319/` 等 |
+
+新增探针（本会话）：
+
+| 探针 | 覆盖 | 结果 |
+|---|---|---|
+| `tools/smoke/verify_comerror_retry_1209.py` | COM 归一、有界重试判据、非瞬态不放宽、刷屏有界/节流/人工出口 | 17/17 PASS |
+| `tools/smoke/verify_qlist_deleted_1209.py` | 四个 sip 守卫入口、抓屏重试收紧、不绕过闸门、证据口径不变 | 12/12 PASS |
+| `tools/smoke/verify_explicit_target_conflict_1208.py` | 显式目标与多主机计划冲突早停 | 16/16 PASS |
+
+本会话早前轮次（同在暂存区、已被上述总检覆盖）：`core/context_relevance.py`、
+`core/project_context.py`、`core/agent_data_hub.py`、`core/tenant_memory.py`、
+`core/model_readiness.py`、`core/deliverable_workspace.py` 等对应探针均通过。
+
+## 二、并行会话改动（非本轮产出，未触碰）
+
+以下文件在暂存区，但由另一路「本环境浏览器页面不渲染」处理产生，本会话未修改、
+未计入本轮验证结论；提交前需其作者确认：
+
+- `config.json` / `config.example.json`
+- `core/web_engine_runtime.py`
+- `main.py`
+- `tools/probe_browser_render_1209.py`
+- `tools/smoke/verify_webengine_chromium_flags_1209.py`
+
+> 注：`git diff --cached --check` 报的 `main.py` trailing whitespace 来自上述并行会话文件，
+> 非本轮产物；本会话 4 个文件的 `--check` 干净。
+> 10:1x 起 `main.py` 又叠加了本会话「正常退出留痕」改动，见第五节；两种改动仍在同一文件，
+> 提交前需一并确认。
+
+## 三、统一编译 + 回归总检结果
+
+**编译**：14 个暂存文件含 .py 全部 `py_compile` 通过；4 个本会话 Win32 真机脚本编译通过。
+
+**核心回归集 21/21 全绿**（节选）：
+`verify_qlist_deleted_1209` 12/12、`verify_comerror_retry_1209` 17/17、
+`verify_cross_scene_execution_1208` 33/33、`verify_cross_scene_desktop_plan_1208` 42/42、
+`verify_explicit_target_conflict_1208` 16/16、`verify_model_readiness_1208` 22/22、
+`verify_context_relevance_1208` 41/41、`verify_project_context_1208` 32/32、
+`verify_deliverable_workspace_1208` 45/45、`verify_supervision_session_1208` 47/47、
+`verify_task_orchestrator_1207` 24/24、`verify_webview2_embed_1208` 11/11、
+`verify_webview2_startup_nav_1208` 7/7、`verify_browser_embed_route_1208` 11/11、
+`verify_dual_browser_backend_1207` 14/14、`verify_webengine_chromium_flags_1209` 11/11、
+`verify_wechat_multi_watch_1208` 17/17、`verify_default_full_agent_1208` 27/27、
+`verify_privacy_consent_switch_1208` 16/16 等。
+
+**根目录集**：`verify_commander_continuity_1208` 85/85、`verify_runtime_closed_loop_1208` 13/13、
+`verify_wechat_quick_bind_1208` 31/31 通过。
+
+**广覆盖集 12/18 通过**，6 个 FAIL 已逐一甄别为**非本轮回归**：
+
+| 探针 | 失败内容 | 判定 |
+|---|---|---|
+| `verify_commander_orchestrator_1208` | 「写操作带 GUI 真实回执才通过」 | 12-08 收紧判据后旧断言未传 evidence，过时断言；正确口径由 cross_scene 探针覆盖 |
+| `verify_commander_p1_1206` | 「切总指挥也停微信值守」找旧页栈字符串 | 旧 UI 结构断言，检查区域（约 1900–2050 行）不在本轮 hunk 内 |
+| `verify_commander_protocols_1206` | 内置代理条目列表不一致 | 注册表已扩展，旧断言过时 |
+| `verify_all_boards_tenant_1206` | `gateway.default_tenant`/历史键别名等 5 项 | 账号域权威键重构后旧断言 |
+| `verify_data_privacy_1206` | 个人中心默认工作空间走权威键 | 同上；检查区域不在本轮 hunk 内 |
+| `verify_wechat_task` | 微信读屏/发送未执行 | 微信主窗未开，环境前置不成立 |
+| `verify_desktop_three_fixes_1207` | rc=127 | 脚本路径/解释器问题，非断言失败 |
+| `verify_persistent_watch` / `verify_watch_mode`（早前发现） | `ctl._loop is None` | 探针环境耦合，测 `desktop_twin.full_agent`，本轮未改 |
+
+## 四、待真机复验（未冒充通过）
+
+1. COMError 修复：需在 WebView2 页面可渲染环境重跑「打开 baidu.com 并告诉我页面标题」，
+   确认 browser 代理不再因 COMError 失败（本环境页面视觉空白属环境层）。
+2. 刷屏修复：重启软件观察默认启动只提示有限次后停止。
+3. QListWidget deleted：快速切场景/投屏帧时目视确认错误卡不再出现。
+4. 抓屏重试：多方争抢下第 1 步仍稳定 verified。
+
+## 五、追加：软件“反复自退出”排查（10:08–10:2x）
+
+**结论先行**：没有发现产品内部自发退出链。今天的 exit 0 分两类：重复启动被单实例保护挡掉
+（`notice_exit code=0`，正确行为），以及外部测试任务/启动器把进程结束后再拉起下一个。
+唯一异常是 10:13:52 Windows 报了一次 `python.exe AppHangTransient`，后台 shell 同步报
+`Segmentation fault`；该形态未在正常启动下复现，不作为已修复的产品 bug 宣称。
+
+**日志口径修正**：首选日志是 `~/.openofficeagent/logs/startup.log`；
+`H:/ooa/data/startup.log` 是部分进程写入的次级副本。必须两处都看，否则会把正常关窗误判成
+“静默消失”。复核结果：
+
+| PID | 结局 | 证据 |
+|---|---|---|
+| 15484 | 外部终止 | `event_loop_begin` 后无 `close_confirmed`；09:52:07 被 23508 取代 |
+| 23508 | 正常关窗 | 09:52:48 `close_confirmed` + `close_event_done` |
+| 23316 | 外部终止/挂起 | `event_loop_begin` 后无 close 痕迹；10:13:52 WER `AppHangTransient`，shell 报 segfault |
+| 24908 | 正常关窗 | `close_confirmed → close_event_done → app_about_to_quit → event_loop_exit code=0` |
+
+**排除项**：`restart.log` 只有 12-08 两条 `restart_refused`，今日无显式重启；
+`ooa_exit.request` / `ooa_restart.request` 均不存在；`single_instance` 有陈旧锁回收，
+内核互斥体随进程死亡释放。10:13 派生出的 PID 22372 是 0 线程 / 0 CPU / 无窗口 /
+无 startup 与 fallback 日志的挂起空壳，不是完整实例，且拒绝终止（访问被拒），未持锁。
+陈旧 `ooa_instance.json/tick` 已用产品函数 `clean_dead_owner_artifacts()` 清理。
+
+**代码改动**：`main.py` 仅加退出留痕，不改任何退出/释放语义：
+
+```python
+app.aboutToQuit.connect(lambda: boot.trace("app_about_to_quit"))
+...
+_exit_code = int(app.exec())
+boot.trace("event_loop_exit", code=_exit_code)
+sys.exit(_exit_code)
+```
+
+**验证**：`py_compile main.py/core/startup_guard.py/core/single_instance.py/ui/main_window.py`
+通过；`OOA_SKIP_SETUP=1 python -c "import main"` 通过；真实启动 PID 24908 后正常关窗，
+startup.log 完整记到 `event_loop_exit code=0`。`verify_startup_status_capture_1205.py`
+尾部 FAIL 是探针自身 `EM.current` 被替成无参 lambda、但 `detect_embedded` 按 `current(key)`
+调用所致，属既有探针 bug，与本轮改动不相交。
+
+**残留风险**：10:13 那次主线程挂起未复现，暂不做“缩短 stall_sentinel / 改看门狗”这类
+可能误杀的改动；待正常启动环境再次出现时，用 `app_about_to_quit`/`event_loop_exit`
+与 WER 时间线交叉定位。
+
+## 六、追加：默认抖音页与微信镜像排查（10:2x–10:5x）
+
+**用户反馈**：`现在浏览器代理默认页面又不是抖音网站了，微信代理界面镜像始终不能正常显示`。
+
+### 6.1 微信代理界面镜像（已修，代码层确定交付）
+
+**根因**：`ui/main_window.py::_prepare_wechat_agent_for_scene()` 旧实现在 `watching=False`
+时直接 return。用户只切到微信页但没开全面值守时，投屏框永远不会请求真窗口嵌入，
+只显示"投影模式（非实时）"。镜像是只读展示，不应被值守开关挡住。
+
+**改动**（`ui/main_window.py`）：`not watching` 分支下，只要是非切页前（`not before_switch`）
+且显式切到微信页（`key == "wechat"`），就请求镜像：
+
+```python
+if not watching:
+    if not before_switch and key == "wechat":
+        try:
+            if getattr(host, "_background_detached", False):
+                host.resume_from_background(allow_launch=True)
+            else:
+                host.try_auto_embed(allow_launch=True)
+        except Exception:
+            pass
+    return
+```
+
+同时 `watching=True` 进入微信页时，`resume_from_background`/`try_auto_embed` 都显式传
+`allow_launch=True`。闸门未动：`allow_launch` 只允许来自显式切页/点嵌入/点读屏；
+`side_by_side` 形态门禁、`_auto_embed_done` 用户弹出尊重、急停/多开 fail-closed 全部保留。
+
+**验证**：`py_compile ui/main_window.py` 通过；
+`verify_cross_scene_execution_1208.py` 新增断言"未值守时切微信页仍请求真窗口镜像"后 36/36；
+`verify_popout_sidebyside_1209.py` 26/26（形态门禁/置前/弹出回执全通过）。
+**未真机目视**：本机未检测到微信进程/安装（WeChat/WeChatAppEx/Weixin 均无），
+须在微信 PC 主窗打开环境复验"投影模式 → 真窗口镜像"翻转。
+
+### 6.2 浏览器默认抖音页（代码链完整，真机受原生限制未落地）
+
+**排查结论（结论先行）**：配置、构造链、会话恢复保护、补导航逻辑在代码层**全部正确**，
+专项探针全绿；真机显示"新标签页"的根因不是配置错误，而是 **WebView2 在本机 Qt GUI
+下加载真实外网页时存在原生级不稳定**（`RO_E_WRONG_STATE` + 非确定性 SIGSEGV）。
+
+逐项证据：
+
+| 环节 | 结果 | 证据 |
+|---|---|---|
+| 配置文件 | 正确 | `data/ui_state.json::startup_page=""` → `startup_page_or_default()` 回落抖音；另有旧场景名迁移逻辑 |
+| 启动页构造 | 正确 | `_create_startup_browser_tab()` 用 `_new_tab(start_url)`；真机探针 [3] 见到 `WebView2Engine` 标签 `pending='https://www.douyin.com/'` |
+| 会话恢复保护 | 正确 | `_refresh_session_list`/`_restore_state` 均设 `_restoring=True`，`_on_session_changed` 不会误建 about:blank 抢抖音查重 |
+| WebView2 引擎 | 可用 | `video_site_engine_available()=True`，Runtime 158.0.4370.61；`verify_webview2_embed_1208.py --probe` 12/12、全部 hr=0（`NavigateToString` 成功） |
+| 补导航逻辑 | 正确 | `verify_webview2_startup_nav_1208.py` 7/7：未显示时暂存 pending、showEvent 补导航、失败如实记错 |
+| 真机落地 | **失败** | 补导航 `embed.navigate(douyin)` 返回 True 但 `get_Source()` 仍 `about:blank`；`execute_js` 报 `RO_E_WRONG_STATE`。**真机实证见 6.2.1** |
+
+### 6.2.1 真机实测（用户要求"亲自拉起程序实测成功没"，11:02–11:09）
+
+亲自启动 `main.py` 并用 Win32 + UIA 驱动真实窗口点击，全程抓屏：
+
+- **切页方式**：UIA 枚举到真实 TabControl（TabItem '浏览器' rect=(712,119,780,153)，中心 (746,136)），用 `GetSelectionItemPattern().Select()` 才真正切到浏览器页。此前靠截图目测的 (545,75) 坐标完全错位，点击落在内容区、未生效——这是之前几次"点了没反应"的原因。
+- **切页 2s 截图**（`data/screenshots/gui/live_08_browser_2s.png`）：顶部"浏览器"高亮 ✓，但网页标签栏是 **"新标签页"**、地址栏为占位提示、**网页内容区纯空白**，抖音没有加载；裁剪放大确认画面上**没有**错误提示文字（早期把截图文字误读为"初始化超时 10000ms"，据实更正为"空白 + 无提示"）。
+- **切页 9s 截图**（`live_08_browser_9s.png`）：出现"恢复播放视频对话框"小窗 + 错误卡 `wrapped C/C++ object of type QWidget has been deleted`，顶级 Tab 又跳回"桌面代理"。切页后确有对象销毁错误与页面回跳。
+- **进程稳定性**：实例运行约 107s 后收到 `close_confirmed → event_loop_exit code=0`，属外部关窗正常退出；点击浏览器标签本身未导致进程崩溃（独立探针里的 SIGSEGV 是探针进程特有，不代表产品真机）。
+- **微信**：状态栏实测提示"微信客户端没有在运行"，本机无微信安装/进程，微信镜像无法真机验证。
+
+**最终判定**：默认抖音页**真机未成功**；微信镜像**代码已修但无环境验证**。两项均不标完成、不冒充成功。若继续真修，需解决 WebView2 真机导航落地与切页 `QWidget deleted`，且本机 WebView2 环境不稳定，改后仍难在此环境完成验证。
+
+**排除的假设**：
+- 不是手动消息泵重复派发：探针实测 `_last_pump.peeked=0`（Qt 已派发全部消息）；开泵/关泵均不能让外网页落地。
+- 不是配置污染、不是查重跳过、不是 WebView2 未安装、不是导航回调未接线。
+
+**真机不稳定复现矩阵**（均为独立探针进程，数据隔离到临时目录、stub 掉 personal_center 网络）：
+
+| 探针 | 结果 |
+|---|---|
+| `probe_douyin_clean`（QEventLoop 嵌套） | EXIT=0，但 `source=about:blank`、`loaded=True` |
+| `probe_douyin_nav`（追踪 navigate） | `embed.navigate→True` 但 `source=about:blank`，随后 SIGSEGV |
+| `probe_douyin_mainloop`（标准 app.exec） | 切浏览器台面后 3~6s SIGSEGV |
+| `probe_wv2_title`（直接 Engine 导航本地页） | `loadFinished ok=True`，`source=about:blank`，`execute_js` 报 `RO_E_WRONG_STATE` |
+
+**已做改动**（`core/webview2_engine.py`）：Windows GUI 关闭多余的 10ms 手动消息泵
+（Qt 已派发线程消息），offscreen 探针保留：
+
+```python
+self._pump_manual = (_platform != "windows")
+if self._pump_manual:
+    self._pump_timer.start(10)
+...
+def _pump_messages(self):
+    if not getattr(self, "_pump_manual", True):
+        return
+```
+
+该改动消除一个真实的重复派发隐患（探针证实 Qt 确在派发），**但不足以修复默认页问题**，
+不宣称已修好。真机外网页加载不稳定需在有 GPU/正常桌面的环境单独定位（可能与
+WebView2 渲染进程/GPU 进程在该沙箱环境受限有关），本次未放宽任何判据、未伪造成功。
+
+### 6.3 本轮新发现的独立稳定性隐患（未修，如实记录）
+
+定位默认页过程中抓到一次原生崩溃栈：
+
+```
+Thread 0x1be8: ssl.py read → http.client → urllib → jkgj_api_client._request
+  → contract_llm_usage → personal_center.collect → personal_center_page._LoadWorker.run
+Windows fatal exception: access violation
+```
+
+`ui/personal_center_page.py::_LoadWorker` 是 QThread 后台线程，用 stdlib `urllib` 对
+`https://www.quannengguanjia.com.cn` 发多个 HTTPS 请求。在本机（同时存在 Qt WebEngine、
+WebView2 各自的 TLS/BoringSSL 栈）出现 SSL read 阶段 access violation，Python try/except
+拦不住原生崩溃。本次探针为避免干扰主动 stub 了 `PC.collect`，产品代码未改。
+建议后续独立排查：QThread 内改用 Qt 网络栈（QNetworkAccessManager）或串行到主线程，
+避免多 TLS 栈共存崩溃；本轮不做可能误伤的架构改动。
+
+## 七、追加：删除桌面代理最右功能栏（11:43–11:5x，用户实测诉求）
+
+**用户诉求**：`桌面代理最右边的功能栏意义不大，反而让桌面镜像图像变小了。直接删除。`
+
+**改动**（`ui/task_pages.py::DesktopWorkbenchPage.__init__`）：原来 `desktop_split` 是
+`left(镜像, stretch 7) + right(状态卡/授权清单/审计时间线, stretch 3, 初始 460px)`。
+现在只把 left 加入 splitter，右栏从画面摘除，镜像独占整个宽度：
+
+```python
+right = QWidget()
+right.setObjectName("desktopControlColumn")
+...
+self._control_column = right          # 只持引用保活，不加入任何布局/画面
+self.desktop_split.addWidget(left)
+self.desktop_split.setStretchFactor(0, 1)
+```
+
+**为什么不直接删控件对象**：`refresh()`/`_render_audit()`/`embed_host.status_message`
+等方法仍读写 `self.log`/`self.status`/`self.feedback`/`self.audit_filter` 等右栏控件；
+直接删对象会触发 `wrapped C/C++ object ... has been deleted`。改为对象全部保留、
+仅从布局摘除，`_control_column` 强引用保活（否则无 parent 被 GC）。
+
+**红线未动**：急停真源在左栏『停止』按钮 + F12（`ui/main_window.py::_on_stop_requested`），
+不在被删右栏；审计记录仍由 core 层写盘；授权/频率/租户闸门一概未改。
+
+**验证**：
+- `py_compile ui/task_pages.py` 通过；
+- 专项探针（offscreen 构造真实 `DesktopWorkbenchPage`）：splitter.count()==1、
+  唯一栏是 desktopMonitorColumn、`_control_column` 保活、log/status/feedback/
+  audit_filter/caps_list/scope_combo 全部对象保留、`refresh()`/`_render_audit()` 调用不崩，全部 PASS；
+- 过时断言同步：`tools/verify_live_startup_1207.py` 把硬编码 `count()==2` 改为 `==1`（镜像独占单栏）；
+- **真机目视通过**（`data/screenshots/gui/live_09_desktop_norightcol.png`）：切到桌面代理页后
+  顶部"桌面代理"高亮，桌面镜像几乎占满中间区到窗口右缘，右侧功能栏完全消失；
+  UIA 在窗口内已找不到"审计时间线"/"授权与能力"节点。
+
+**并行会话提示**：`ui/task_pages.py` 同时含并行会话（Trae）新增的 `mirror_float_btn`/
+`_toggle_mirror_float` 悬浮镜像窗改动（11:36–11:45 期间落地），与本改动不冲突但混在同一文件；
+提交前请并行会话作者确认。`tools/smoke/verify_qlist_deleted_1209.py` 因并行会话改了
+`refresh_preview` 函数签名而 `split()` 定位失败（IndexError），属该探针脆弱性，
+与本改动无关；QListWidget 销毁守卫（6 处 `_sip.isdeleted(self)`）经核对仍在。
+
+## 七点五、17:0x 镜像清晰度 + 真人点击失效检修（用户反馈）
+
+**用户反馈**：①桌面镜像窗口字看不清，怀疑窗口太小；②在桌面代理窗口点 WorkBuddy
+「新增会话」点不动/加不起，真人介入不灵。
+
+**① 清晰度（源码层确定修复）**：整屏帧 1920x1080 缩到投屏小框时用 `FastTransformation`
+（最近邻）采样，系统字体被抽成锯齿断点。两处投屏缩放统一改 `SmoothTransformation`，
+与主窗旧路径 `task_pages._rescale_desktop_preview` 口径一致：
+- `ui/mirror_live_feed.py`（独立人工帧流，桌面代理页主路径）
+- `ui/dwm_desktop_mirror.py`（DWM 不可用时的 mss 回退画布）
+`KeepAspectRatio` 与 `map_view_to_screen` 坐标口径未动。窗口尺寸不是主因：投屏框是
+`Expanding` 已占满中间区；真要更清楚靠全屏接管（F11）放大显示面积，锯齿来自采样算法。
+
+**② 点击穿透（源码层确定修复）**：`ui/desktop_mirror.py::app_click_through` 两个 bug 叠加：
+- 旧写法 `if u.SetWindowLongW(...)` 把返回值当成功标志——该函数返回的是【旧样式值】，
+  旧样式为 0 时误判失败；
+- 改 GWL_EXSTYLE 后未带 `SWP_FRAMECHANGED` 刷新命中测试，`WS_EX_TRANSPARENT`
+  可能"设了没生效"，合成点击仍打到智办自己 → 真机表现就是点 WorkBuddy 按钮无反应。
+改为：无条件按"实际改过样式"记账 + `SetWindowPos(...SWP_FRAMECHANGED)` 刷新 +
+回读 `GWL_EXSTYLE` 验证穿透位真立起来才放行注入；finally 还原同样带 FRAMECHANGED，
+绝不把智办留在穿透态。闸门零放宽：急停/单飞/HUMAN_ 审计/冻帧 fail-closed 全在。
+
+**验收**：新增 `tools/smoke/verify_mirror_clarity_click_1209.py`，17/17 PASS；
+原有 4 个镜像/控制脚本回归全 PASS（31+38+22+5）；3 个改动文件 `py_compile` 通过。
+备份在 `_backup_mirror_clarity_1209_1705/`。
+
+**边界**：当前为离屏环境，未做真机目视。点击是否真的点到 WorkBuddy「新增会话」
+须在有 WorkBuddy 真窗的环境复验（`feedback` 会显示"动作已被闸门接受/实际效果以画面为准"，
+区分接口成功与真实送达）；不谎报真机通过。
+
+## 八、提交边界与红线
+
+- 本轮未放宽任何闸门、未伪造证据、未代点用户弹窗、未关闭用户文档（WPS 只最小化）。
+- 已固化到 1.0.5（本地 commit + tag），**未 push / 未出包**；并行会话 6 个文件已随本轮一并入库，理由见私域书面记录。
+- 变更涉及核心执行链，建议在有 GPU / 可渲染环境做一次真机冒烟后再考虑出包。
+- **微信镜像**：代码层已交付并经探针验证，待有微信主窗环境目视复验。
+- **默认抖音页**：代码链完整但真机 WebView2 外网页加载不稳定未落地，非配置错误；
+  需在有 GPU 的正常桌面环境继续定位，勿误判为配置问题反复改配置。
+
+## 九、增量封存与版本固化（17:14–17:2x，用户令）
+
+**触发**：用户「今天软件更新迭代有很大进步，做增量封存管理、版本固化，顺带检修潜在 bug」。
+
+### 9.1 检修结果（19 组探针，全绿）
+
+- 编译：暂存/工作区共 45 个 .py 全部 `py_compile` 通过。
+- 首轮 16 组全绿；3 组 FAIL 逐一诊断后确认**均为探针绑定旧签名/旧实现的假阴性，产品逻辑未放宽红线**：
+  1. `verify_qlist_deleted_1209.py`：`_on_preview_done` 签名追加 `origin` 参数后探针 `split()` 越界 → 改为按函数名前缀定位，不绑参数表；
+  2. `verify_webengine_chromium_flags_1209.py`：行动单6 给 flags 注入 `--force-renderer-accessibility` 后 reason 加后缀、空配置分支取消 → 断言更新为当前正确口径，并**收紧**为「不猜 `--no-sandbox` 默认值」（未放宽）；
+  3. 根目录 `verify_desktop_full_mirror_1209.py`：`_dispatch_mirror_action` 已改为薄委托、真人动作走 `ui/mirror_actions` 的 human 直通 → 用 `FakeHI` 替代真实 SendInput 出口测真实坐标转换，注释行不再当可执行代码扫。
+- 复验：qlist 12/12、WebEngine 11/11、全镜像 46/46；其余 16 组维持全绿。
+- 版本守卫 `check-version` 首轮报「v1.0.4 tag 不指向当前 HEAD」——属预期漂移，由本轮 bump 1.0.5 + 打同名 tag 消解，不篡改历史 tag。
+
+### 9.2 固化动作
+
+- `installer/version.json`: 1.0.4 → **1.0.5**；六处镜像同步（config.example.json / installer.iss / build.bat / RELEASE_NOTES 首行 / version_history / CHANGELOG）。
+- 新增 `installer/version_history/v1.0.5.json`（status=released，含 changes/locks/unverified）。
+- 受保护判据文件改动的书面理由：`private-state/versioning/justifications/2026-12-09-1.0.5-freeze.json`。
+- `config.json` 从索引移除（本机配置，`.gitignore` 已覆盖），工作区保留、不入库；避免把 `market_url=127.0.0.1` / `--no-sandbox` 等本机设置固化进版本库。
+- `main.py` 清掉 5 处行尾空格与 EOF 空行，仅此 6 行变化，`py_compile` 过、`git diff --cached --check` 干净。
+- 固化前文件备份：`private-state/versioning/pre_freeze_1.0.5_20261209_172100/`（12 份）。
+- 分层入库：公开仓（`origin=github.com:lcg8056/openofficeagent`）只提交 9 个白名单版本镜像文件，align-guard `check-public` PASS 后打 `v1.0.5` tag；核心代码按私域边界提交到 private-ui-tools / private-core / private-state，禁入公开仓（pre-commit 钩子已拦截过 47 个误加文件）。
+- **不 push、不出包**，`dist/智办` 仍为 12-07 老包，不冒充当前版本。
+
+### 9.3 未验边界（不冒充通过）
+
+- 默认抖音页 WebView2 外网页真机加载、口语化长任务/固定工作流命中率、镜像清晰度与点击穿透真机目视、跨应用前台争夺——均待有 GPU 的正常桌面环境复验。
+- 真机目视已通过项仅：纯镜像全屏专注窗 1:1 帧 + Esc 逃生（13:45–13:47）、P0-1 焦点归位（16:40）、桌面右栏删除（11:5x）。
