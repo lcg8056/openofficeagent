@@ -164,22 +164,24 @@ class PluginGeneratorTool(ToolPlugin):
         return None
 
     def _call_llm(self, requirement: str, author: str) -> str:
-        """调用用户自己的大模型生成插件"""
-        llm = self._get_llm()
-        if llm is None:
-            raise RuntimeError("llm_adapter 未加载，无法生成插件（请先在设置中配置 LLM）")
-        if not getattr(llm, "provider", None) or not llm.provider.is_available():
-            raise RuntimeError("当前 LLM 不可用，请检查 Provider 配置（如 Ollama 是否运行）")
+        """调用大模型生成插件。
+
+        🔴 2026-12-10 架构整改：旧实现先用 llm.provider.is_available() 判可用性，
+        与浏览器 Agent 的 L1 抢跑是同一类错误——adapter 已挂网关、走服务端 Key 时，
+        本地 provider 仍然无 key/无模型，前置检查会误判「LLM 不可用」，把已打通的
+        云端路径挡死。改为统一从 core.llm_key_path 取服务端 Key 通道，可用性由
+        gateway 的额度/登录闸门权威判定，不再用本地 provider 可用性代替。
+        """
+        from core.llm_key_path import gateway_chat
         user_msg = (
             f"用户需求：{requirement}\n"
             f"插件作者：{author}\n"
             "请生成一个符合 SDK 规范的插件，输出 JSON。"
         )
-        reply = llm.chat([
+        return str(gateway_chat(feature="plugin_generate").chat([
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_msg},
-        ])
-        return reply or ""
+        ]) or "")
 
     # ---------- 内部：解析与校验 ----------
 

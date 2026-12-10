@@ -135,12 +135,12 @@ class ContentAdapterTool(ToolPlugin):
         }
 
     def _try_llm(self, p: dict, title: str, body: str, tags: list) -> dict | None:
-        """尝试走 LLM 按平台画像改写；任何失败返回 None 回退本地。"""
-        try:
-            from plugins.llm.llm_adapter.main import LlmAdapterTool
-            llm = LlmAdapterTool()
-        except Exception:
-            return None
+        """尝试走 LLM 按平台画像改写；任何失败返回 None 回退本地。
+
+        🔴 2026-12-10 架构整改：旧实现 import 了不存在的 LlmAdapterTool，
+        这条 LLM 增强路径从未真正跑通过（永远静默回退本地）。统一改从
+        core.llm_key_path 取服务端 Key 通道，用户端不持有明文 Key。
+        """
         prompt = (
             "你是多平台内容运营专家。请把下面这份原稿适配到【{label}】平台。\n"
             "要求：只改变表达形式（标题/文风/结构/话题），绝不编造新事实、新数据、新承诺。\n"
@@ -151,26 +151,17 @@ class ContentAdapterTool(ToolPlugin):
                  structure=p["structure"], hint=p["title_hint"], topics=p["topics"],
                  title=title or "", body=(body or "")[:3000], tags=", ".join(tags or []))
         try:
-            # llm_adapter 的 execute 契约探测：常见 action=chat/complete
-            for payload in (
-                {"action": "chat", "messages": [{"role": "user", "content": prompt}]},
-                {"action": "complete", "prompt": prompt},
-                {"action": "generate", "prompt": prompt},
-            ):
-                try:
-                    r = llm.execute(None, **payload)
-                except Exception:
-                    continue
-                if not isinstance(r, dict) or not r.get("success"):
-                    continue
-                text = r.get("text") or r.get("answer") or r.get("content") or ""
-                parsed = self._parse_llm_json(str(text))
-                if parsed:
-                    parsed.update({"style": p["style"], "structure": p["structure"],
-                                   "note": "LLM 按平台画像改写，事实观点校验需人工确认"})
-                    return parsed
+            from core.llm_key_path import gateway_chat
+            text = gateway_chat(feature="content_adapt").chat([
+                {"role": "user", "content": prompt},
+            ])
         except Exception:
-            return None
+            return None  # 未登录 / 网关不可用：本地规则兜底，绝不静默造成功
+        parsed = self._parse_llm_json(str(text))
+        if parsed:
+            parsed.update({"style": p["style"], "structure": p["structure"],
+                           "note": "LLM 按平台画像改写，事实观点校验需人工确认"})
+            return parsed
         return None
 
     @staticmethod

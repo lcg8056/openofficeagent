@@ -110,9 +110,13 @@ class WorkflowTool(ToolPlugin):
     # ---------- LLM 解析 ----------
 
     def _parse(self, description: str) -> Dict:
+        # 🔴 2026-12-10 架构整改：self._llm 全代码库无任何注入点，
+        # 这条 LLM 路径从未真正跑通过。统一回落到 core.llm_key_path 的
+        # 服务端 Key 通道；若宿主显式注入了已挂网关的 adapter 则优先复用。
         llm = self._llm
         if llm is None:
-            raise RuntimeError("LLM 未注入，无法解析工作单")
+            from core.llm_key_path import gateway_chat
+            llm = gateway_chat(feature="workflow_parse")
         reply = llm.chat([
             {"role": "system", "content": PARSE_PROMPT},
             {"role": "user", "content": f"用户的工作描述：{description}\n请解析为标准工作单 JSON。"},
