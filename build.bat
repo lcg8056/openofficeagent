@@ -2,8 +2,8 @@
 chcp 936 >nul
 REM ============================================================
 REM  智办 一键构建脚本 —— Windows
-REM  产物: installer\Output\智办-Win64-1.0.12.zip（始终）
-REM        installer\Output\智办-Setup-1.0.12.exe（装了 Inno Setup 6 才有）
+REM  产物: installer\Output\智办-Win64-1.0.13.zip（始终）
+REM        installer\Output\智办-Setup-1.0.13.exe（装了 Inno Setup 6 才有）
 REM  发布前自动执行交付卫生校验：明文密钥/真实数据命中即中止，禁止发布。
 REM  前置: .venv + requirements-all.txt（Inno Setup 6 仅 exe 需要）
 REM  用法: 双击 build.bat（或命令行运行）
