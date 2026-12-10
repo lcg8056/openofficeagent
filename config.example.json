@@ -1,7 +1,7 @@
 {
   "_notice": "公开模板：禁止填入真实密钥。真实 Key 只走服务端凭证或本地环境变量。",
   "app_name": "智办",
-  "version": "1.0.11",
+  "version": "1.0.13",
   "privacy_consent": {
     "_notice": "启动免责声明同意弹窗。2026-12-08 用户拍板：测试期默认 false 不弹（弹窗代码保留）；正式上线改 true 恢复每次启动都弹、每次亲自确认。也可用环境变量 OOA_REQUIRE_PRIVACY=1 强制开启。",
     "required": false

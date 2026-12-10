@@ -112,7 +112,7 @@ def _ver_tuple(s: str) -> tuple[int, ...]:
 def _git(root: Path, args: list[str]) -> tuple[int, str]:
     try:
         r = subprocess.run(["git", *args], cwd=str(root), capture_output=True,
-                           text=True, timeout=60)
+                           text=True, timeout=60, creationflags=_NO_WINDOW)
         return r.returncode, (r.stdout or "").strip()
     except Exception:
         return 1, ""

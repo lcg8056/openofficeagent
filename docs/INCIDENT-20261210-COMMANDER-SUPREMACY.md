@@ -57,4 +57,5 @@
 3. 推翻已验证能力视同事故：必须用户重新书面拍板 + 新版本 + 书面理由 + 全量回归；禁止静默删除、改名、停用、缩小判据或绕过回归。
 4. 回归 `tools/smoke/verify_commander_capability_monotonic_1210.py`：19/0，覆盖能力只增不减、S8/S9/S10、compact 渲染、派发/闸门/编排/回执/历史/终态守卫真源在场、离屏对话框可构造且历史按钮在场。
 5. 后续定位（20:04 用户补充）：所谓"不能工作"=总指挥接手任务后不能完成。根因链条之一已补齐：左侧派桌面任务时右侧桌面页可能不可见，`hideEvent` 已清空态势，Worker 只拿到空态势；同时态势只有前台标题/OCR 词，没有可见窗口与屏幕几何。现在执行前切到可见桌面台面并强制读一帧，把系统状态 + 镜像画面转成有界事实，再经白名单闸门执行并回读；新增能力 ID `situation.read` / `situation.understand` / `situation.execute`，纳入 S10 只增不减。未放宽任何闸门，未拿旧帧冒充当前。
-6. 边界：本次为源码 + 离屏回归固化；仍未真机目视、未出包；根基门禁哈希漂移仍未由本通知擅自 promote。
+6. 架构层补强（20:20 用户进一步定调）：智办总指挥要统一协调软件内板块、用户电脑能力与第三方软件，因此新增统一运行时编组 `core/commander_runtime_fabric.py`：电脑运行数据、桌面真实画面、板块状态、执行事件、回执统一成 `RuntimeEvent`；计划复用 `cross_agent_dispatch`，执行必须注入既有宿主 executor，Fabric 自身零执行口，缺证据不验收。架构文档 `docs/ARCHITECTURE-COMMANDER-RUNTIME-FABRIC.md`，能力清单增 `fabric.event/state/bridge/receipt`。
+7. 边界：本次为源码 + 离屏回归固化；仍未真机目视、未出包；根基门禁哈希漂移仍未由本通知擅自 promote。

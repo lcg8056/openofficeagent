@@ -44,6 +44,7 @@
 1. **左侧智办对话框是全能力 Agent**，是用户唯一执行口径；能力范围包括收任务、理解、规划、派发、执行、回执、确认闸门、历史、已接入的全部板块和工具，以及今后新增的能力。
 2. **能力任何时候只能递增**。任何人、任何会话、任何改动都不得删减、禁用、降配、缩小判据或回退既有能力，不得把这个对话框改成某执行代理的附庸、入口、转发器或只读展示器。
 3. **桌面操控的核心能力是"能读、能懂、能执行"，这条不可缺**：总指挥接手桌面任务前必须只读读入真实系统状态（前台窗口、可见窗口、屏幕几何、镜像帧画面），把画面与状态翻成有界事实注入决策，再经桌面工具白名单与既有闸门执行并逐步回读。拿不到画面就如实说没看见，禁止拿旧帧或臆测冒充当前屏幕；开放执行不等于放宽任何闸门。
+   - 各类能力的串联桥接必须收敛到统一运行时编组（`core/commander_runtime_fabric.py`）：电脑运行数据、桌面画面、板块状态、执行事件、回执都进同一种事件模型；计划复用 `core/cross_agent_dispatch.py`，执行必须注入既有宿主 executor，Fabric 自身不得内置执行后门；缺真实回执一律不得验收为完成。
 4. 任何会减少对话框既有能力的改动一律不得合入。推翻已验证能力视同事故，必须用户重新书面拍板 + 新版本 + 书面理由 + 全量回归；禁止静默删除、改名、停用、绕过回归或"先合入后补说明"。
 5. 已固化能力用稳定 ID 记录（如 `chat.input` / `chat.history` / `situation.read` / `situation.understand` / `situation.execute` / `commander.dispatch` / `commander.confirm` / `commander.orchestrate` / `board.browser` / `board.desktop` / `board.wechat` / `board.im` / `board.jkgj` / `board.external` / `constitution.s8` / `constitution.s9` / `constitution.s10`）。新增能力只能追加 ID，不得删改既有 ID；回归判据是"基线集合 ⊆ 当前集合"。
 

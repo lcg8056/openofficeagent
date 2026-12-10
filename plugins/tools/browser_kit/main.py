@@ -153,6 +153,14 @@ def _s(v) -> str:
 
 
 class BrowserKitTool(ToolPlugin):
+    def __init__(self, *args, **kwargs):
+        # ToolPlugin.config 正常由 PluginManager.configure 注入；宿主（如
+        # EngagementSkill）直接实例化做白名单自动提交时也必须可用，默认按
+        # whitelist 走，绝不因为缺 config 把合法提交误判成失败。
+        super().__init__(*args, **kwargs)
+        if not hasattr(self, "config"):
+            self.config = {}
+
     def get_name(self) -> str:
         return "browser_kit"
 

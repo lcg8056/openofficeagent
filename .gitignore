@@ -166,5 +166,24 @@ config.json.bak*
 /runlock_foundation*.tmp
 
 
+# 2026-12-10 1.0.13 封存：临时门禁输出与旧构建目录不进公开层
+/_fg_detail*.json
+/_foundation_gate_check.txt
+/_foundation_gate_detail.json
+/_gate_now.json
+/_probe_staged.py
+/_staged_all.txt
+/dist_1210_2050/
+
 # 可选依赖清单未纳入公开白名单
 /requirements-optional.txt
+
+# 2026-12-10 1.0.12 收口：并线会话本地临时产物/归档，不进入公开层
+/_archive/
+/_mono_out.txt
+/_verify_monotonic_result.txt
+/_verify_monotonic_gui_result.txt
+/dist_old_1210_1.0.2/
+/.release_changed_files.txt
+/fg_release_check.json
+/tests/

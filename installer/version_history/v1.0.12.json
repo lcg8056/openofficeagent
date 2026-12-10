@@ -1,0 +1,51 @@
+{
+  "schema": "ooa-increment/1",
+  "version": "1.0.12",
+  "date": "2026-12-10",
+  "status": "released",
+  "summary": "总指挥实时态势与统一运行时编组 Fabric 收口并出包：六层态势现取、事件模型统一、计划/执行桥接复用既有真源与闸门、缺回执不验收；子进程回收与用户数据隔离同步收敛。",
+  "changes": [
+    "新增六层实时态势：L0 系统/窗口、L1 浏览器、L2 桌面代理、L3 微信/IM、L4 任务/编排、L5 闸门/风险、L6 用户/环境；每次对话现取，未采集/过期如实标注，用户原文不注入上下文，租户硬隔离。",
+    "新增 core/commander_runtime_fabric.py：RuntimeEvent 统一电脑运行数据、桌面画面、板块状态、执行事件与回执；只读状态源注册、有界上下文融合；计划复用 cross_agent_dispatch，执行必须注入既有 executor，Fabric 自身零执行口，缺真实回执不验收。",
+    "S10 能力只增不减：新增 fabric.event / fabric.state / fabric.bridge / fabric.receipt；回归 verify_commander_capability_monotonic_1210.py 37/0。",
+    "桌面『能读能懂能执行』闭环：执行前切到可见桌面台面并复用同一路镜像帧源读一帧，系统状态与画面事实转成有界提示进入决策消息；白名单/急停/授权/敏感确认/逐步回读全部保留。桌面态势理解 52/0、实时态势 23/0。",
+    "退出/崩溃路径统一回收子进程，避免孤儿 llama-server；桌面截图目录统一走 core.user_data.user_data_root()，安装包与用户数据物理分离。子进程回收 27/0、退出无僵尸 22/0。",
+    "打包补齐：installer/ooa.spec 显式声明 core.commander_live_context，避免动态 import 被 PyInstaller 裁剪后安装包静默丢失实时上下文能力。",
+    "根基关键文件从 17 项扩到 31 项、探针从 18 条扩到 26 条；黄金回归特性从 17 扩到 25 项。全部真实实跑，不伪造通过、不放宽判据。",
+    "分层提交 root / private-ui-tools / private-core / private-state，新增 tag v1.0.12；历史 tag 只增不改、不 reset、不回退已修代码。"
+  ],
+  "locks": [
+    "verify_foundation_gate_1210",
+    "verify_golden_regression_1210",
+    "verify_multiusers_globals_1210",
+    "verify_agent_worker_terminal_schedule_1210",
+    "verify_im_work_order_runner_lifecycle_1210",
+    "verify_commander_chain_1207",
+    "verify_task_orchestrator_1207",
+    "verify_channel_config_automation_1207",
+    "verify_wechat_readiness_1209",
+    "verify_wechat_readiness_gui_1209",
+    "verify_wechat_high_confidence_route_1210",
+    "verify_all_boards_tenant_1206",
+    "verify_multiusers_concurrency_1206",
+    "verify_community_p1_1207",
+    "verify_fullscreen_defects_1209",
+    "verify_mirror_full_preview_1209",
+    "verify_mirror_dispatch_hi_1210",
+    "verify_board_operator_contract_1210",
+    "verify_gate_failclosed_1210",
+    "verify_commander_capability_monotonic_1210",
+    "verify_commander_live_context_1210",
+    "verify_runtime_log_evidence_1210",
+    "verify_realtime_situation_1210",
+    "verify_desktop_situation_understanding_1210",
+    "verify_child_process_release_1210",
+    "verify_exit_no_zombie_1210"
+  ],
+  "unverified": [
+    "新增能力的真机端到端目视仍未完成：长时间桌面任务、双微信自动投屏/动态网格、电商全链路、主流站点浏览器代理、外部配置页 DOM/回调、自愈强杀归还与整机不卡死。",
+    "v1.0.11 及历史版本的未真机项继续有效，不因本版门禁通过视为真机通过。",
+    "外部 push / 安装包上传 / ops 版本登记属于外部动作，需按发布清单由用户确认后执行。"
+  ],
+  "created_at": "2026-12-10T20:52:21+08:00"
+}

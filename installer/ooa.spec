@@ -124,6 +124,10 @@ hiddenimports = [
     "playwright.async_api",  # 插件以 datas 黑盒收录，AST 不进模块图
     # patchright 是可选后端（默认 playwright）；依赖未装，动态 import 已有回退，不打进包
     "browser_use",
+    # 总指挥实时上下文装配：统一入口内函数级 import，显式声明防止打包裁剪后
+    # 用户对话时拿不到桌面态势/分身回执；缺了该模块会降级为"未采集"，但不能让
+    # 安装包功能静默缺失。
+    "core.commander_live_context",
     # 能力适配器依赖（requests 被 HTTP 适配器使用）
     "requests",
     "openai",  # LLM 网关按 provider 动态选 adapter，显式声明免依赖模块图顺序

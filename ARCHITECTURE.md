@@ -29,7 +29,7 @@
 |---|---|---|---|
 | L0 身份与数据真源 | `core/data_source.py`、`core/unified_context.py`、`core/agent_memory.py` | `jkgj:<uid>` 用户数据域、统一上下文、按租户隔离记忆 | 身份 = jkgj users + JWT sub |
 | L1 执行与闸门内核 | `core/agent_runtime.py`、`core/board_executor.py`、`core/action_guard.py`、`core/desktop_tool_runtime.py` | 唯一任务内核、写操作单一出口、风险分级闸门、桌面工具强契约 | D3 目标：三套循环收敛到 agent_runtime 单核（未做） |
-| L2 编排与场景 | `core/commander*.py`、`core/agent_data_hub.py`、`core/community*.py` | 总指挥、只读数据中枢、社区闭环 | CLI/GUI 双引擎并存（D3 待收敛） |
+| L2 编排与场景 | `core/commander*.py`、`core/commander_runtime_fabric.py`、`core/agent_data_hub.py`、`core/community*.py` | 总指挥、统一运行时编组、只读数据中枢、社区闭环 | 详见 `docs/ARCHITECTURE-COMMANDER-RUNTIME-FABRIC.md`；CLI/GUI 双入口仍待进一步收敛 |
 | L3 感知与值守 | `private-core/desktop_twin/`、`core/dialog_*.py`、`core/autoloop*` | WGC 抓帧 + OCR 感知、对话框意图、微信值守 | OCR 单点脆弱（D2 待 UIA PoC） |
 | L4 通道与生态 | `core/channels/`、`core/wecom_kf_bridge.py`、`integrations/`、`market/` | 企微客服、AIM 官方桥、外部开源项目、插件市场 | 市场已加 token 鉴权 + zip-slip（D4 已做） |
 | L5 GUI 表现层 | `ui/main_window.py`、`ui/task_pages.py`、`ui/commander_page.py`、`ui/im_workbench_page.py` 等 | 右侧 QTabBar 业务页 + 左侧常驻总指挥对话 | 页面栈 0~8，新页只能追加 |

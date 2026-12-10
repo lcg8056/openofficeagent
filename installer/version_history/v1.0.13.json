@@ -1,0 +1,49 @@
+{
+  "schema": "ooa-increment/1",
+  "version": "1.0.13",
+  "date": "2026-12-10",
+  "status": "released",
+  "summary": "在 1.0.12 能力基线上完成版本封存固化与生产发布：四仓在途代码精确提交、根基与黄金账本按书面理由推进并重取证、重新出包签名、云端版本登记与服务端同步。能力只增不减，门禁不放宽。",
+  "changes": [
+    "版本封存：用户拍板把未提交未打包代码全部提交、打包、版本封存固化并更新进生产；在 1.0.12 之上补丁递增到 1.0.13，不 reset、不移动历史 tag。",
+    "根基门禁三项哈希漂移（ui/main_window.py、core/commander_runtime_fabric.py、ui/monitor_dock.py）按私域书面理由 promote；32 项关键文件与 26 条探针真实重跑，重新 run-lock 取证，不放宽任何判据。",
+    "黄金回归账本推进到 1.0.13，25 项特性全部真实实跑，旧标签与账本条目不删不降级。",
+    "四仓精确 add 提交：root 公开层、private-ui-tools 界面与验收、private-core 桌面内核、private-state 门禁证据与理由；禁 add -A、禁 --no-verify。",
+    "从封存后的干净工作区重新出包，Ed25519 签名与 SHA256 校验和随包；云端 ops 登记 stable 版本并上传 HTTPS 直链，jkgj 服务端代码同步，本机安装替换逐项留痕。",
+    "1.0.12 已验证能力全部保留：S10 对话全能力、总指挥六层实时态势、Fabric 统一运行时编组、桌面能读能懂能执行、子进程回收与退出稳定性。"
+  ],
+  "locks": [
+    "verify_foundation_gate_1210",
+    "verify_golden_regression_1210",
+    "verify_multiusers_globals_1210",
+    "verify_agent_worker_terminal_schedule_1210",
+    "verify_im_work_order_runner_lifecycle_1210",
+    "verify_commander_chain_1207",
+    "verify_task_orchestrator_1207",
+    "verify_channel_config_automation_1207",
+    "verify_wechat_readiness_1209",
+    "verify_wechat_readiness_gui_1209",
+    "verify_wechat_high_confidence_route_1210",
+    "verify_all_boards_tenant_1206",
+    "verify_multiusers_concurrency_1206",
+    "verify_community_p1_1207",
+    "verify_fullscreen_defects_1209",
+    "verify_mirror_full_preview_1209",
+    "verify_mirror_dispatch_hi_1210",
+    "verify_board_operator_contract_1210",
+    "verify_gate_failclosed_1210",
+    "verify_commander_capability_monotonic_1210",
+    "verify_commander_live_context_1210",
+    "verify_runtime_log_evidence_1210",
+    "verify_realtime_situation_1210",
+    "verify_desktop_situation_understanding_1210",
+    "verify_child_process_release_1210",
+    "verify_exit_no_zombie_1210"
+  ],
+  "unverified": [
+    "新增能力的真机端到端目视仍未完成：长时间桌面任务、双微信自动投屏/动态网格、电商全链路、主流站点浏览器代理、外部配置页 DOM/回调、自愈强杀归还与整机不卡死。",
+    "v1.0.12 及历史版本的未真机项继续有效，不因本版门禁通过视为真机通过。",
+    "生产上传与 ops 登记完成后需真实终端灰度验证：心跳→下载→验签→确认→重启生效。"
+  ],
+  "created_at": "2026-12-10T22:25:00+08:00"
+}
