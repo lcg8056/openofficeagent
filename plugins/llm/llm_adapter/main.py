@@ -42,6 +42,8 @@ class LLMAdapterPlugin(LLMAdapterPlugin):
         self.provider: ProviderBase = OllamaProvider()
         self.gateway_tenant: str = ""   # 设置后 chat() 走统一网关计量
         self._gateway = None
+        # 只读记录最近一次实际路由，供 GUI trace/排障；不参与决策、不外发。
+        self.last_route: str = ""
 
     def get_name(self) -> str:
         return "llm_adapter"
@@ -91,8 +93,17 @@ class LLMAdapterPlugin(LLMAdapterPlugin):
         from core.privacy_filter import policy_from_config, redact_outbound
         policy = policy_from_config()
         if self.gateway_tenant and self._gateway is not None:
-            hint = str(messages[-1])[:200] if messages else ""
+            # 路由提示取真实 user 文本，不要喂整个消息 dict；否则 CostGuard
+            # 可能只看到 {'role'... 而把用户目标中的网址/动作词漏掉。
+            hint = ""
+            for msg in reversed(list(messages or [])):
+                if isinstance(msg, dict) and str(msg.get("role") or "") == "user":
+                    hint = str(msg.get("content") or "")[:300]
+                    break
+            if not hint:
+                hint = str(messages[-1])[:200] if messages else ""
             r = self._gateway.chat(self.gateway_tenant, messages, task_hint=hint)
+            self.last_route = str(r.get("routed") or "")
             return r["content"]
         # 🔴 直连 Provider 是云端旁路：强制本地-only 时必须一起堵住，
         # 否则只改网关并不能真正"禁止一切云端出站"。
@@ -105,6 +116,7 @@ class LLMAdapterPlugin(LLMAdapterPlugin):
             )
         safe, _ = redact_outbound(
             messages, enabled=bool(policy.get("redact_outbound", True)))
+        self.last_route = "direct_provider"
         return self.provider.chat(safe)
 
     def get_available_models(self) -> list:

@@ -1,6 +1,28 @@
-# 智办 1.0.9 发布说明
+# 智办 1.0.11 发布说明
 
 一句话：给办公用户的网页效率工作台——一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存。
+
+## 1.0.11 更新（2026-12-10，浏览器代理可用性 + 永久记忆闭环 / 源码固化，不出包）
+
+- **追加最高法 S10：对话窗口全能力只增不减**：用户拍板左侧智办对话框是全能力 Agent、唯一用户执行口径，能力只能递增，不得删减 / 禁用 / 降配 / 回退。宪法新增 S10 与机器可读 `COMMANDER_CAPABILITIES` / `commander_capabilities()`；推翻已验证能力必须用户重新书面拍板 + 新版本 + 书面理由 + 全量回归。人读最高法 `docs/COMPLIANCE-REDLINES.md`、README、全员事故通知同步；新增回归 `tools/smoke/verify_commander_capability_monotonic_1210.py` 19/0（能力基线 ⊆ 当前、S8/S9/S10 在、派发/闸门/编排/回执/历史真源在、离屏对话窗口可构造且历史按钮在场）。边界：这是源码 + 离屏回归固化，未真机目视、未出包。
+- **桌面"能读能懂能执行"闭环**：修复总指挥从左侧派桌面任务时右侧页不可见、态势层被清空、Worker 拿空态势的问题——执行前切到可见桌面台面并强制复用同一路镜像帧源读一帧；态势新增只读系统状态（前台/可见窗口/屏幕几何/镜像拦截态），转成有界提示注入决策消息；执行仍走 desktop_tool 白名单、急停、授权、敏感确认与逐步回读，读不到就如实标未采集。新增能力 ID `situation.read` / `situation.understand` / `situation.execute`（S10 只增不减）；回归：能力/态势 28/0、桌面态势 61/0、桌面工具闸门 41/0、桌面控制协调 PASS、最高法 52/0、黄金回归 17 特性 PASS。边界：离屏 + 源码验证，真机端到端待用户现场确认。
+- **浏览器代理可用性**：修复 WebView2 同步递归重入导致的 native 崩溃；搜索结果新增页面原文摘录与下一步建议；建立轻量用户意图理解层，杜绝把整句任务原样塞进搜索框；桌面自然说法、平台复合意图、能力标签兜底统一纳入意图审计。
+- **最少打扰最高法 S9/B3**：浏览器导航、搜索、滚动、等待、读取、普通点击、非敏感填写、工作单生成、有界重试、断点恢复与回执全部自动执行，不再弹无意义确认框；弹窗只保留资金/发送/发布/删除/敏感信息/外部 Agent 授权与登录扫码验证码等真人接管。高风险动作仍由 `core/action_guard.py` 单点拦截。
+- **Agent 连续性**：LLM 瞬断、模型无动作输出、页面快照瞬断全部有界自动续跑；终态迟到回调仍被守卫拦住，不把失败伪装成成功。
+- **永久记忆闭环**：`core/agent_data_hub.py` 统一只读快照纳入 `site_memory`；GUI/CLI 共用注入真源；站点提示只取明确域名，www/非 www 归一，跨租户隔离；失败任务、失败动作、敏感 selector 不回写；只有成功终态才沉淀安全 selector，并在 `result["memory_context"]` / `trace_ready.memory_context` 留来源、命中、降级与回写证据。
+- **门禁与版本**：黄金回归 17 特性 PASS、根基门禁 18 探针 `FOUNDATION_GATE_PASS`；新增 `tools/smoke/verify_agent_memory_closure_1210.py` 27/0。历史 tag v1.0.0~v1.0.10 只增不改、不 reset；v1.0.10 缺 tag 已按当前发布前 HEAD 补打，1.0.11 新增独立 tag。
+- **边界**：仍为源码/门禁固化 + 离屏回归，未真机目视、未出包；历史未验项继续有效，不因门禁通过视为真机通过。
+
+## 1.0.10 更新（2026-12-10，提交层增量守卫 / 不出包）
+
+- **全员增量约束**：新增 `tools/align_guard/incremental_guard.py`，挂到根仓 pre-commit/pre-push 与 private-ui-tools / private-core / private-state 的 pre-commit。任何会话提交前必须真实通过根基门禁（含黄金回归），并对暂存文件做锁命中检查；不通过即阻止提交。
+- **过期锁书面退役**：4 个崩溃/挂死的旧锁（`verify_gui_input_slim`、`verify_frontend_reuse_1202`、`verify_mainwindow_startup`、`verify_four_pages`）标 `retired` 并附逐条书面理由；条目与 enforced 计数保留，不删锁、不降数量，其判据已由根基门禁/黄金回归覆盖。
+- **版本管理**：v1.0.9 tag 保持不动，新增 v1.0.10 增量与 tag；历史 tag 不移动、不改写，不 reset。
+- **边界**：仍为源码/门禁固化 + 离屏回归，未真机目视、未出包；`--no-verify` 属人为绕过，按红线违规处理。
+- **【派发能力检验】**：新增 `tools/smoke/verify_dispatch_target_matrix_1210.py`（57/0），检验"一句话→派给哪个板块"判定矩阵：本机窗口动作→desktop、微信发送→wechat、浏览器任务→browser、跨应用私域→orchestrator、显式目标不被偷改、发送/资金/删除/发布需确认、三态不放宽闸门、宪法 S8 不破、每类计划步骤带 host/能力/回执核验。派发链路 16 个回归全绿：alias路由10/0、全板块租户27/0、board consent74、operator契约37/37、board回执33/0、board设置44/0、浏览器嵌入路由11/11、浏览器kit派发18/18、浏览器路由12/0、能力编排26/0、effect回执PASS、显式目标冲突16/0、编排32/0、微信高置信28/0、微信路由failclosed15/0、镜像派发14/14。边界：GUI 内嵌判定链由纯函数真源离屏复现，未真机目视派发后的板块执行。
+- **【总指挥综合检验】**：新增 `tools/smoke/verify_commander_comprehensive_1210.py`（29/0），用真实登录租户端到端检验：5 类高风险需确认 / 3 类低风险可自动、建卡零副作用、reject/cancel 不派发、单飞拒绝重复派发、取消后迟到结果不覆盖终态、跨租户任务不串、窗口动作不派 browser/不编排且浏览器任务仍派 browser、私域承接仍可编排、历史按租户隔离且瞬态卡不落库。活跃回归全绿：编排32/0、能力编排26/0、意图歧义13/0、闸门fail-closed16/16、板块回执33/0、operator契约37/37、多用户26/0、微信高置信28/0、终态调度14/0、别名路由10/0。**过期探针如实标注（未伪造/未放宽）**：`verify_commander_layered/send/continuity_1207-1208`、`verify_commander_visible_chat_1207` 等按硬编码旧租户(`verify`/`jkgj:1`)或旧文案(`>智办<`/`展开完整输出`)断言，在"账号即用户/样式重做"口径下 FAIL，属过期探针，已按用户要求归档退役至 `tools/smoke/_archived_expired/`（含书面退役清单 README，逐条说明失败原因与判据由谁覆盖；不删锁、不降数量、不改任何活跃门禁基线，历史发布记录保持史实不动），不计为能力退化。归档后活跃回归与门禁状态不变。
+- **【对话历史持久化】重启不再丢历史**：新增 `core/commander_history.py`，把左侧智办对话框的会话按 `jkgj:<uid>` 隔离落本机 SQLite（`commander_dialogs.db`，走 user_data_root），重启后恢复「最近 20 轮 + 当天」到界面，更早的对话留在本地库、对话框顶部「历史」按钮只读检索回看。口径由用户拍板：轮次为主/日期兜底、旧对话本地留存可查、原文落本地+保留期（默认180天）脱敏、绝不上云/不进模型上下文；瞬态确认卡（含令牌/好友原文）不落库。切号按租户重载不串号；未登录 fail-closed。`AgentChatPane`/统一工作区接线，新增回归 `tools/smoke/verify_commander_history_1210.py`（26/0）+ 离屏重启恢复端到端通过。边界：未真机目视、未出包。
+- **【事故修复·第0号最高法】智办对话框 = 总指挥 = 唯一用户执行口径**：修复用户在对话框说"把微信界面拉起来到投屏框"却被编成 browser→wechat 多 host 跨场景计划、派给浏览器代理并跳页（WebView2 未初始化失败）的严重错误。新增 `core/platform_task_templates.py::is_local_window_task` 单一真源，本机窗口/应用动作归桌面代理单板块；`match()` 入口与 `build_plan()` 双重防线；GUI `main_window.py` 复用同一真源锁定 desktop、不切浏览器页。宪法新增最高法案 S8（所有 Agent system prompt 生效），红线文档与 README 第 0 号最高法同步。新增回归 `tools/smoke/verify_commander_supremacy_1210.py`（52/0）；相关跨场景/浏览器路由/跨应用链/显式目标冲突/宪法回归全部零回退，黄金回归 PASS。**注意**：根基门禁因工作区既存三处哈希漂移（`ui/agent_worker.py` 漂移非本次改动、`core/agent_constitution.py` 与 `ui/main_window.py` 为本次改动）未 promote，按规矩需版本递增 + 私域书面理由统一处理，不擅自吞并他人在途改动。
 
 ## 1.0.9 更新（2026-12-10，黄金回归 / 已实现功能只增不减 / 不出包）
 

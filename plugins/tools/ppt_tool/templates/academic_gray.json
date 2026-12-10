@@ -1,0 +1,17 @@
+{
+  "id": "academic_gray",
+  "name": "学术灰",
+  "description": "克制的灰度排版，适合研究报告与论文汇报",
+  "license": "OOA 自制模板，MIT；无第三方图片/字体素材",
+  "font": "Microsoft YaHei",
+  "palette": {
+    "bg": "F7F7F5",
+    "primary": "34495E",
+    "accent": "7F8C8D",
+    "text": "2C3E50",
+    "muted": "7F8C8D",
+    "on_primary": "FFFFFF"
+  },
+  "cover_layout": "minimal",
+  "content_layout": "classic"
+}

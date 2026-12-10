@@ -1,0 +1,45 @@
+{
+  "schema": "ooa-increment/1",
+  "version": "1.0.11",
+  "date": "2026-12-10",
+  "status": "released",
+  "summary": "浏览器代理可用性与用户永久记忆闭环收口：意图理解、免确认、连续性、记忆注入/回写证据链统一；源码固化，不出包。",
+  "changes": [
+    "修复 WebView2 COM 消息泵同步递归重入：execute_js 重入守卫 + 标题异步发射，消除 access violation / 0x8001010d 递归环。",
+    "本地规则搜索结果摘要与下一步建议：真实页面原文摘录，不编造、不接 LLM；搜索词守卫拒绝整句任务填入搜索框。",
+    "新增 core/browser_intent.py 轻量意图理解层并把复合搜索/验证任务分流到工作单；桌面自然说法、平台复合意图、能力标签兜底统一纳入横向意图审计。",
+    "最高法 S9 与浏览器 B3：非重大安全隐患事务一律不弹确认；工作单安全动作自动执行、普通失败有界重试；高风险动作仍由 core/action_guard.py 单点拦截，登录/扫码/验证码仍提醒真人。",
+    "Agent 连续性：LLM 瞬断、模型无动作输出、页面快照瞬断有界自动续跑，终态迟到回调不覆盖已完成结果。",
+    "永久记忆闭环：core/agent_data_hub.py 统一只读快照纳入 site_memory，GUI/CLI 同源注入；core/agent_memory.py 新增可信站点提示、失败/敏感/跨租户 fail-closed 的成功回写；result/trace 留注入与回写证据。",
+    "新增 verify_agent_memory_closure_1210.py 27/0；连续性 21/0、免确认 32/0、意图审计 30/0、搜索摘要 21/0、多用户 26/0、黄金回归 17 特性 PASS、根基门禁 18 探针 PASS。",
+    "版本管理：补打缺失的 v1.0.10 tag（指向本轮 bump 前 HEAD），新增 v1.0.11 增量与 tag；历史 tag 不移动、不改写，不 reset。"
+  ],
+  "locks": [
+    "verify_foundation_gate_1210",
+    "verify_golden_regression_1210",
+    "verify_multiusers_globals_1210",
+    "verify_agent_worker_terminal_schedule_1210",
+    "verify_im_work_order_runner_lifecycle_1210",
+    "verify_commander_chain_1207",
+    "verify_task_orchestrator_1207",
+    "verify_channel_config_automation_1207",
+    "verify_wechat_readiness_1209",
+    "verify_wechat_readiness_gui_1209",
+    "verify_wechat_high_confidence_route_1210",
+    "verify_all_boards_tenant_1206",
+    "verify_multiusers_concurrency_1206",
+    "verify_community_p1_1207",
+    "verify_fullscreen_defects_1209",
+    "verify_mirror_full_preview_1209",
+    "verify_mirror_dispatch_hi_1210",
+    "verify_board_operator_contract_1210",
+    "verify_gate_failclosed_1210"
+  ],
+  "unverified": [
+    "未真机目视：微信自动发送、主流站点浏览器代理、桌面 exe 双击/右键、电商全链路、外部配置页 DOM/回调、自愈强杀归还与整机不卡死、双微信自动投屏/动态网格。",
+    "未出包：dist 仍是老包；历史 v1.0.6~v1.0.10 未验项继续有效，不因本版门禁通过视为真机通过。",
+    "原生崩溃 0x8001010d 的 WebView2 递归路径已修，但未在纯净机器长时间目视验证；browser_task_state count 跨页累加仍未闭环。",
+    "外部 push / 安装包上传 / ops 版本登记属于外部动作，需按发布清单由用户确认后执行。"
+  ],
+  "created_at": "2026-12-10T19:48:34+08:00"
+}

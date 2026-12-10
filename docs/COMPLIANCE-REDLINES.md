@@ -17,6 +17,36 @@
 智办 是**真实个人的本地电脑代理 Agent**：代替真人完成操作，速度、轨迹、判断都以真人为基准。
 **绝不碰不合规、不合法的事项。**
 
+## 🔴 第 0 号最高法：智办对话框 = 总指挥 = 唯一用户执行口径（2026-12-10 事故拍板，不可回退）
+
+> 本条优先级高于本文件其余全部条款，也高于任何功能说明、插件文档与商业权益说明。
+> 机器可读真源：`core/agent_constitution.py` 最高法案 S8；路由真源：`core/cross_agent_dispatch.py` + `core/platform_task_templates.py`。
+
+**智办左侧对话框是本软件唯一对话窗口，总指挥是唯一的用户对接与任务派发口径。**
+
+1. 一切任务——浏览、桌面操作、拉起/投屏窗口、微信收发、智聊、外部渠道——都必须由用户在这一个对话框下达，由总指挥接收、判断、派发。
+2. 浏览器代理、桌面代理、微信代理、智聊代理、外部 Agent **都只是执行板块**：
+   - 不得绕过总指挥自行接管对话窗口；
+   - 不得改变对话框职能；
+   - 不得把对话框里的任务默认据为己有（含"所有任务都直接派给浏览器代理"这类设计，属严重错误）；
+   - 右侧当前所在场景只代表"要办哪类事"，**不代表派发目标**，派发权始终归对话框里的总指挥。
+3. 任务类型只决定"派给哪个执行板块"：拉起微信窗口 / 投屏等**本机窗口动作归桌面代理单板块**，不是网页任务、不发消息、不进跨代理编排、不切到浏览器代理页。
+4. 任何"把对话框 agent 改成某执行代理的附庸 / 入口 / 转发器"的改动，一律不得合入。违反本条视为对产品核心的破坏。
+
+**事故记录（2026-12-10）**：用户在对话框说"把微信界面拉起来到投屏框"，旧实现仅因出现"微信"二字命中私域承接模板，编成 browser→wechat 多 host 计划，派给浏览器代理并跳转浏览器代理页，WebView2 未初始化直接失败。已按本节修复并回归锁死（见 `tools/smoke/verify_commander_supremacy_1210.py`）。
+
+### 第 0 号最高法的补充条款：对话窗口全能力只增不减（2026-12-10 用户拍板，不可回退）
+
+> 本条款是第 0 号最高法的一部分，优先级同样高于所有功能说明、插件文档、配置项与实施细则。
+> 机器可读真源：`core/agent_constitution.py` 最高法案 **S10** 与 `COMMANDER_CAPABILITIES`；
+> 回归真源：`tools/smoke/verify_commander_capability_monotonic_1210.py`。
+
+1. **左侧智办对话框是全能力 Agent**，是用户唯一执行口径；能力范围包括收任务、理解、规划、派发、执行、回执、确认闸门、历史、已接入的全部板块和工具，以及今后新增的能力。
+2. **能力任何时候只能递增**。任何人、任何会话、任何改动都不得删减、禁用、降配、缩小判据或回退既有能力，不得把这个对话框改成某执行代理的附庸、入口、转发器或只读展示器。
+3. **桌面操控的核心能力是"能读、能懂、能执行"，这条不可缺**：总指挥接手桌面任务前必须只读读入真实系统状态（前台窗口、可见窗口、屏幕几何、镜像帧画面），把画面与状态翻成有界事实注入决策，再经桌面工具白名单与既有闸门执行并逐步回读。拿不到画面就如实说没看见，禁止拿旧帧或臆测冒充当前屏幕；开放执行不等于放宽任何闸门。
+4. 任何会减少对话框既有能力的改动一律不得合入。推翻已验证能力视同事故，必须用户重新书面拍板 + 新版本 + 书面理由 + 全量回归；禁止静默删除、改名、停用、绕过回归或"先合入后补说明"。
+5. 已固化能力用稳定 ID 记录（如 `chat.input` / `chat.history` / `situation.read` / `situation.understand` / `situation.execute` / `commander.dispatch` / `commander.confirm` / `commander.orchestrate` / `board.browser` / `board.desktop` / `board.wechat` / `board.im` / `board.jkgj` / `board.external` / `constitution.s8` / `constitution.s9` / `constitution.s10`）。新增能力只能追加 ID，不得删改既有 ID；回归判据是"基线集合 ⊆ 当前集合"。
+
 ## 绝对不做（六条红线）
 
 | # | 红线 | 具体禁止 |
@@ -233,17 +263,17 @@
 
 > 用户口径："启动后全面接管用户电脑桌面，不能再点原生桌面操控，必须通过智办桌面代理窗口操作。" 最终落地为**启动即全屏置顶宿主**（`ui/fullscreen_host.py`）：主窗 `showFullScreen()` + `WindowStaysOnTopHint`，默认页落在桌面代理；整屏镜像画在智办窗口内，真人点击经 `ui/mirror_actions.py → desktop_twin/human_input.py` 注入到底层真桌面，智办窗口始终置顶——视觉与交互上原生桌面不可直接触达，所有操作经智办窗口完成。
 >
-> **已取消的旧方案**：早前同日拍板的"虚拟桌面壳"（`ui/shell_cover.py` + `ui/dwm_desktop_mirror.py` 的 DWM 缩略图遮挡层）经用户实测"点不动、无用"已取消，config `desktop_twin.shell_cover_mode` 默认 `false`、不装配。相关文件保留仅作历史参考，不是运行态；`main.py` 实际只装 `install_fullscreen_host()`。两套 F1/Esc 热键 ID 不同（0xB00F / 0xC00D），不可同时启用，恢复旧壳需显式改 config 并自行验证。
+> **已取消的旧方案**：早前同日拍板的"虚拟桌面壳"（`ui/shell_cover.py` + `ui/dwm_desktop_mirror.py` 的 DWM 缩略图遮挡层）经用户实测"点不动、无用"已取消，config `desktop_twin.shell_cover_mode` 默认 `false`、不装配。相关文件保留仅作历史参考，不是运行态；`main.py` 实际只装 `install_fullscreen_host()`。2026-12-10 起 Esc/F11 退出快捷键也已取消，恢复旧壳或旧热键都需显式改代码并自行验证。
 
 **是什么/不是什么**：
 - **不是 explorer shell 替换**：不改系统注册表、不替换桌面进程、不开机自启全屏；Win 键/Alt-Tab/系统通知/UAC 弹窗仍会冒到前面——这是 Windows 对应用层 kiosk 的硬边界，如实告知不谎称绝对锁死。
-- **掀开热键永不失效**（可用性底线）：**Esc** 全局热键（RegisterHotKey）切换全屏/普通窗口；注册失败则**不进全屏**、普通窗口照常，绝不把用户困住（fail-closed 到可见界面）。
+- **可见按钮永不失效**（2026-12-10 覆盖原 Esc 热键口径）：取消 Esc/F11 退出快捷键；全屏主窗顶栏常驻『退出全屏』（回普通窗口）与『退出』（走既有二次确认真正退出软件）。不注册热键，也不因热键被占用而拒绝进入全屏；按钮在全屏窗内可见，绝不把用户困住。
 - **抓屏闭环**：抓帧瞬间用 `WDA_EXCLUDEFROMCAPTURE`（`desktop_twin/_capture_exclusion.py`）临时排除智办自身窗口，全屏置顶后仍能抓到底层真桌面；抓完立即恢复原值，不持久排除。
 - **AI 通道零改动**：AI 仍走 desktop_agent `_action_ctx` 五闸（急停/授权/确认/频率/互斥），判据一行未放宽；`action_feed`（desktop_twin/action_feed.py）只是**事后通知**（AI 每步动作推事件流，镜像上红圈高亮 3 秒淡出），不是闸门、不可反向控制。
 - **人工通道守 §8.2 三约束**：急停 KS.allow、单飞、HUMAN_ 分账审计；分派单一真源 `ui/mirror_actions.py`（桌面页与壳层共用），AI 不经此通道。
-- **配置回退**：`desktop_twin.shell_cover_mode` 保持 `false`（默认，不启用旧壳）；关掉全屏接管走 Esc 或桌面代理页按钮。
+- **配置回退**：`desktop_twin.shell_cover_mode` 保持 `false`（默认，不启用旧壳）；关掉全屏接管走顶栏『退出全屏』，退出软件走顶栏『退出』，没有键盘退出快捷键。
 
-验收：`tools/verify_fullscreen_host_1209.py`（33/33，2026-12-09 实跑：状态机/热键注册与 fail-closed/WM_HOTKEY 过滤/offscreen 守卫/接线静态核对，全程离屏+mock，不碰真机热键与真窗口）。旧壳验收 `tools/verify_dwm_shell_1209.py` 测的是已取消方案，离屏实跑 22/22；其中"真机热键已注销（可重新注册）"一项在 F1 被其它进程占用时会 FAIL（曾实测 21/22），属测试自身环境耦合、非运行态缺陷，不作交付依据。
+验收：`tools/verify_fullscreen_host_1209.py`（2026-12-10 按新契约改写，42/42 实跑：无热键注册/顶栏按钮契约/状态机/闸门 Esc 透传/F12 与 Ctrl+Esc 口径/offscreen 守卫/接线静态核对，全程离屏+mock，不碰真机热键与真窗口）。旧壳验收 `tools/verify_dwm_shell_1209.py` 测的是已取消方案，离屏实跑 22/22；其中"真机热键已注销（可重新注册）"一项在 F1 被其它进程占用时会 FAIL（曾实测 21/22），属测试自身环境耦合、非运行态缺陷，不作交付依据。
 
 ### 8.4 纯镜像全屏专注窗（2026-12-09 用户拍板，默认关）
 
@@ -251,12 +281,12 @@
 
 **一个都不放宽的硬约束**：
 1. **默认关 + fail-closed**：开关读不到/键缺失/非 Windows/offscreen 一律不开窗，绝不默认强接管；
-2. **不困住用户**：专注窗随 `FullscreenHost` 全屏态生灭，Esc（系统级 RegisterHotKey，不依赖专注窗焦点）/ F11 退出必调 `exit_focus()` 关窗、停帧、注销抓屏排除句柄、恢复普通界面；关窗异常被吞也不阻断主窗恢复；
+2. **不困住用户**：专注窗随 `FullscreenHost` 全屏态生灭；2026-12-10 起取消 Esc/F11 键盘出口，顶栏『退出全屏』按钮退出必调 `exit_focus()` 关窗、停帧、注销抓屏排除句柄、恢复普通界面；关窗异常被吞也不阻断主窗恢复；
 3. **自排除防套娃**：开窗把专注窗句柄注册进抓屏排除真源（`register_app_window`），关窗必注销，绝不残留"永久排除自己"；
 4. **AI 五闸零改动**：帧源走 `human_frame`（默认排除自身、急停 KS.allow、单飞、可见才抓、零落盘），输入走 `mirror_actions` 单一分派（急停/单飞/HUMAN_ 分账），与 AI `capture_screen`/`_action_ctx` 完全分账；
 5. **无常驻后台**：帧线程随窗口可见而活，退出全屏 stop + join(2s)，无孤儿线程/窗口。
 
-验收：`tools/verify_mirror_focus_1209.py`（26/26，2026-12-09 实跑：默认关判据、1:1 坐标映射恒等、offscreen fail-closed、exit 无条件清理、自排除注册/注销、接线静态核对、AI 分账，全程离屏+mock）。**真机已验证（2026-12-09 13:45–13:47）**：开关置 true 重启后专注窗内部帧（`data/screenshots/gui/verify_focus_inner_frame.png`）确认 1920×1080 完整桌面、底部任务栏在、无黑边无变形、无套娃；系统级 Esc 后专注窗与全屏同时退出、主界面恢复（`verify_focus_03_after_esc.png`），窗口枚举 2→1 实证。验证用调试落帧仅 `OOA_MIRROR_FOCUS_DEBUG=1` 生效、默认关。
+验收：`tools/verify_mirror_focus_1209.py`（26/26，2026-12-09 实跑：默认关判据、1:1 坐标映射恒等、offscreen fail-closed、exit 无条件清理、自排除注册/注销、接线静态核对、AI 分账，全程离屏+mock）。**真机已验证（2026-12-09 13:45–13:47）**：开关置 true 重启后专注窗内部帧（`data/screenshots/gui/verify_focus_inner_frame.png`）确认 1920×1080 完整桌面、底部任务栏在、无黑边无变形、无套娃；系统级 Esc 后专注窗与全屏同时退出、主界面恢复（`verify_focus_03_after_esc.png`），窗口枚举 2→1 实证。**该截图属 12-09 旧热键形态的历史留痕；12-10 起 Esc 已取消，不再作为出口。**验证用调试落帧仅 `OOA_MIRROR_FOCUS_DEBUG=1` 生效、默认关。
 
 验证：`tools/smoke/verify_desktop_agent_1206.py`（默认拒绝/授权失效/敏感确认/闸门/审计/UI 结构）、`tools/smoke/verify_desktop_tool_schema_1206.py`（schema 暴露/场景闸门/参数闸门/逐次闸门/审计）与 `tools/smoke/verify_four_pages.py`。
 

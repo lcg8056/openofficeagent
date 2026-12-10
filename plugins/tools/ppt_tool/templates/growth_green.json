@@ -1,0 +1,17 @@
+{
+  "id": "growth_green",
+  "name": "成长绿",
+  "description": "清爽绿色侧栏，适合业务增长与 OKR 汇报",
+  "license": "OOA 自制模板，MIT；无第三方图片/字体素材",
+  "font": "Microsoft YaHei",
+  "palette": {
+    "bg": "F3FAF5",
+    "primary": "1E8449",
+    "accent": "27AE60",
+    "text": "1E3226",
+    "muted": "6E8F7B",
+    "on_primary": "FFFFFF"
+  },
+  "cover_layout": "split",
+  "content_layout": "sidebar"
+}

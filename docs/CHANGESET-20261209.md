@@ -433,3 +433,176 @@ desktop_workflow 39、commander_continuity 85 全 PASS；8 文件 py_compile 全
 **版本固化**：bump 1.0.7，新增 `installer/version_history/v1.0.7.json`、私域书面理由 `2026-12-09-1.0.7-low-llm-loop.json`；公开层镜像（version.json/config.example/installer.iss/make_portable_zip/build.bat/RELEASE_NOTES/WHITEPAPER/CHANGELOG）已同步；tag 与四仓分层入库另见末尾留痕。
 
 **边界**：五刀均为源码级 + 离屏探针，**未真机端到端**——本地 Ollama 真实可用性、预算耗尽后的长任务命中率、增量 prompt 下多步决策质量均未真机验证；候选工作流的 GUI 审阅/转正界面尚未做，目前只有程序化批准入口。不得宣称真机通过；不 push、不出包，dist 仍为 12-07 老包。
+
+---
+
+## 十二、跨应用端到端任务打通："取信息→填后台→回执客户"（20:1x）
+
+**用户口径**：「继续铺功能广度，不如集中火力打通一条端到端的真实跨应用任务（比如"从邮箱/网页取信息→填进后台→回执给客户"）」。本轮集中这一条，不铺新广度。
+
+**根因（不是执行链断，是意图识别断）**：读透全链后确认，改派→编排器逐步派发→`BoardAdapter`→GUI 板块真执行→`_resolve_board_waiters` 带真证据回执→`verify_step` 逐步核验，这条链全程接通（4 个板块 adapter 默认可用）。真正缺口是样板任务被通用 `generic_browser_task` 接走，只生成单 host 的"观察→定位→点击→核验"计划，`needs_orchestration=false`，编排器根本没机会介入——这是上一轮 12-08 修复没覆盖的业务口语形态。
+
+**改动（三处，均复用既有能力、不放宽闸门）**：
+1. `core/platform_task_templates.py`：新增 `cross_app_match()` + `CROSS_APP_TEMPLATE_ID=cross_app_business_chain`。严格判据=**来源端读取 + 目标端写入同时明确**才编跨应用链，避免"打开网页看看""发条微信"等单场景误触发；有"发送语义 + 收件对象"才编入 `wechat_send`。步骤序列 `observe_page(只读)→extract_content(只读)→fill_field(confirm)→click_element(confirm)→wechat_send(confirm)→verify_receipt`；写入声明 `readback_ok`、外发声明 `sent_ok/who_when_text`。`match()` 里优先于通用/桌面模板，`describe()` 暴露判据。
+2. `core/commander_risk.py`："对外发送"词表补"回执给/回执客户/给X回执/回执…客户"动宾语义（与 12-09 补"发一条给王飞"同一口径），只认动宾结构，不误伤"回执单/回执号/电子回执"等只读名词。修复样板任务 `classify_task` 误判 auto、绕过开工前拍板的问题。
+3. `tools/smoke/verify_cross_app_chain_1209.py`（新增）：端到端回归 36/36。
+
+**验收**：
+- 新脚本 36/36：计划识别、多 host、改派编排、单场景不误触发、六步序列/闸门、六步真实注册表全路由（含 internal→ooa）、不可用代理 fail-closed、verify_step 缺证据/缺拍板不冒充成功、失败即停、最小交接白名单、宪法/风险真源仍在。
+- 同类回归：`verify_cross_scene_execution_1208` 36/0、`verify_capability_orchestration_1209` 26/0、`verify_cross_scene_desktop_plan_1208` 42/0、`verify_cross_agent_e2e_1207` 6/0、`verify_desktop_full_auto_1209` 43/0、`verify_auto_authorize_1209` 24/0、`verify_wechat_risk_1206` 18/0；`py_compile` 三文件过。
+
+**诚实边界**：本轮是**源码级 + 离屏探针**，证明意图识别→计划→编排路由→逐步核验→闸门全链成立；**未真机端到端**——真实邮箱页面 DOM、真实后台表单回读、真人扫码登录与微信实发仍未目视验收。外发步骤保留 confirm + 逐次拍板，不因全权自动降级（样板任务 target=orchestrator，非桌面场景）。未 git add/未提交/未出包，dist 仍老包。
+
+---
+
+## 十三、mss 抓屏崩溃专项：补上第二套 affinity 无锁缺口（10:4x，2026-12-10）
+
+**用户口径**：「把那个 mss 抓屏崩溃修掉（那是另一个专项）」。不靠重启碰运气，做整链排查。
+
+**真正根因**：上一轮虽已建进程级 `screen_io_lock`（`_capture_exclusion.py`）覆盖抓屏端 + 注入端，但仓库里还有**第二套** affinity 实现 `ui/capture_exclude.py`（`monitor_dock.refresh_desktop` 与 `task_pages` 抓帧线程在用），其四个 `SetWindowDisplayAffinity` 调用完全无锁，与 human_frame 8fps 常驻抓屏并发——这才是 fault_27408（`0x8001010d` + mss bgra access violation）没被堵住的缺口。另有若干窗口样式/输入注入点同类 unprotected。
+
+**改动（只串行时序，不改 affinity 语义 / 不碰像素 / 不放宽任何闸门）**：
+1. `ui/capture_exclude.py` 新增 `_io_lock()`（与 `_capture_exclusion` 共用同一把进程 RLock，缺 private-core 路径时主动补、仍拿不到则 nullcontext 降级），5 个函数全部纳入锁。
+2. 残余同类点一并收口：`app_window_embed._replay_mouse_click`（mouse_event）、`app_window_embed._restore_native`、`wechat_embed._restore_native`、`wechat_embed._ensure_usable_size`、`fullscreen_host` Alt 让渡（keybd_event）、`main_window.reassert_takeover_topmost`、`desktop_agent.bring_to_front`、`desktop_mirror.set_window_topmost`。
+
+**验收**：`verify_capture_injection_mutex_1209.py` 从 27 项扩到 **44 PASS / 0 FAIL**（含真实线程阻塞实测：进程锁被占时第二套 affinity 切换确实阻塞）；穿透 16/16、自检 29/29、7 文件 py_compile 全过；新增 `tools/smoke/verify_capture_stress_1210.py` 隔离进程 6 秒高频并发（grab=136 / affinity=124 / inject=291）零崩溃。
+
+**诚实边界**：概率性原生竞态无法靠一次压力测试证明彻底消失；未真机目视双击/右键；fault 0 字节残留多为外部强杀/原生层，faulthandler 抓不到，未改取证机制。未 git add / 未提交 / 未 push / 未出包，dist 仍老包。
+
+## 十四、挂起项收尾：E 组实测 / 手感 / LocalDumps（10:5x）
+
+- **E 组桌面图标落点实测闭环**：新增 `tools/smoke/verify_e_group_desktop_1210.py`，用系统原生"显示桌面"临时露桌面（不改用户窗内容），在 Trae 全屏窗弹回前的窗口期内只跑 E 组，finally 精确还原。**6/6 PASS**：分层穿透与 WebEngine 剥窗两条产品路径落点都真归 `Progman`，前后精确还原。修正 `verify_passthrough_hit_1209.py` 过期的 E2 夹具（小窗→近全屏窗，对齐 peel 的 ≥85% 门槛；判据不放宽）。
+- **单击手感**：`ui/desktop_mirror.py::mouseReleaseEvent` 让右键/中键绕过 560ms 立即落地（无双击语义），左键双击判定一字未动。回归 13/13（右键/中键 120ms 内落地、不污染左键双击、150/250ms 双击与慢点全保持）。
+- **LocalDumps 早已生效**：全局键已配 DumpType=2，且已抓到 fault_27408 完整转储 `pythonw.exe.27408.dmp`（1.6GB，故障时刻吻合），"静默死亡无法归因"不成立；本机无 cdb/windbg，未解析内容、仅确认留存。
+- **运行态**：带 faulthandler 启动稳定跑满 20s（timeout 主动终止，非崩溃），无新 fault。
+
+**边界**：E 组是命中测试级，非真双击图标的目视验收（后者已有隔离实测 7/7）；未提交/未 push/未出包。
+
+## 十五、镜像点击光标瞬移：缩略预览坐标放大根因与最小修复（11:0x，2026-12-10）
+
+**用户口径**：「就是单击代理窗口的桌面图标鼠标自己都要漂移」「瞬间跳、画面是缩略图」。由此排除焦点反噬假设，锁定 `resolved_mapping_mode()` 默认 `auto→desktop` 的整屏缩略预览：点击经 `map_view_to_screen()` 放大回真实坐标，`SendInput` MOVE 必然让光标视觉瞬移。
+
+**修复（保留缩略预览，只恢复光标）**：
+- `desktop_twin/human_input.py::human_click(..., restore_cursor=False)`：注入前 `GetCursorPos()` 保存，down/up 在目标坐标生效后 `SetCursorPos()` 回原位；审计记 `cursor_restored`。补 `from ctypes import wintypes` 修复首次实现被异常吞掉的问题。
+- `ui/desktop_mirror.py`：`resolved_mapping_mode()=="desktop"` 时给 click/double_click/pending_click 事件带 `restore_cursor=True`。
+- `ui/mirror_actions.py` 透传 `restore_cursor`；driver 独立进程路径默认关闭，未透传。
+- 撤销基于错误假设的 `is_injecting()` / `LOG_FOCUS_GRAB` / 置顶守卫过度设计。
+
+**验收**：`verify_cursor_restore_1210.py` 13/13（真机级光标回原位），全套回归 mutex 44/0、doubleclick 13/0、selfcheck 29/0、E 组 6/0。**用户真机目视尚未做**；未提交/未 push/未出包。
+
+## 十六、取消退出快捷键，顶栏加显式退出按钮（2026-12-10）
+
+**用户口径**：「把我们软件的 esc 退出键取消，不要退出快捷键了，直接在软件顶部导航栏位置加一个退出按钮就行了。」
+
+**改动**：
+- `ui/fullscreen_host.py`：删掉 Esc 全局 `RegisterHotKey`、`_EscHotkeyFilter`、`UnregisterHotKey` 与热键 fail-closed 分支；`install()` 直接进全屏。状态栏/文案改为指向顶栏按钮；`describe()` 新增 `exit_shortcuts: []`。
+- `ui/main_window.py`：删除 F11 `QShortcut`；顶栏新增『退出』按钮（`_exit_from_top_bar` → `self.close()`，复用既有二次确认与完整清理），保留『退出全屏』按钮但不再带热键后缀。
+- `main.py`、`ui/mirror_focus.py`、`docs/COMPLIANCE-REDLINES.md`、`private-core/desktop_twin/kiosk_keys.py` 同步口径；F12 急停保持不动，Esc 只作为普通按键透传（Ctrl+Esc 仍被闸门吞）。
+
+**验收**：`tools/verify_fullscreen_host_1209.py` 按新契约改写 **42/42**；`tools/verify_mirror_focus_1209.py` 同步改为顶栏按钮口径 **26/26**；互斥 44/0、自检 29/0、py_compile 通过。**未真机目视、未提交/未 push/未出包。**
+
+## 十七、退出按钮防误点 + 底部状态栏精简（12:3x，2026-12-10）
+
+**用户口径**：「退出按钮做成红色，而且要跟退出全屏隔离开，我刚才差点就点错了」「继续优化一下前端页面……代理窗口最下面的功能条和按钮……感觉没什么用」。用户随后确认"最下面"=**主窗最底状态栏**。
+
+**改动**：
+- `ui/theme.py` 新增 `QPushButton#exitButton` 红色实心样式（#7F1D1D / hover #B91C1C）与 `QFrame#topBarSeparator`；退出按钮不再用 ghostButton。
+- `ui/main_window.py`：『退出』从『退出全屏』旁边挪到顶栏最右、账号入口之后，中间加竖线 + 12/10px 留白；仍走 `close()` 既有确认与清理。
+- `ui/task_pages.py`、`ui/mirror_focus.py`、`ui/desktop_mirror.py`、`ui/esc_takeover_guard.py` 清掉残留的 Esc 快捷键文案（专注窗标题也改为「顶栏退出」）。
+- 底部状态栏移除"能力 N · 模型 N"常驻统计（属性与 dashboard 更新逻辑保留兼容），只保留运行状态徽标（点击看异常/降级历史，提示含 F12 急停）与待确认角标。
+
+**验收**：`tools/verify_fullscreen_host_1209.py` **42/42**（含红色对象名、主题样式、布局顺序与残留 Esc 文案）；新增 `tools/smoke/verify_statusbar_simplify_1210.py` **10/10**；mirror_focus 26/26、py_compile 通过。**未真机目视、未提交/未 push/未出包。**
+
+**同轮追加**：用户要求把「1:1 视口」按钮文字改为「放大窗口」。已改 `ui/task_pages.py` 按钮文字与提示、`ui/mirror_live_feed.py` 投屏状态、`ui/desktop_mirror.py` 内部注释；内部 `viewport` 映射模式与功能未变，py_compile + 全套回归通过。
+
+## 十八、前端非必要入口精简（12:5x，2026-12-10）
+
+**用户口径**：「全面检查前端还有哪些功能按钮以及栏目是意义不大的……界面简单直接可用好用常用，非必要的尽量不要留」。
+
+**盘点结论（只收入口，不删能力）**：
+- 常驻场景栏原有 8 个 Tab，其中管家/设置/我的/社区是低频管理页；顶部☰菜单已有同一批入口。
+- 桌面投屏上方「按建议代办」长期禁用，只在态势层真给出可执行建议时才有意义。
+- 微信监管栏「好友请求·单次」是低频入口，与常驻全面代理共用安全开关；「进入智聊统一接待 →」与场景栏「智聊」Tab、更多菜单入口重复。
+- 场景栏「?」帮助按钮与顶部菜单「帮助 → 快速上手」重复。
+- 安全入口（急停、置顶放行窗、确认派发、授权、审计、F12）全部保留。
+
+**改动**：
+- `ui/unified_agent_workspace.py`：场景栏只常驻 4 个代理页；管理四页收进新增「更多 ▾」菜单；隐藏重复帮助按钮。Tab 索引/页栈索引不变，隐藏 Tab 实测仍可程序选中，`_nav_to` 老链路不动。
+- `ui/task_pages.py`：按建议代办默认隐藏，态势给出可用建议时才显形。
+- `ui/monitor_dock.py`：好友请求·单次收进「更多 ▾」；智聊重复引导行隐藏。
+
+**验收**：新增 `tools/smoke/verify_ui_simplify_1210.py` **9/9**（含隐藏 Tab 可编程选中、安全入口未删）；fullscreen 42/42、statusbar 10/10、mirror_focus 26/26、py_compile 通过。**未真机目视、未提交/未 push/未出包。**
+
+## 十九、架构性系统性缺陷深挖：出站闸门 fail-open / 契约漂移 / 并发竞态（2026-12-10）
+
+**用户口径**：「继续深挖架构性系统性缺陷bug」。目标是找运行中容易出错的隐藏缺陷，不放宽判据、不把 skipped 当通过、不谎报完成。
+
+**已确认并修复（6 类）**：
+1. `core/board_executor.py::execute()`：operator 返回 `None`/字符串/任意对象旧实现记 `ok=True`。改为未知返回一律 `ok=False`、写 `operator_result_unrecognized` 与返回类型，denied 审计补 `blocked_by`；保留 `dict` 与 `.ok` 结果对象兼容。
+2. `core/im_services/send_service.py::send_external()`：operator 只收 1 个 `payload`，与统一执行器固定三参契约错配（当前无调用方，属潜伏雷）；改为 `who/what/_context_block`，并用参数而非闭包内容发送。`write` 第三参标注由 `dict` 改 `str`；`ui/im_workbench_page.py::_write` 同步。
+3. `core/commander_secrets.py::delete_secret()`：任何异常都返回「已清除」。改为只把 keyring `PasswordDeleteError`（本来没有条目）当成功，其它故障如实失败；`ui/commander_agents_panel.py::_on_clear_secret()` 失败时不再清空输入框、不再显示「凭据：未配置」。
+4. `gateway/engagement_skill.py::_login_gate()`：登录态检测器导入失败/抛错被 `pass`，可能把登录页当正常页继续。改为 `login_detector_unavailable` fail-closed 拦截，页面不可读仍 `page_unreadable`。
+5. `gateway/engagement_skill.py::_rate_gate()`：读时间戳→判限→追加写无锁，并发派单可 TOCTOU 双重放行。新增进程内 `_RATE_LOCK`，读判写原子化；单实例机制覆盖真实运行态。
+6. `gateway/engagement_skill.py::publish()`：同一草稿并发调用都读到旧 `status=draft`，可能重复真提交。新增同草稿进程内 `_PUBLISHING_DRAFTS` 占用，重复调用直接 `publish_in_progress`，不串行化无关草稿、不改 profile 锁顺序。
+
+**排除项（未改，理由充分）**：`_any_reference()` 异常返回 True 是保守保留不误删；`im_file_library._needs_rebuild()` 异常返回 True 是触发重建；`channel_gateway._ensure_official_binding()` 仅写回绑定且 outbound 仍由 `binding_for` fail-closed；`app_log._acquire_main_exclusive()` 是日志 fail-soft，不是安全闸门；`board_executor` tenant 指纹此前误报为原始值/归一值混用。
+
+**验收**：新增 `tools/smoke/verify_board_operator_contract_1210.py` **37/37**、`tools/smoke/verify_gate_failclosed_1210.py` **16/16**（含 12 路并发限流只放行 3、同草稿并发只提交一次）；既有 `verify_board_consent_ui_1206` 74、`verify_unified_context_1206` 64、`verify_im_architecture_1207` 56 全绿；相关文件 `py_compile` 通过。**均为离屏逻辑回归；未真机目视、未提交/未 push/未出包。**
+
+## 二十、用户数据与软件程序物理分离（2026-12-10）
+
+**用户口径**：「用户长期记忆是单独存储到用户本地文件的，这个你要核查……不能把很多我个人用户信息都打包进去了……要用户数据和我们软件程序分开」。
+
+**核查结论（分两侧）**：
+- **打包侧安全**：`installer/ooa.spec` 明确不收录 `ROOT/data`；`tools/smoke/verify_delivery_hygiene.py` 把 `data/`、`private-*、.workbuddy` 列为禁止顶层并扫描明文密钥/真实账号标识；`dist/智办` 实测只有 `_internal` 与 `智办.exe`，HYGIENE_PASS。历史用户数据没有被打进现有包。
+- **运行时混放（真问题）**：`core/tenant_memory.py`（长期记忆 `memory.db`）、`core/user_auth.py`（登录凭据/会话）、`core/session_profile.py`（浏览器登录态）、`core/im_message_store.py`（站内消息）、`core/channel_credentials.py`（渠道凭据）、`core/private_snapshot.py`（私域快照）等默认写 `ROOT/data`＝程序目录；项目里虽已有正确的「打包态用 LOCALAPPDATA」范式（`core/deployment/capability.py::data_dir()`），但未被这些模块采用。
+
+**修复**：
+- 新增 `core/user_data.py::user_data_root()` 作为用户数据根目录唯一真源。优先级：`OOA_USER_DATA_DIR` 显式覆盖 > 打包态（`LOCALAPPDATA/智办/data`，非 Windows 走 XDG）> 源码态 `ROOT/data`（保证现有验收零改动）。真源只回答「写到哪里」：不搬迁历史数据、不改各模块 `OOA_*` 细粒度覆盖、LOCALAPPDATA 不可用时也不静默降级回程序目录。
+- 一次性脚本 `tools/migrate_user_data_root_1210.py` 把 **66 个核心模块**（core/gateway/ui/private-core/main.py）默认落点切到真源；保留 `ROOT` 用于 ui/icons、plugins 等程序资产。迁移脚本导入位置违反 `from __future__` 规则的文件被编译校验拦下后修正重跑；真源自身两处误替换（递归调用/自引用 import）已清理并给脚本加排除。
+- `tools/smoke/verify_delivery_hygiene.py` 新增源码防呆：core/gateway/ui 任何模块再用 `ROOT / "data"` 即 FAIL；负向验证确认判据有效。
+
+**验收**：新增 `tools/smoke/verify_user_data_separation_1210.py` **18/18**（三口径、9 个关键模块接线、真源无递归、打包边界）；全量 **742 文件 py_compile 0 失败**；既有 `verify_board_operator_contract_1210` 37/37、`verify_gate_failclosed_1210` 16/16、`verify_unified_context_1206` 64、`verify_board_consent_ui_1206` 74；`verify_delivery_hygiene.py dist/智办` HYGIENE_PASS。**未重新出包、未提交/未 push；真机未验。**
+
+**边界（如实）**：`tools/` 下探针/验收脚本仍写 `ROOT/data`（开发期、不随包分发，不纳入防呆判据）；历史数据 `H:/ooa/data` 原位保留未迁移，用户若要搬到用户目录须单独授权并确认路径切换后的数据可见性。
+
+## 二十一、安装时选择个人数据目录 + 包内零用户数据/内部资料（2026-12-10）
+
+**用户口径（澄清）**：「历史数据不用搬迁……一、安装包不能有我们自己的用户数据；二、安装过程中提示用户选择个人历史数据存储位置，尽量不要默认 C 盘，怕空间不够」。
+
+**核查发现的泄漏面**：`installer.iss` 原本用 `Source: "..\docs\*"` 整目录收录，会把 `ARCH-REVIEW`（含部署 IP）、`BACKUP-ARCHITECTURE`（含服务器地址）、`CAPACITY-*`、`CHANGESET`、`COMPLIANCE-REDLINES` 等内部评审与运维资料装进用户安装包。没有真实密钥/账号标识，但属于不该外发的内部资料。
+
+**改动**：
+- `installer/packaging_rules.py` 新增 `USER_DOC_WHITELIST` + `packaged_user_docs()`；`installer/ooa.spec` 与 `installer/installer.iss` 均改为白名单收录，只带公开用户文档（`quickstart/features/faq/index/architecture/plugin-development/market/community/WHITEPAPER/browser-automation-kit/task-blueprint` + quickstart 两份），排除 `.bak` 备份。
+- `installer/installer.iss` 新增 `CreateInputDirPage(wpSelectDir)` 数据目录选择页：默认按 D..Z 找第一个存在的非系统盘 → `<盘>:\智办数据`；无其它盘才回退 `LOCALAPPDATA\智办\data` 并明示 C 盘空间提示。安装只写一条 `HKCU\Software\智办\UserDataDir` 注册表，不创建目录、不写数据；`IsInsideAppDir()` 禁止把数据选进 `{app}`。
+- `core/user_data.py` 打包态优先级：`OOA_USER_DATA_DIR` > 安装注册表 > 便携版 exe 同目录 `user_data_dir.txt` > LOCALAPPDATA。源码态仍 `ROOT/data`、不读注册表。目录校验两边 `resolve()` 后再比（修复 Windows 短名 `ADMINI~1` 导致防护绕过的真 bug）。新增 `docs/quickstart/data-location.md` 说明安装版/便携版/老数据三种情形，随包分发。
+
+**验收**：新增 `tools/smoke/verify_install_data_dir_choice_1210.py` **29/29**、`verify_user_data_separation_1210` 18/18；`verify_delivery_hygiene.py dist/智办` HYGIENE_PASS；783 文件 AST 零语法错误。**本机无 Inno Setup 6，`installer.iss` 未真编译**（仅静态校验括号/begin-end 配对与关键常量），须在装有 ISCC 的机器真编译并做一次真机安装验证。
+
+**边界（如实）**：历史数据原位保留未搬迁；安装版/便携版的新数据目录只在用户首次运行后由各模块按既有 try/except 创建；未提交、未 push、未重新出包。
+
+## 二十二、搬迁隔离做实：真安装态包在本地运行（2026-12-10 19:0x）
+
+**用户口径**：「包括现在，我们的用户本地数据和软件代码就要开始做搬迁隔离了。要用真实已安装软件的用户代码逻辑，在本地运行我们的智办软件」。
+
+**只读现状核查**：`H:/ooa/data` 共 **91,582 文件 / 5,970.74 MB**，其中 `browser_profiles` 3,368 MB、`desktop_shots` 2,156 MB；本轮**只扫描不搬迁、不删除**。旧 `dist/智办` 是 12-07 产物，不能代表当前代码，因此使用当前源码重新构建 PyInstaller 目录包到 `dist_installtest/智办`（构建约 22 分钟）。
+
+**本轮补掉的启动早期旁路**（这些不属于 core/gateway/ui 的 66 模块迁移，但会在安装态绕开用户选择目录）：
+- `main.py::faulthandler` 由相对 `Path("data")` 改为 `user_data_root()/"logs"`；安装包快捷方式默认工作目录可能就是 `{app}`，旧写法会把崩溃取证写回程序目录。
+- `main.py::OpenOfficeAgentApp.app_dir` 默认改为 `user_data_root()`；只有真源目录不可写才回退历史 `~/.openofficeagent`，且回退也不可写时 `boot.fatal()` 明示失败。
+- `core/fallback_log.py::_candidate_dirs()`、`core/startup_guard.py::_log_dirs()`、`core/app_log.py::_log_dir()` 全部改为用户数据真源优先，历史 home 目录只作回退。
+
+**新增真包运行验证器**：`tools/smoke/verify_installed_runtime_isolation_1210.py`。它模拟安装态：把 `HKCU\Software\智办\UserDataDir` 指向一个**新的、位于程序目录之外**的目录，工作目录故意设成 `{app}`，真启动 PyInstaller 产物 `智办.exe`，运行 75 秒后核对：
+1. 注册表选择目录确实成为用户数据根；
+2. 启动/回退日志、应用配置、实例锁/心跳都写在用户目录；
+3. 程序目录新增/变更个人数据为 **0**；
+4. 用 `OOA_INSTANCE_TAG=installtest_<pid>` 避开本机已有源码实例，不改生产单实例语义；
+5. 报告落盘 `installed_runtime_report_final.json`，**6/6 PASS / INSTALLED_RUNTIME_ISOLATION_PASS**。
+
+**验收与门禁**：
+- `verify_user_data_separation_1210` 从 18/18 扩到 **33/33**（新增 4 个启动早期落点检查）；`verify_install_data_dir_choice_1210` **29/29**；`verify_gate_failclosed_1210` 16/16、`verify_board_operator_contract_1210` 37/37；改动文件 py_compile 通过。
+- 新包 `verify_delivery_hygiene.py dist_installtest/智办` **HYGIENE_PASS**（806 个文本资产，无明文密钥、真实账号标识、私域/真实数据目录）。
+- 黄金回归 `GOLDEN_REGRESSION_PASS`（17/17 探针、版本 1.0.10）。
+- `version_guard.run-lock --lock verify_foundation_gate_1210` 已真实执行并写证据 **FAIL**，未伪造通过。19:14 现场复跑显示 **18 个探针全过**，唯一原因是并行会话在 19:0x 后续功能改动造成架构基线哈希漂移：`ui/agent_worker.py` baseline=811e4e3c0962/now=92531a434438、`ui/main_window.py` baseline=0ec484eb0c22/now=bd05a3a03f9b；与本轮数据隔离改动无关。早先一次 `verify_wechat_readiness_gui_1209.py` 偶发 `0xC0000409` 当前未复现。已建后续任务 #41，须由版本负责人按书面理由对这两份文件 promote/取证，不回退功能、不伪造证据。
+
+**边界（如实）**：`H:/ooa/data` 5.97 GB 历史数据**原位保留**，未迁移、未删除；本次只验证“新安装态从空用户目录开始”的隔离。未真编译 `installer.iss`（本机无 Inno Setup 6），未提交、未 push、未打 tag、未发布正式安装包；`dist_installtest` 是验收目录，不是交付包。

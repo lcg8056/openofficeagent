@@ -1,7 +1,7 @@
 {
   "_notice": "公开模板：禁止填入真实密钥。真实 Key 只走服务端凭证或本地环境变量。",
   "app_name": "智办",
-  "version": "1.0.9",
+  "version": "1.0.11",
   "privacy_consent": {
     "_notice": "启动免责声明同意弹窗。2026-12-08 用户拍板：测试期默认 false 不弹（弹窗代码保留）；正式上线改 true 恢复每次启动都弹、每次亲自确认。也可用环境变量 OOA_REQUIRE_PRIVACY=1 强制开启。",
     "required": false
@@ -62,7 +62,9 @@
     "mirror_focus_mode": false,
     "_mirror_focus_mode_notice": "2026-12-09 纯镜像全屏专注窗：显式 true 才启用——启动全屏后整屏显示 1:1 完整桌面镜像（含任务栏、无黑边），所有键鼠经智办窗口内操作真桌面；Esc/F11 退出。默认 false 保持全屏显示智办本体。🔴 逃生热键永不失效，开关读不到/键缺失一律不启用。",
     "llm_budget_per_task": 1,
-    "_llm_budget_per_task_notice": "llm_budget_per_task（2026-12-09 成本闸门）：单个桌面任务允许调用云端大模型的次数（0..3，默认 1）。耗尽后只从本地回读取唯一安全候选，无候选即如实收口；所有动作仍走完整闸门，急停/确认/授权不受预算影响。"
+    "llm_budget_per_milestone": 1,
+    "llm_budget_ceiling": 12,
+    "_llm_budget_per_task_notice": "llm_budget_per_task（2026-12-09 成本闸门，按进度给思考次数）：起步云端决策预算 0..3（默认 1）；每推进一个里程碑自动 +llm_budget_per_milestone（默认 1），随进度只增不减，封顶 llm_budget_ceiling（默认 12）。没推进就不加——失败即停/空转熔断/五闸不变；耗尽后只从本地回读取唯一安全候选，无候选即如实收口；急停/确认/授权不受预算影响。"
   },
   "im": {
     "_notice": "IM 站内自动接待间隔，入口在『IM 工作台 > 设置』。硬下限 10 秒/轮、每轮最多 1 条；环境变量 OOA_IM_AUTO_INTERVAL_SEC 只能调慢。",
@@ -177,7 +179,10 @@
     "chat_text_days": 180,
     "auto_cleanup": true,
     "scrub_only": true,
-    "keep_voice_samples": true
+    "keep_voice_samples": true,
+    "_commander_history_notice": "智办对话框历史（与微信客户聊天分开）：重启后恢复『最近N轮+当天』，更早的对话留本地库可查，超期正文脱敏；只落本机、按账号隔离、绝不上云、不进模型上下文。参数真源 core/commander_history.py（recent_turns 默认20、history_days 默认180，可用环境变量 OOA_COMMANDER_HISTORY_DB 指定库路径）。回看入口：对话框顶部『历史』按钮。",
+    "commander_recent_turns": 20,
+    "commander_history_days": 180
   },
   "queue": {
     "enabled": false,

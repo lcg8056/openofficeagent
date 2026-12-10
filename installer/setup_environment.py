@@ -36,6 +36,7 @@ if getattr(sys, "frozen", False):
 else:
     ROOT = Path(__file__).resolve().parent.parent
 REQUIREMENTS = ROOT / "requirements.txt"
+OPTIONAL_REQUIREMENTS = ROOT / "requirements-optional.txt"
 
 # 默认本地模型（低端兜底；安装时按电脑配置自动推荐更合适的版本）
 DEFAULT_MODEL = "qwen2.5:1.5b"
@@ -458,6 +459,30 @@ def step_deps(force_yes=False):
         ok("依赖安装完成")
         return True
     fail("依赖安装失败，请检查网络后重试")
+    return False
+
+
+def step_workflow(force_yes=False):
+    """只安装可选工作流依赖（langgraph），不影响主依赖链。"""
+    if not OPTIONAL_REQUIREMENTS.exists():
+        warn(f"未找到 {OPTIONAL_REQUIREMENTS}，跳过可选工作流依赖")
+        return False
+    say(f"{C_CYAN}安装可选工作流依赖（来自 requirements-optional.txt）{C_END}")
+    if not force_yes and not confirm("  现在安装 langgraph 等可选依赖？", default=False):
+        warn("跳过可选工作流依赖")
+        return False
+    python = sys.executable
+    if "venv" not in str(Path(python)).lower():
+        venv_py = ROOT / "venv" / ("Scripts" if is_windows() else "bin") / (
+            "python.exe" if is_windows() else "python"
+        )
+        if venv_py.exists():
+            python = str(venv_py)
+    rc = run([python, "-m", "pip", "install", "-r", str(OPTIONAL_REQUIREMENTS)])[0]
+    if rc == 0:
+        ok("可选工作流依赖安装完成（workflow_graph_tool 可用）")
+        return True
+    fail("可选工作流依赖安装失败；插件会如实报 needs_dependency")
     return False
 
 
@@ -903,6 +928,7 @@ def main():
     parser.add_argument("--doc", action="store_true", help="只安装文档转换能力（供 GUI 一键安装调用）")
     parser.add_argument("--ocr", action="store_true", help="只安装图片 OCR 能力（供 GUI 一键安装调用）")
     parser.add_argument("--enhance-pack", action="store_true", help="只下载本地 AI 增强包（供 GUI 一键安装调用）")
+    parser.add_argument("--workflow", action="store_true", help="只安装可选工作流依赖（langgraph，供 GUI 一键安装调用）")
     args = parser.parse_args()
 
     say(f"{C_BOLD}欢迎使用 智办 一键环境搭建器{C_END}", C_CYAN)
@@ -941,6 +967,10 @@ def main():
     if args.enhance_pack:
         ok_flag = step_enhance_pack(True)
         say("本地 AI 增强包安装" + ("完成" if ok_flag else "未完成"))
+        sys.exit(0 if ok_flag else 1)
+    if args.workflow:
+        ok_flag = step_workflow(True)
+        say("可选工作流依赖安装" + ("完成" if ok_flag else "未完成"))
         sys.exit(0 if ok_flag else 1)
 
     if not env.python_ok:

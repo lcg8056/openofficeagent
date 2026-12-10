@@ -4,6 +4,23 @@
 `installer/version_history/v<版本>.json`。版本号只增不减（x.y.z 补丁递增），
 已发布的增量条目只增不改，改判据文件必须附带私域书面理由。
 
+## v1.0.11 (2026-12-10) — 浏览器代理可用性与永久记忆闭环（源码固化，不出包）
+
+- 修复 WebView2 同步递归重入崩溃；搜索结果本地规则补页面摘录与下一步建议；新增 `core/browser_intent.py` 轻量意图层，搜索框只填核心词，复合意图进工作单。
+- 意图审计推广到桌面自然说法、平台复合意图与能力标签兜底；`platform_loop` 多意图不再被单模板吞掉。
+- 最高法 S9 / 浏览器 B3：非重大安全隐患不弹确认；工作单安全动作自动执行，高风险由 `core/action_guard.py` 单点拦截；登录/扫码/验证码仍提醒真人。
+- Agent 连续性：LLM 瞬断、无动作输出、快照瞬断有界自动续跑；终态迟到回调不覆盖已完成结果。
+- 永久记忆闭环：站点记忆并入 `core/agent_data_hub.py` 统一只读快照；CLI/GUI 同源注入；成功才回写安全 selector，失败/敏感/跨租户 fail-closed；result/trace 留注入与回写证据。新增 `verify_agent_memory_closure_1210.py` 27/0。
+- 版本管理：补打缺失的 v1.0.10 tag（指向本轮 bump 前 HEAD），新增 v1.0.11 增量与 tag；历史 tag 不移动、不改写，不 reset。
+- 边界：源码固化，未真机目视、未出包；历史未验项继续有效。
+
+## v1.0.10 (2026-12-10) — 提交层增量守卫：全员只做功能增量（源码固化，不出包）
+
+- 新增 `tools/align_guard/incremental_guard.py`：挂到根仓 pre-commit/pre-push 与三个私域仓 pre-commit；提交前必须真实通过根基门禁（含黄金回归），并对暂存文件做锁命中检查，任一 FAIL 即阻止提交。
+- 4 个崩溃/挂死的过期锁按书面理由标 `retired`（条目与 enforced 计数保留，不删锁、不降数量），其判据已由 `verify_foundation_gate_1210` / `verify_golden_regression_1210` 覆盖；提交层不再被失效夹具永久 BLOCK。
+- `version_guard.py` 把增量守卫列为受保护判据文件，改动需书面理由。
+- 版本订正：v1.0.9 tag 保持不动，新增 v1.0.10 增量与 tag；未 reset、未改写历史 tag。
+
 ## v1.0.9 (2026-12-10) — 黄金回归管理：已实现功能只增不减（源码固化，不出包）
 
 - 新增 `private-state/verify_golden_regression_1210.py` 与 `private-state/versioning/golden_regression.json`：为每条已固化探针记录 PASS 计数、PASS 标签与引入版本；每次真实实跑，要求 pass 不减少、旧标签不丢失、账本条目不删除。

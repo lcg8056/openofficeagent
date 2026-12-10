@@ -144,3 +144,27 @@ config.json.bak*
 
 /_boot_audit_*/
 /归集前门禁.bat
+
+# 2026-12-10 1.0.11 收口：本地临时回归产物/目录，保留磁盘但不进入公开层
+/.screenshots/
+/.sheet-materials/
+/.trae/
+/build_installtest/
+/dist_installtest/
+/_gui_smoke_result.txt
+/capture_golden_in_foundation.tmp.py
+/fg_report_now.json
+/foundation_gate_*.tmp
+/foundation_gate_report*.json
+/golden_*_out.tmp
+/golden_*_report*.json
+/gr_out.tmp
+/installed_runtime_report*.json
+/installer/stage_private_core.py
+/mirror_pause_wiring_20261210_notes.json
+/monitor-1.png
+/runlock_foundation*.tmp
+
+
+# 可选依赖清单未纳入公开白名单
+/requirements-optional.txt

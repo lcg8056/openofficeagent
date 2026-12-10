@@ -1,0 +1,14 @@
+{
+  "name": "desktop_uia_tool",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "桌面控件级薄插件（pywinauto / uiautomation 双后端）：只读列举唯一前台窗口的可见控件、只读生成带 ref 的控件快照（不提供按 ref 动作）、按唯一控件点击、写普通文本。动作并入 desktop_tool 同一 schema，复用急停/授权/确认/频率/互斥五闸；拒绝微信窗口与凭据文本。",
+  "author": "智办",
+  "license": "MIT",
+  "dependencies": [],
+  "permissions": ["ui_read"],
+  "entry_point": "main.py:DesktopUiaTool",
+  "default_config": {
+    "backend": "pywinauto"
+  }
+}

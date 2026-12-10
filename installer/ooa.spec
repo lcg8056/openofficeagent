@@ -29,16 +29,26 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 # 改为"装了才收集"，避免声明与实装两张皮。
 _HAS_RAPIDOCR = importlib.util.find_spec("rapidocr") is not None
 
+# PPT 内置能力：python-pptx 的默认模板是包内数据文件，插件目录又是 datas 黑盒收录，
+# PyInstaller 静态分析扫不到它的 import 与 default.pptx。装了才收集，避免构建缺包失败。
+_HAS_PPTX = importlib.util.find_spec("pptx") is not None
+if not _HAS_PPTX:
+    raise RuntimeError(
+        "python-pptx 未安装：PPT 是内置能力，必须在构建环境按 requirements.txt 装齐后再出包，"
+        "不允许打出启动后才提示缺依赖的安装包")
+
 # 项目根目录（SPECPATH 是 PyInstaller 注入的 spec 所在目录）
 ROOT = Path(SPECPATH).resolve().parent
 sys.path.insert(0, str(ROOT / "installer"))
 from packaging_rules import (  # noqa: E402
     packaged_config_datas, packaged_installer_datas, iter_packaged_tools,
+    packaged_user_docs,
 )
 
 # 需要随包携带的运行时数据目录
 datas = [
-    (str(ROOT / "docs"), "docs"),
+    # 🔴 只收公开用户文档白名单，内部评审/备份/容量/变更集不出包。
+    *packaged_user_docs(ROOT / "docs"),
     (str(ROOT / "plugins"), "plugins"),
     (str(ROOT / "market"), "market"),
     # admin 目录在部分源码形态下不存在；存在才收录，避免打包报缺失路径。
@@ -65,7 +75,21 @@ datas.extend(packaged_config_datas(ROOT))
 # RapidOCR 为可选增强，装了才收集其 ONNX 模型数据
 if _HAS_RAPIDOCR:
     datas.extend(collect_data_files("rapidocr"))
+if _HAS_PPTX:
+    datas.extend(collect_data_files("pptx"))  # pptx/templates/default.pptx
 datas.extend(collect_data_files("onnxruntime"))
+
+# 🔴 2026-12-10 装机兜底：随产品分发的合规 WebView2Loader.dll。
+# 纯净用户机器通常没有 Chrome/EdgeWebView/向日葵的 loader；webview2_runtime
+# 的外部候选全部落空时回落到这里。落点必须是 _internal/.cache/webview2/，
+# 与 core/webview2_embed._find_loader / webview2_runtime 的兜底探测一致。
+# 缺这个文件就拒绝出包——否则会打出"装完视频站默认页打不开"的包。
+_WEBVIEW2_LOADER = ROOT / "installer" / "vendor" / "WebView2Loader.dll"
+if not _WEBVIEW2_LOADER.is_file():
+    raise RuntimeError(
+        "缺少随包 WebView2Loader.dll（installer/vendor/WebView2Loader.dll）："
+        "纯净机器无外部 loader 时视频站内嵌页将打不开，拒绝出包")
+datas.append((str(_WEBVIEW2_LOADER), ".cache/webview2"))
 
 # 单文件模块（被 capability_panel / publish_skill 动态 import，PyInstaller 静态分析不到）
 for _f in ("run_headless.py",):
@@ -132,6 +156,9 @@ hiddenimports = [
     "docx",
     "fpdf",
     "openpyxl",
+    # PPT 内置插件（plugins/tools/ppt_tool 以 datas 黑盒收录，AST 扫不到 import）
+    *(collect_submodules("pptx") if _HAS_PPTX else []),
+    "xlsxwriter",
     "pdfplumber",
     "pypdf",
     # 网络 / 爬虫

@@ -1,0 +1,17 @@
+{
+  "id": "tech_dark",
+  "name": "科技深色",
+  "description": "深色科技风，适合技术评审与项目复盘",
+  "license": "OOA 自制模板，MIT；无第三方图片/字体素材",
+  "font": "Microsoft YaHei",
+  "palette": {
+    "bg": "121821",
+    "primary": "00D2FF",
+    "accent": "7C3AED",
+    "text": "E8EEF7",
+    "muted": "9AA7B8",
+    "on_primary": "0B111A"
+  },
+  "cover_layout": "split",
+  "content_layout": "cards"
+}

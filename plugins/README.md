@@ -60,6 +60,8 @@
 | `ssh_tool` | **SSH 远程**：执行命令 / 上传下载文件 | 🧩 paramiko |
 | `local_ai_tool` | **本地 AI 模型**：情感分析 / 分类 / 摘要 / 语义向量（离线） | 🧩 transformers + sentence-transformers |
 | `membership_tool` | **会员等级与订阅管理**：免费/基础/专业/企业四级 + 权益检查 + Stripe Billing（订阅/发票/支付） | 🧩 stripe |
+| `desktop_uia_tool` | **桌面控件级薄插件**：唯一前台窗口内只读列举控件 / 唯一控件点击 / 普通文本写入；复用 desktop_tool 五闸，拒绝微信与凭据文本 | 🧩 pywinauto + uiautomation |
+| `workflow_graph_tool` | **可选工作流编排**：白名单模板编成步骤计划，确认节点中断交真人；只产计划不执行宿主动作 | 🧩 langgraph（可选，`requirements-optional.txt`） |
 
 ### 📦 技能包（3）
 | 插件 | 说明 |

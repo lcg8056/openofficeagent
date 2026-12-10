@@ -21,6 +21,8 @@ pypdf>=4.0.0                  # PDF 解析
 pdfplumber>=0.11.0            # PDF 表格提取
 openpyxl>=3.1.0               # Excel 读写
 python-docx>=1.1.0            # Word 生成
+python-pptx>=1.0.0            # PPT 生成与只读回读
+XlsxWriter>=3.2.0             # python-pptx 图表/表格依赖
 fpdf2>=2.7.0                  # PDF 生成（中文需系统中文字体）
 
 # ---------- 组装：OCR / 语音 ----------
@@ -37,6 +39,8 @@ edge-tts>=6.1.0               # Microsoft 文字转语音
 mss>=10.0.0                   # 只读截屏（desktop_twin/perception.py）
 pyautogui>=0.9.54             # UI 层键鼠模拟，FAILSAFE=True（desktop_twin/executor.py）
 keyboard>=0.13.5              # F12 全局热键急停（desktop_twin/guard.py，Windows 需管理员权限）
+pywinauto>=0.6.9,<1           # UIA 控件级薄插件（desktop_uia_tool 默认后端）
+uiautomation>=2.0.0,<3        # UIA 控件级薄插件（desktop_uia_tool 备用后端）
 numpy>=1.26.0                 # OCR 图像数组输入（Pillow -> numpy）
 # 🔴 2026-12-05 检修：微信 4.x 硬件加速窗口 PrintWindow 返回全黑帧，三级降级链第 2 级
 # 需要 Windows.Graphics.Capture。winsdk 直连方案不可行（interop 子模块不存在且投影

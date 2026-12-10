@@ -1,9 +1,9 @@
 @echo off
-chcp 65001 >nul
+chcp 936 >nul
 REM ============================================================
 REM  智办 一键构建脚本 —— Windows
-REM  产物: installer\Output\智办-Win64-1.0.9.zip（始终）
-REM        installer\Output\智办-Setup-1.0.9.exe（装了 Inno Setup 6 才有）
+REM  产物: installer\Output\智办-Win64-1.0.11.zip（始终）
+REM        installer\Output\智办-Setup-1.0.11.exe（装了 Inno Setup 6 才有）
 REM  发布前自动执行交付卫生校验：明文密钥/真实数据命中即中止，禁止发布。
 REM  前置: .venv + requirements-all.txt（Inno Setup 6 仅 exe 需要）
 REM  用法: 双击 build.bat（或命令行运行）
@@ -48,6 +48,14 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+echo [3c/6] 外置私域 private-core（桌面代理/镜像/真人注入依赖）...
+"%PY%" installer\stage_private_core.py
+if errorlevel 1 (
+  echo 私域 private-core 外置失败：装出来的软件会缺桌面代理，终止出包。
+  pause
+  exit /b 1
+)
+
 REM 环境搭建器独立 spec 单独构建（独立进程，秒级；避免同 spec 复用模块图Analyze重型依赖多耗1小时）
 echo [3b/6] PyInstaller 打包环境搭建器（独立轻量 spec）...
 "%PY%" -m PyInstaller installer\setup_environment.spec --noconfirm
@@ -57,7 +65,7 @@ if errorlevel 1 (
 
 echo [4/6] 免安装便携版 zip（不依赖 Inno Setup，始终产出）...
 if not exist "installer\Output" mkdir "installer\Output"
-"%PY%" installer\make_portable_zip.py 1.0.9
+"%PY%" installer\make_portable_zip.py 1.0.11
 if errorlevel 1 (
   echo 便携版 zip 生成失败
   pause

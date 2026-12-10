@@ -43,6 +43,10 @@ from pathlib import Path
 
 SCHEMA = "ooa-version-guard/1"
 VERSION_FILE = "installer/version.json"
+
+# 无窗口子进程创建标志（2026-12-10）：仅影响窗口显示，不改命令/输出/退出码/判据。
+_NO_WINDOW = (getattr(subprocess, "CREATE_NO_WINDOW", 0)
+              if sys.platform == "win32" else 0)
 HISTORY_DIR = "installer/version_history"
 CHANGELOG = "installer/CHANGELOG.md"
 LOCKS_FILE = "private-state/versioning/locks.json"
@@ -55,6 +59,7 @@ TTL_DAYS = 30
 PROTECTED_JUDGEMENTS = (
     "tools/align_guard/align_guard.py",
     "tools/align_guard/version_guard.py",
+    "tools/align_guard/incremental_guard.py",
     "tools/claim_guard.py",
     "tools/smoke/regression.py",
     "tools/smoke/extra_scenes.py",
@@ -465,6 +470,12 @@ def check_changes(root: Path, files: list[str]) -> dict:
         for lock in reg["locks"]:
             if not isinstance(lock, dict) or lock.get("enforced") is not True:
                 continue
+            # 🔴 已退役锁保留条目与计数（不得删锁），但不再要求实跑证据：
+            # 退役必须带 retire-<id>.json 书面理由，且其判据已由新强制锁覆盖。
+            # 不跳过会让提交层永久 BLOCK 在崩溃/挂死的过期脚本上。
+            if lock.get("retired") is True:
+                w.append(f"锁 {lock.get('id')} 已退役（书面理由见 retire-{lock.get('id')}.json）")
+                continue
             hits = [f for f in files if any(_path_hit(f, p) for p in (lock.get("trigger_paths") or []))]
             if not hits:
                 continue
@@ -504,7 +515,7 @@ def run_lock(root: Path, lock_id: str, changed: str) -> dict:
     exit_code = -1
     try:
         p = subprocess.run([str(py), str(script)], cwd=str(root), capture_output=True,
-                           text=True, timeout=900)
+                           text=True, timeout=900, creationflags=_NO_WINDOW)
         out = (p.stdout or "") + (p.stderr or "")
         exit_code = p.returncode
     except subprocess.TimeoutExpired:

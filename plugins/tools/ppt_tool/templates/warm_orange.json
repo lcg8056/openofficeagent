@@ -1,0 +1,17 @@
+{
+  "id": "warm_orange",
+  "name": "暖橙活力",
+  "description": "温暖橙色卡片，适合培训、复盘与团队分享",
+  "license": "OOA 自制模板，MIT；无第三方图片/字体素材",
+  "font": "Microsoft YaHei",
+  "palette": {
+    "bg": "FFF8F2",
+    "primary": "D35400",
+    "accent": "E67E22",
+    "text": "3D2C1E",
+    "muted": "8C735E",
+    "on_primary": "FFFFFF"
+  },
+  "cover_layout": "band",
+  "content_layout": "cards"
+}

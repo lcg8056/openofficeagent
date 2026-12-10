@@ -1,0 +1,13 @@
+{
+  "name": "ppt_tool",
+  "version": "1.1.0",
+  "type": "tool",
+  "description": "PPT 生成与只读回读（python-pptx + 6 套本地自制模板），本地落盘、不联网、不发送、默认不覆盖",
+  "author": "智办",
+  "license": "MIT",
+  "dependencies": [],
+  "entry_point": "main.py:PPTTool",
+  "default_config": {
+    "save_dir": "~/OOAWorkspace/ppt"
+  }
+}

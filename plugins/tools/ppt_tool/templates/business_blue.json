@@ -1,0 +1,17 @@
+{
+  "id": "business_blue",
+  "name": "商务蓝",
+  "description": "稳重商务汇报：蓝色色带封面 + 侧栏内容页",
+  "license": "OOA 自制模板，MIT；无第三方图片/字体素材",
+  "font": "Microsoft YaHei",
+  "palette": {
+    "bg": "F5F8FC",
+    "primary": "1F4E79",
+    "accent": "2E86C1",
+    "text": "22303F",
+    "muted": "6B7A8F",
+    "on_primary": "FFFFFF"
+  },
+  "cover_layout": "band",
+  "content_layout": "sidebar"
+}

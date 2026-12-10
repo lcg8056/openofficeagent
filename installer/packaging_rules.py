@@ -38,6 +38,60 @@ EXCLUDED_DIRS = {"__pycache__", ".git", ".idea", ".vscode", "downloads", "temp"}
 EXCLUDED_NAMES = {"OllamaSetup.exe", "Thumbs.db", ".DS_Store", "desktop.ini"}
 EXCLUDED_SUFFIXES = {".part", ".tmp", ".pyc", ".log", ".db", ".db-wal", ".db-shm"}
 
+# 🔴 2026-12-10 用户数据/内部资料不出包：安装包只带用户真正需要的公开文档。
+# 之前 installer.iss 用 `..\docs\*` 整目录收录，会把 ARCH-REVIEW（含部署 IP）、
+# BACKUP-ARCHITECTURE（含服务器地址）、CAPACITY-*、CHANGESET、COMPLIANCE-REDLINES
+# 等内部评审/运维文档一起装给用户。按白名单收窄，新增文档需显式登记。
+USER_DOC_WHITELIST = {
+    "quickstart.md",
+    "features.md",
+    "faq.md",
+    "index.md",
+    "architecture.md",
+    "plugin-development.md",
+    "market.md",
+    "community.md",
+    "WHITEPAPER.md",
+    "browser-automation-kit.md",
+    "task-blueprint.md",
+}
+
+
+def packaged_user_docs(docs_dir: Path) -> List[Tuple[str, str]]:
+    """只收录白名单用户文档；内部评审/备份/变更集一律不进安装包。"""
+    root = Path(docs_dir)
+    if not root.is_dir():
+        return []
+    out: List[Tuple[str, str]] = []
+    for name in sorted(USER_DOC_WHITELIST):
+        src = root / name
+        if src.is_file():
+            out.append((str(src), "docs"))
+    # 便携版数据目录说明（避免 C 盘空间不足）
+    if (root / "quickstart" / "data-location.md").is_file():
+        out.append((str(root / "quickstart" / "data-location.md"), "docs/quickstart"))
+    # quickstart/ 是用户上手目录（非内部资料），按白名单子目录逐个文件收录。
+    quick = root / "quickstart"
+    if quick.is_dir():
+        for dirpath, dirnames, filenames in os.walk(quick, topdown=True):
+            dirnames[:] = sorted(
+                d for d in dirnames
+                if d not in EXCLUDED_DIRS and not d.startswith(".")
+            )
+            for fname in sorted(filenames):
+                if Path(fname).suffix.lower() in EXCLUDED_SUFFIXES:
+                    continue
+                # 备份/临时文件绝不出包（如 first-run.md.bak_ooh_misaka_1900）
+                if ".bak" in fname.lower() or fname.startswith(("~", ".")):
+                    continue
+                # 已显式单独登记，避免重复条目
+                if fname == "data-location.md":
+                    continue
+                src = Path(dirpath) / fname
+                rel = src.relative_to(root).as_posix()
+                out.append((str(src), "docs/" + str(Path(rel).parent).replace("\\", "/")))
+    return out
+
 
 def packaged_installer_datas(installer_dir: Path) -> List[Tuple[str, str]]:
     """只收录 installer 白名单文件，杜绝 Output/历史 zip/__pycache__ 混入。"""

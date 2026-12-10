@@ -574,6 +574,48 @@
       "integration": "reference",
       "status": "excluded",
       "note": "第四批 API 实读：GPL-2.0，多租户闭源转售不合规，排除。"
+    },
+    {
+      "id": "pywinauto",
+      "name": "pywinauto",
+      "repo": "pywinauto/pywinauto",
+      "stars": 6489,
+      "license": "BSD-3-Clause",
+      "commercial_safe": true,
+      "category": "desktop_uia",
+      "role": "Win32/UIA 控件级只读感知与控件级点击",
+      "local_run": true,
+      "integration": "plugin_adapter",
+      "status": "adapter_ready",
+      "note": "2026-12-09 GitHub API 实读：6.5k star、BSD-3、2026-11 活跃。已接入 core/uia_runtime.py 与 plugins/tools/desktop_uia_tool（默认后端），动作并入 desktop_tool 同一 schema 并复用 desktop_agent 五闸。🔴 不用于微信窗口（实测 UIA 树空），不注册任何开机自启。"
+    },
+    {
+      "id": "uiautomation",
+      "name": "Python-UIAutomation-for-Windows",
+      "repo": "yinkaisheng/Python-UIAutomation-for-Windows",
+      "stars": 3594,
+      "license": "Apache-2.0",
+      "commercial_safe": true,
+      "category": "desktop_uia",
+      "role": "轻量 UIA 控件树封装（WPF/WinForms/Qt 等）",
+      "local_run": true,
+      "integration": "plugin_adapter",
+      "status": "adapter_ready",
+      "note": "2026-12-09 GitHub API 实读：3.6k star、Apache-2.0、2026-06 活跃。已作为 desktop_uia_tool 备用后端接入；判据与 pywinauto 后端完全一致，唯一前台窗口 + 唯一命中 + 五闸。不得用于微信车道。"
+    },
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "repo": "langchain-ai/langgraph",
+      "stars": 46031,
+      "license": "MIT",
+      "commercial_safe": true,
+      "category": "workflow",
+      "role": "有状态工作流编排（checkpoint / HITL 中断）",
+      "local_run": true,
+      "integration": "plugin_adapter",
+      "status": "adapter_ready",
+      "note": "2026-12-09 GitHub API + PyPI 实读：46k star、MIT、v1.3.0（requires_python>=3.11）、当日活跃。以可选 pip 依赖接入 plugins/tools/workflow_graph_tool（requirements-optional.txt + setup_environment --workflow）；只产出步骤计划、确认节点交宿主既有确认卡，不执行宿主动作、不替换 core/agent_runtime.py。"
     }
   ]
 }
