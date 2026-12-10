@@ -4,6 +4,13 @@
 `installer/version_history/v<版本>.json`。版本号只增不减（x.y.z 补丁递增），
 已发布的增量条目只增不改，改判据文件必须附带私域书面理由。
 
+## v1.0.9 (2026-12-10) — 黄金回归管理：已实现功能只增不减（源码固化，不出包）
+
+- 新增 `private-state/verify_golden_regression_1210.py` 与 `private-state/versioning/golden_regression.json`：为每条已固化探针记录 PASS 计数、PASS 标签与引入版本；每次真实实跑，要求 pass 不减少、旧标签不丢失、账本条目不删除。
+- 黄金账本只增不减：新功能必须 `--promote` + 版本严格递增 + 私域书面理由；任何通过数回退或旧功能标签丢失直接 FAIL，不写证据、不放宽判据。
+- 根基门禁把黄金回归作为第 18 条探针纳入，新增 `verify_golden_regression_1210` 强制锁；命中架构路径的改动必须重新跑双门禁取证。
+- 版本订正：v1.0.8 tag 保持不动，新增 v1.0.9 增量与 tag；未 reset、未改写历史 tag。
+
 ## v1.0.8 (2026-12-10) — 架构根基门禁与防回退版本固化（源码固化，不出包）
 
 - 新增架构根基门禁 `private-state/verify_foundation_gate_1210.py`：17 条不变量探针一键串行实跑，任一 FAIL 即整体 FAIL；只有全过才打印 `FOUNDATION_GATE_PASS`。
