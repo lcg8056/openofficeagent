@@ -41,6 +41,10 @@ LanguageDetectionMethod=uilanguage
 ; 旧版 admin + {autopf} 会让主程序非管理员运行时写不进安装目录，静默自更新不可用。
 ; 老用户原地升级需一次性引导器提权（本版未实现，见 v1.0.15.json unverified）。
 PrivilegesRequired=lowest
+; 🔴 2026-12-11 发包前修复：老用户从 1.0.14（Program Files + admin）升级时，
+; Inno 默认 UsePreviousAppDir=yes 会沿用旧目录，与本版 lowest 冲突 → 写入失败/半装。
+; 显式关掉，让 1.0.15 落到新的用户目录；旧 Program Files 副本需用户手动卸载。
+UsePreviousAppDir=no
 ; 安装包信息
 OutputDir=Output
 OutputBaseFilename=智办-Setup-{#MyAppVersion}
@@ -105,7 +109,7 @@ Root: HKA; Subkey: "Software\Classes\{#MyAppAssocName}\shell\open\command"; Valu
 ; 运行时 core.user_data 读取它作为用户数据根目录（优先级低于 OOA_USER_DATA_DIR）。
 ; 需要自定义目录的高级用户仍可在安装后用 OOA_USER_DATA_DIR 环境变量覆盖。
 ; 卸载时 HKA(HKCU) 这条会被 Inno Setup 自动移除；用户数据目录本身保留不删。
-Root: HKCU; Subkey: "Software\智办"; ValueType: string; ValueName: "UserDataDir"; ValueData: "{code:GetUserDataDir}"
+Root: HKCU; Subkey: "Software\智办"; ValueType: string; ValueName: "UserDataDir"; ValueData: "{code:GetUserDataDir}"; Check: ShouldWriteUserDataDir
 
 [Run]
 ; 安装完成后给出“立即启动”勾选，但不静默后台运行、不注册自启。
@@ -179,6 +183,16 @@ begin
     Result := ChosenDataDir
   else
     Result := DefaultDataDir();
+end;
+
+{ 2026-12-11 发包前修复：已存在 UserDataDir 时只读不覆盖。
+  旧实现每次安装/修复都写默认值，用户自定义过数据目录时会被切到新空目录，
+  账号/配置/历史/异常退出证据都会"消失"（文件还在旧路径，程序不再读）。 }
+function ShouldWriteUserDataDir(): Boolean;
+var
+  Existing: String;
+begin
+  Result := not RegQueryStringValue(HKCU, 'Software\智办', 'UserDataDir', Existing);
 end;
 
 { 2026-12-11：不再创建数据目录选择页；运行时用 DefaultDataDir() 自动落位。

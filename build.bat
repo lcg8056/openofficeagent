@@ -71,7 +71,12 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist "dist\智办\ooa-updater.exe" copy /Y "dist\ooa-updater\ooa-updater.exe" "dist\智办\ooa-updater.exe" >nul
+if exist "dist\ooa-updater\ooa-updater.exe" (
+  copy /Y "dist\ooa-updater\ooa-updater.exe" "dist\智办\ooa-updater.exe" >nul
+) else (
+  REM 2026-12-11 发包前修复：升级器改 onefile，产物在 dist\ooa-updater.exe
+  copy /Y "dist\ooa-updater.exe" "dist\智办\ooa-updater.exe" >nul
+)
 if errorlevel 1 (
   echo   [错误] 升级器 exe 复制失败，中止出包。
   pause

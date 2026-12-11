@@ -35,6 +35,11 @@ _EXCLUDE_FILE_NAMES = {"app.log", "startup.log", "debug.log"}
 # 升级器在用户侧写的状态文件绝不进包
 _EXCLUDE_REL_PARTS = ("updates/", "logs/")
 
+# 🔴 2026-12-11 发包前修复：private-core 是 pyc-only 外置（stage_private_core.py
+# 只产 .pyc），旧规则把 .pyc 全排除 → manifest/delta 永远漏掉桌面孪生改动。
+# 只对 private-core 放行 .pyc；其它目录的 __pycache__ 仍排除（避免包里 900+ 缓存）。
+_PRIVATE_CORE_PYC_PREFIX = "private-core/"
+
 
 def _excluded(rel: str) -> bool:
     parts = rel.split("/")
@@ -43,7 +48,11 @@ def _excluded(rel: str) -> bool:
     name = parts[-1]
     if name in _EXCLUDE_FILE_NAMES:
         return True
-    if Path(name).suffix.lower() in _EXCLUDE_SUFFIXES:
+    suffix = Path(name).suffix.lower()
+    if suffix in _EXCLUDE_SUFFIXES:
+        # private-core 没有 .py 源，只有 .pyc；它们是发布内容，不是缓存。
+        if suffix == ".pyc" and rel.startswith(_PRIVATE_CORE_PYC_PREFIX):
+            return False
         return True
     return any(rel.startswith(x) for x in _EXCLUDE_REL_PARTS)
 

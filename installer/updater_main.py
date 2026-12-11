@@ -72,12 +72,24 @@ def _log(msg: str, root: Path) -> None:
 
 
 def _self_relocate() -> Path | None:
-    """把自身复制到系统临时目录并返回新路径；失败返回 None（仍在原路径运行）。"""
+    """把自身复制到系统临时目录并返回新路径；失败返回 None（仍在原路径运行）。
+
+    🔴 2026-12-11 发包前修复：升级器已改为 onefile（自包含），只复制 exe 即可；
+    旧实现是 onedir，只复制 exe 会丢 _internal/python312.dll，子进程弹
+    "Failed to load Python DLL" 永久阻塞。这里对"已经在临时目录"的再入做短路，
+    避免递归复制。
+    """
     try:
         src = Path(sys.executable)
         if not src.is_file():
             return None
-        dst = Path(tempfile.gettempdir()) / "ooa-updater-run.exe"
+        tmp_root = Path(tempfile.gettempdir()).resolve()
+        try:
+            if src.resolve().parent == tmp_root and src.name.startswith("ooa-updater-run"):
+                return src
+        except Exception:
+            pass
+        dst = tmp_root / "ooa-updater-run.exe"
         if src.resolve() == dst.resolve():
             return src
         shutil.copy2(src, dst)
@@ -87,9 +99,25 @@ def _self_relocate() -> Path | None:
 
 
 def _public_key(app_dir: Path) -> Path | None:
-    for p in (app_dir / "installer" / "update_public_key.pem",
-              app_dir / "update_public_key.pem",
-              Path(__file__).resolve().parent / "update_public_key.pem"):
+    """验签公钥查找（兼容三种真实布局）。
+
+    - 源码态：<repo>/installer/update_public_key.pem
+    - 主程序安装态：<app>/_internal/installer/update_public_key.pem
+    - 独立升级器 onefile 解包态：<_MEIPASS>/installer/update_public_key.pem
+    旧实现漏了 _internal 与 _MEIPASS 两个真实落点，frozen 下必然 None →
+    helper 永远"patch.zip 验签失败"。这里按真实布局逐个找，找不到仍 fail-closed。
+    """
+    cands: list[Path] = [
+        app_dir / "installer" / "update_public_key.pem",
+        app_dir / "update_public_key.pem",
+        app_dir / "_internal" / "installer" / "update_public_key.pem",
+    ]
+    meipass = str(getattr(sys, "_MEIPASS", "") or "")
+    if meipass:
+        cands.append(Path(meipass) / "installer" / "update_public_key.pem")
+        cands.append(Path(meipass) / "update_public_key.pem")
+    cands.append(Path(__file__).resolve().parent / "update_public_key.pem")
+    for p in cands:
         if p.is_file():
             return p
     return None
