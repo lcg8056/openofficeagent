@@ -20,7 +20,7 @@
 
 #define MyAppName "智办"
 #define MyAppShortName "智办"
-#define MyAppVersion "1.0.13"
+#define MyAppVersion "1.0.14"
 #define MyAppPublisher "智办团队"
 #define MyAppExeName "智办.exe"
 #define MyAppAssocName MyAppName + " 工作台"
@@ -58,7 +58,7 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 ; 🔴 不创建开机自启任务；开始菜单入口由 [Icons] 固定提供，不放进可选任务。
 
 [Files]
@@ -98,9 +98,10 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 ; 文件关联：.abtask -> 智办
 Root: HKA; Subkey: "Software\Classes\{#MyAppAssocName}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
 Root: HKA; Subkey: "Software\Classes\{#MyAppAssocName}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
-; 🔴 2026-12-10：安装时让用户选择的【个人历史数据存储目录】。
+; 2026-12-11：个人历史数据存储目录改为【自动选择默认值】，不再让用户做选择题。
 ; 只写这一条注册表值，Install 阶段不创建该目录、不写入任何用户数据；
 ; 运行时 core.user_data 读取它作为用户数据根目录（优先级低于 OOA_USER_DATA_DIR）。
+; 需要自定义目录的高级用户仍可在安装后用 OOA_USER_DATA_DIR 环境变量覆盖。
 ; 卸载时 HKA(HKCU) 这条会被 Inno Setup 自动移除；用户数据目录本身保留不删。
 Root: HKCU; Subkey: "Software\智办"; ValueType: string; ValueName: "UserDataDir"; ValueData: "{code:GetUserDataDir}"
 
@@ -117,12 +118,18 @@ Type: filesandordirs; Name: "{app}\logs"
   设计红线：
   - 默认值优先非系统盘（D/E/...），避免 C 盘空间不足；找不到才回退 LOCALAPPDATA 并明示。
   - Install 阶段只写注册表一条路径，绝不创建目录、绝不写入任何用户数据。
-  - 禁止把数据目录指到程序安装目录 {app}（升级/卸载会误删）。
+  - 禁止把数据目录指到程序安装目录（升级/卸载会误删）。
   - 不搬迁任何已有数据；老用户的数据仍在原处，需自己决定是否迁移。 }
 
 var
-  DataDirPage: TInputDirWizardPage;
   ChosenDataDir: String;
+  PrereqWarnings: String;
+
+{ 微软官方 VC++ 2015-2022 x64 运行库直链（2026-12-11 验证 200）。
+  2026-12-11 起预检只写一条不改变安装结果的提示：不再让用户做“是/否”选择题，
+  不静默下载/安装、不打开浏览器、不中断安装；高级用户可自行按提示地址补装。 }
+const
+  VC_REDIST_URL = 'https://aka.ms/vs/17/release/vc_redist.x64.exe';
 
 { 系统盘盘符，如 'C:' }
 function SystemDriveLetter(): String;
@@ -134,14 +141,16 @@ end;
 function FindNonSystemDrive(): String;
 var
   Drive: Char;
+  DriveCode: Integer;
   RootPath, SysDrive: String;
 begin
   Result := '';
   SysDrive := SystemDriveLetter();
-  for Drive := 'D' to 'Z' do
+  for DriveCode := Ord('D') to Ord('Z') do
   begin
+    Drive := Chr(DriveCode);
     RootPath := Uppercase(Drive + ':\');
-    if (RootPath <> SysDrive) and DirectoryExists(RootPath) then
+    if (RootPath <> SysDrive) and DirExists(RootPath) then
     begin
       Result := RootPath;
       Exit;
@@ -170,64 +179,25 @@ begin
     Result := DefaultDataDir();
 end;
 
-{ 校验：不允许把数据目录放进程序安装目录（纯字符串前缀判断，保持简单可编译） }
-function IsInsideAppDir(Dir: String): Boolean;
-var
-  AppPath, CheckPath: String;
-begin
-  Result := False;
-  AppPath := AddBackslash(Uppercase(ExpandConstant('{app}')));
-  CheckPath := AddBackslash(Uppercase(Trim(Dir)));
-  if Pos(AppPath, CheckPath) = 1 then
-    Result := True;
-end;
-
+{ 2026-12-11：不再创建数据目录选择页；运行时用 DefaultDataDir() 自动落位。
+  高级用户可在安装后设置 OOA_USER_DATA_DIR 环境变量覆盖，无需重装。 }
 procedure InitializeWizard;
-var
-  DefaultDir: String;
-  DriveRoot: String;
-  Hint: String;
 begin
-  DefaultDir := DefaultDataDir();
-  DriveRoot := FindNonSystemDrive();
-  if DriveRoot <> '' then
-    Hint := '推荐：' + DefaultDir + '（已检测到非系统盘 ' + DriveRoot + '，可避免 C 盘空间不足）。'
-  else
-    Hint := '未检测到非系统盘，默认使用 ' + DefaultDir + '（在 C 盘）。如 C 盘空间紧张，请手动改成其它盘的目录。';
-
-  DataDirPage := CreateInputDirPage(wpSelectDir,
-    '选择个人数据存储位置',
-    '你的历史对话、记忆、登录状态等个人文件将保存在这里。',
-    '这只是数据目录，不是程序安装目录；安装时不会创建它、也不会写入任何数据。' + #13#10 + Hint,
-    False, '');
-  DataDirPage.Add('个人数据目录：');
-  DataDirPage.Values[0] := DefaultDir;
-  ChosenDataDir := DefaultDir;
+  ChosenDataDir := DefaultDataDir();
 end;
 
-function NextButtonClick(CurPageID: Integer): Boolean;
+{ 把预检提示追加到“准备安装”页的清单里；不弹窗、不做选择题、不中断安装。 }
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
+  MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 var
-  D: String;
+  S: String;
 begin
-  Result := True;
-  if CurPageID = DataDirPage.ID then
-  begin
-    D := Trim(DataDirPage.Values[0]);
-    if D = '' then
-    begin
-      MsgBox('请填写个人数据目录，或保持默认值。', mbError, MB_OK);
-      Result := False;
-      Exit;
-    end;
-    if IsInsideAppDir(D) then
-    begin
-      MsgBox('个人数据目录不能放在程序安装目录里，否则升级或卸载时可能误删你的数据。' + #13#10 +
-             '请选择其它目录（建议非系统盘）。', mbError, MB_OK);
-      Result := False;
-      Exit;
-    end;
-    ChosenDataDir := D;
-  end;
+  S := MemoDirInfo + NewLine + MemoTypeInfo + NewLine +
+       MemoComponentsInfo + NewLine + MemoGroupInfo + NewLine + MemoTasksInfo;
+  if PrereqWarnings <> '' then
+    S := S + NewLine + '环境与依赖提示（不影响继续安装）：' + NewLine +
+         Space + PrereqWarnings;
+  Result := S;
 end;
 
 { 2026-12-07 浏览器兼容性预检（只读，不静默安装/修改系统）。
@@ -258,26 +228,16 @@ begin
   Result := True;
   Build := CurrentBuildNumber();
 
+  { 2026-12-11：预检不再打断安装。低版本系统/缺 VC 运行库只写“准备安装”页提示（见 UpdateReadyMemo），
+    不再让用户做“是否继续”选择题；不打开浏览器、不中断安装。 }
+  PrereqWarnings := '';
   if (Build > 0) and (Build < 17763) then
-  begin
-    if MsgBox('本软件基于 Qt 6.12，官方要求 Windows 10 1809 或更高版本。' + #13#10 +
-              '当前系统版本过低，内置浏览器可能出现网页打不开、组件无法初始化。' + #13#10 +
-              #13#10 +
-              '建议升级系统后安装。仍要继续安装吗？',
-              mbConfirmation, MB_YESNO) = IDNO then
-      Result := False;
-  end;
+    PrereqWarnings := PrereqWarnings +
+      '注意：本软件基于 Qt 6.12，建议 Windows 10 1809 或更高版本；当前系统版本过低，内置浏览器可能打不开网页。' + #13#10;
 
-  if Result and (not HasVCRuntime()) then
-  begin
-    if MsgBox('未检测到 Visual C++ 2015-2022 运行库。' + #13#10 +
-              '缺少它会导致浏览器组件与部分功能无法启动。' + #13#10 +
-              '请先安装微软官方 VC_redist.x64.exe，再安装本软件。' + #13#10 +
-              #13#10 +
-              '仍要继续安装吗？',
-              mbConfirmation, MB_YESNO) = IDNO then
-      Result := False;
-  end;
+  if not HasVCRuntime() then
+    PrereqWarnings := PrereqWarnings +
+      '注意：未检测到 Visual C++ 2015-2022 运行库，浏览器组件可能不可用。官方下载地址：' + VC_REDIST_URL + #13#10;
 
   { 视频站点缺 H.264 时，顶栏「浏览器」按钮按 Chrome / Edge / 系统默认回退；
     这里不静默下载、不修改系统浏览器设置。 }

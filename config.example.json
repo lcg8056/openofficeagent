@@ -1,12 +1,12 @@
 {
   "_notice": "公开模板：禁止填入真实密钥。真实 Key 只走服务端凭证或本地环境变量。",
   "app_name": "智办",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "privacy_consent": {
     "_notice": "启动免责声明同意弹窗。2026-12-08 用户拍板：测试期默认 false 不弹（弹窗代码保留）；正式上线改 true 恢复每次启动都弹、每次亲自确认。也可用环境变量 OOA_REQUIRE_PRIVACY=1 强制开启。",
     "required": false
   },
-  "onboarding_completed": false,
+  "onboarding_completed": true,
   "market_url": "http://127.0.0.1:8765",
   "default_llm": "llm_adapter",
   "default_session": "default",
@@ -200,6 +200,13 @@
     "submit_per_min": 1,
     "tenant_concurrency": 1,
     "tenant_limits": {}
+  },
+  "vision": {
+    "_notice": "服务端视觉端点已部署；用户端零明文 Key，服务端专用 qwen3-vl-plus 凭据与独立积分口径。画面缩略帧脱敏后上云；每任务 ≤3 次。不想上云把 enabled 改 false 即完全不发帧。",
+    "enabled": true,
+    "provider": "gateway",
+    "feature": "vision",
+    "model_key": ""
   },
   "monitoring": {
     "enabled": true,
