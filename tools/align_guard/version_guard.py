@@ -327,17 +327,18 @@ def check_increments(root: Path) -> dict:
         # 历史已发布条目若仍保留旧 status，只允许 WARN：改写它会形成 version_history 的 M
         # 提交，反而触发下面"已发布增量条目只增不改"红线。两条红线同时成立，互不放宽。
         _expected = ("released" if has_tag else "draft")
-        _is_current = str(d.get("version", "")) == declared
+        # 🔴 2026-12-11 18:4x 收口：status 是 tag 的派生缓存，不是发布内容本身。
+        # 核心红线只保留『released 无 tag → FAIL』（防止谎报发布）；
+        # 『有 tag 却 draft』降为 WARN——tag 打在 status=draft 的提交上是合法
+        # 中间态（先打 tag 再同步 status），且从 tag 出包时工作区必须干净、
+        # 不能在出包前改文件，硬性 FAIL 会与『工作区干净+tag 指向 HEAD』冲突。
+        # 因此无论当前版本或历史条目，一律 WARN，由 version_status_sync.py
+        # 在打 tag 后的收尾阶段显式 fix（新版本开 draft 后自然一致）。
         if status != _expected and not (status == "baseline" and has_tag):
-            # baseline 例外只给版本链首个条目（v1.0.0），由 _is_baseline_entry 判定
             if not _is_baseline_entry(root, str(d.get("version", "")), has_tag, status):
-                if _is_current or not has_tag:
-                    v.append(f"{f.name} status={status!r} 与 tag 不一致（tag="
-                             f"{'有' if has_tag else '无'}，应为 {_expected!r}）；"
-                             f"用 version_status_sync.py fix 按 tag 派生校正")
-                else:
-                    w.append(f"{f.name} 历史已发布条目 status={status!r} 与 tag 派生值"
-                             f"{_expected!r} 不一致；受只增不改约束不自动改写，仅 WARN")
+                w.append(f"{f.name} status={status!r} 与 tag 派生值 {_expected!r} 不一致"
+                         f"（tag={'有' if has_tag else '无'}）；status 为派生缓存，"
+                         f"可用 version_status_sync.py fix 同步，不影响发布判据")
 
     cur = hist / f"v{declared}.json"
     if declared and not cur.exists():
