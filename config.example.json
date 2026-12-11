@@ -1,7 +1,7 @@
 {
   "_notice": "公开模板：禁止填入真实密钥。真实 Key 只走服务端凭证或本地环境变量。",
   "app_name": "智办",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "privacy_consent": {
     "_notice": "启动免责声明同意弹窗。2026-12-08 用户拍板：测试期默认 false 不弹（弹窗代码保留）；正式上线改 true 恢复每次启动都弹、每次亲自确认。也可用环境变量 OOA_REQUIRE_PRIVACY=1 强制开启。",
     "required": false
@@ -169,6 +169,10 @@
     "reserve_tokens": 2000,
     "reserve_tokens_text": 300,
     "cache_enabled": false,
+    "failover_enabled": true,
+    "failover_max_models": 3,
+    "failover_timeout": 20,
+    "_failover_notice": "官方模型链路硬故障（网络/超时/5xx/限流/上游不可用）时，按后台白名单顺序自动换模型重试；合规拒绝/鉴权/额度不足绝不重试。只降同档或更低档，不越档。云端多加模型只需在后台白名单启用，客户端自动纳入候选链。",
     "local_only": false,
     "privacy": {
       "redact_outbound": true

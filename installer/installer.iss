@@ -20,7 +20,7 @@
 
 #define MyAppName "智办"
 #define MyAppShortName "智办"
-#define MyAppVersion "1.0.14"
+#define MyAppVersion "1.0.15"
 #define MyAppPublisher "智办团队"
 #define MyAppExeName "智办.exe"
 #define MyAppAssocName MyAppName + " 工作台"
@@ -31,14 +31,16 @@ AppId={{8E2B1C4A-5F3D-4A9E-B7C6-2D1E0F3A9B84}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\智办
+DefaultDirName={localappdata}\Programs\智办
 DefaultGroupName={#MyAppName}
 ; 用户可以选择安装位置，也可直接默认
 DisableProgramGroupPage=yes
 ; 中文界面（跟随系统语言）
 LanguageDetectionMethod=uilanguage
-; 安装到 Program Files 需要管理员权限；F12 全局热键在管理员窗口下也需要同等级权限。
-PrivilegesRequired=admin
+; 2026-12-11 用户拍板：低权限用户目录安装，使退出后的增量升级器日常即可静默替换自身文件。
+; 旧版 admin + {autopf} 会让主程序非管理员运行时写不进安装目录，静默自更新不可用。
+; 老用户原地升级需一次性引导器提权（本版未实现，见 v1.0.15.json unverified）。
+PrivilegesRequired=lowest
 ; 安装包信息
 OutputDir=Output
 OutputBaseFilename=智办-Setup-{#MyAppVersion}

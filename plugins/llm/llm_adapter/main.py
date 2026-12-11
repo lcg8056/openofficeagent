@@ -88,23 +88,38 @@ class LLMAdapterPlugin(LLMAdapterPlugin):
 
     # ---------- LLMAdapterPlugin 接口 ----------
 
+    def _gateway_chat(self, messages: list) -> str:
+        """统一网关调用（唯一云端出口：服务端 Key + 积分 + 多模型降级）。"""
+        # 路由提示取真实 user 文本，不要喂整个消息 dict；否则 CostGuard
+        # 可能只看到 {'role'... 而把用户目标中的网址/动作词漏掉。
+        hint = ""
+        for msg in reversed(list(messages or [])):
+            if isinstance(msg, dict) and str(msg.get("role") or "") == "user":
+                hint = str(msg.get("content") or "")[:300]
+                break
+        if not hint:
+            hint = str(messages[-1])[:200] if messages else ""
+        r = self._gateway.chat(self.gateway_tenant, messages, task_hint=hint)
+        self.last_route = str(r.get("routed") or "")
+        return r["content"]
+
     def chat(self, messages: list) -> str:
-        """调用 LLM：设置网关租户后走统一网关，否则直连当前 Provider。"""
+        """调用 LLM：已登录统一走网关（含故障降级），否则直连当前 Provider。"""
         from core.privacy_filter import policy_from_config, redact_outbound
         policy = policy_from_config()
         if self.gateway_tenant and self._gateway is not None:
-            # 路由提示取真实 user 文本，不要喂整个消息 dict；否则 CostGuard
-            # 可能只看到 {'role'... 而把用户目标中的网址/动作词漏掉。
-            hint = ""
-            for msg in reversed(list(messages or [])):
-                if isinstance(msg, dict) and str(msg.get("role") or "") == "user":
-                    hint = str(msg.get("content") or "")[:300]
-                    break
-            if not hint:
-                hint = str(messages[-1])[:200] if messages else ""
-            r = self._gateway.chat(self.gateway_tenant, messages, task_hint=hint)
-            self.last_route = str(r.get("routed") or "")
-            return r["content"]
+            return self._gateway_chat(messages)
+        # 🔴 2026-12-11 / 1.0.15：已登录但 adapter 尚未挂租户时补挂网关。
+        # 直连 Provider 走本机明文/空 Key，既无服务端积分计量，也拿不到
+        # "多模型故障降级"能力；已登录用户必须收敛到网关唯一出口。
+        # 未登录 / 网关未启用 / 显式开发直连开关时维持原兼容路径，不伪造成功。
+        if os.environ.get("OOA_DEV_LOCAL_LLM_KEY") != "1" and not policy.get("local_only"):
+            try:
+                from core.llm_key_path import bind_llm_adapter
+                if bind_llm_adapter(self) and self._gateway is not None:
+                    return self._gateway_chat(messages)
+            except Exception:
+                pass  # 补挂失败不伪装；继续走既有兼容路径与 fail-closed 判据
         # 🔴 直连 Provider 是云端旁路：强制本地-only 时必须一起堵住，
         # 否则只改网关并不能真正"禁止一切云端出站"。
         if policy.get("local_only"):

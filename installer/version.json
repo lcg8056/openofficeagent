@@ -1,6 +1,6 @@
 {
   "schema": "ooa-version-guard/1",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "policy": "patch-only",
   "_notice": "版本号单一事实源。所有镜像点由 tools/align_guard/version_guard.py check-version 交叉校验；只增不减，bump 后必须新增 installer/version_history/v<版本>.json 并打同名 tag。",
   "baseline": {

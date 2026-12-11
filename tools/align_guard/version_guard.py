@@ -263,6 +263,26 @@ def check_version(root: Path) -> dict:
 # --------------------------------------------------------------------------- #
 # 2) 增量条目与变更日志（公开层）
 # --------------------------------------------------------------------------- #
+def _is_baseline_entry(root: Path, version: str, has_tag: bool, status: str) -> bool:
+    """版本链首个条目（最低版本且有 tag）允许 status=baseline（2026-12-11）。
+
+    baseline 是历史既定状态（v1.0.0），不随 tag 派生规则改为 released。
+    """
+    if status != "baseline" or not has_tag:
+        return False
+    hist = root / HISTORY_DIR
+    tagged = []
+    for p in hist.glob("v*.json"):
+        d = _read_json(p)
+        if not isinstance(d, dict):
+            continue
+        vv = str(d.get("version", ""))
+        rc, tg = _git(root, ["tag", "--list", f"v{vv}"])
+        if rc == 0 and tg.strip():
+            tagged.append(vv)
+    return bool(tagged) and version == min(tagged, key=_ver_tuple)
+
+
 def check_increments(root: Path) -> dict:
     v: list[str] = []
     w: list[str] = []
@@ -301,6 +321,23 @@ def check_increments(root: Path) -> dict:
             v.append(f"{f.name} status=released 但 tag v{d.get('version')} 不存在")
         if status == "draft" and has_tag:
             w.append(f"{f.name} 已打 tag 但仍标 draft，应更新为 released")
+        # 🔴 2026-12-11 单一真源：当前版本/未发布条目的 status 必须等于 tag 派生值，
+        # 不再靠人工判断。tag 是发布事实唯一判据（只增不改/不可误标），status 只是派生缓存。
+        # 规则：首个版本(baseline_version)=baseline；有 tag=released；无 tag=draft。
+        # 历史已发布条目若仍保留旧 status，只允许 WARN：改写它会形成 version_history 的 M
+        # 提交，反而触发下面"已发布增量条目只增不改"红线。两条红线同时成立，互不放宽。
+        _expected = ("released" if has_tag else "draft")
+        _is_current = str(d.get("version", "")) == declared
+        if status != _expected and not (status == "baseline" and has_tag):
+            # baseline 例外只给版本链首个条目（v1.0.0），由 _is_baseline_entry 判定
+            if not _is_baseline_entry(root, str(d.get("version", "")), has_tag, status):
+                if _is_current or not has_tag:
+                    v.append(f"{f.name} status={status!r} 与 tag 不一致（tag="
+                             f"{'有' if has_tag else '无'}，应为 {_expected!r}）；"
+                             f"用 version_status_sync.py fix 按 tag 派生校正")
+                else:
+                    w.append(f"{f.name} 历史已发布条目 status={status!r} 与 tag 派生值"
+                             f"{_expected!r} 不一致；受只增不改约束不自动改写，仅 WARN")
 
     cur = hist / f"v{declared}.json"
     if declared and not cur.exists():

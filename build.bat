@@ -2,8 +2,8 @@
 chcp 936 >nul
 REM ============================================================
 REM  智办 一键构建脚本 —— Windows
-REM  产物: installer\Output\智办-Win64-1.0.14.zip（始终）
-REM        installer\Output\智办-Setup-1.0.14.exe（装了 Inno Setup 6 才有）
+REM  产物: installer\Output\智办-Win64-1.0.15.zip（始终）
+REM        installer\Output\智办-Setup-1.0.15.exe（装了 Inno Setup 6 才有）
 REM  发布前自动执行交付卫生校验：明文密钥/真实数据命中即中止，禁止发布。
 REM  前置: .venv + requirements-all.txt（Inno Setup 6 仅 exe 需要）
 REM  用法: 双击 build.bat（或命令行运行）
@@ -63,9 +63,24 @@ if errorlevel 1 (
   echo   [警告] 环境搭建器打包失败，但主程序已就绪，继续。
 )
 
+REM 增量升级器独立 spec 单独构建（轻量，秒级；产出 dist/ooa-updater/ooa-updater.exe）
+echo [3d/6] PyInstaller 打包增量升级器（独立轻量 spec）...
+"%PY%" -m PyInstaller installer\ooa-updater.spec --noconfirm
+if errorlevel 1 (
+  echo   [错误] 升级器打包失败：升级能力不可用，中止出包（不放宽）。
+  pause
+  exit /b 1
+)
+if not exist "dist\智办\ooa-updater.exe" copy /Y "dist\ooa-updater\ooa-updater.exe" "dist\智办\ooa-updater.exe" >nul
+if errorlevel 1 (
+  echo   [错误] 升级器 exe 复制失败，中止出包。
+  pause
+  exit /b 1
+)
+
 echo [4/6] 免安装便携版 zip（不依赖 Inno Setup，始终产出）...
 if not exist "installer\Output" mkdir "installer\Output"
-"%PY%" installer\make_portable_zip.py 1.0.14
+"%PY%" installer\make_portable_zip.py 1.0.15
 if errorlevel 1 (
   echo 便携版 zip 生成失败
   pause

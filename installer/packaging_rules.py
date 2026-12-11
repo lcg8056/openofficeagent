@@ -31,6 +31,9 @@ INSTALLER_FILE_WHITELIST = {
     "fetch_enhance_pack.py",    # 本地AI增强包下载器（小安装包+二次下载），随包便于排查
     "sign_release.py",          # 验签工具本身可随包，便于用户自查；不含私钥
     "update_public_key.pem",    # 升级验签公钥，必须随包
+    # 🔴 升级器 exe 不放在 installer/ 目录，而是随 PyInstaller 主产物进 dist/智办/,
+    #    再由 installer.iss 的 ..\dist\智办\* recursesubdirs 收进安装包。
+    #    构建脚本（make_delta_patch/updater_main/*.spec）是内部工具，绝不随包。
     "version.json",
     "CHANGELOG.md",
 }

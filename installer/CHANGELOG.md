@@ -4,6 +4,20 @@
 `installer/version_history/v<版本>.json`。版本号只增不减（x.y.z 补丁递增），
 已发布的增量条目只增不改，改判据文件必须附带私域书面理由。
 
+## v1.0.15 (2026-12-11) — 关窗留痕 + 增量升级器 + 微信 Qt 修复 + 启动/形态/模型容灾
+
+- 多模型硬故障降级：仅 network/5xx/rate_limit/overload/upstream/timeout 触发候选链切换，合规/鉴权/额度问题绝不重试；后台白名单同档或更低档、cap≤5，config 增 failover 三开关，回归 41/0。
+- 书面授权形态重拍板：默认不全屏启动、本地模型懒加载、放行 Alt+Tab/Win，均可按开关恢复旧形态；C1'（默认不拉微信）撤销，回归 17/0。
+- 退出取证：三个 os._exit 出口写 exit_evidence.json（只 flush 不 fsync），回归 18/0；版本纳管：change_files[] 登记 + guard 强制核对，漏登记即 FAIL，回归 6/6。
+- 关窗链新增只读取证日志，定位"没印象点退出却退出"：顶栏"退出"按钮记 `close_request src=top_exit_btn`；确认框点"确定退出"记 `close_confirm choice=yes_exit`；菜单重启记 `restart_cockpit`；`close_confirmed` 附加 `src` 与调用链（仅文件名:函数名，不记用户数据）。
+- **增量升级器就绪**：新增逐文件 manifest、增量包生成+Ed25519 签名、客户端检查/验签/暂存核心、独立升级器（备份→替换→hash 复核→失败回滚）、退出后 detached 拉起；1.0.13→1.0.14 实测增量包 55.7MB（完整包 517MB，约 9:1），升级器行为回归 7/7 PASS。验签失败/sha 不符/版本倒退/from 不匹配一律 fail-closed。
+- 安装权限：安装包由 admin + Program Files 改为 lowest + `{localappdata}\Programs\智办` 用户目录，为静默自更新让路；升级器 exe 与验签公钥随包。
+- 启动异步化：`core/self_heal.py` 把 `on_boot` 的子进程回收/孤儿扫描移到后台，缩短 `window_ready` 长尾；不改闸门/急停/退出语义，回归 27/0 PASS。
+- **P0 微信 Qt 插件崩溃修复**：安装版拉起微信报『no Qt platform plugin could be initialized』并退出的根因是本软件 PyInstaller Qt hook 常驻写 `QT_PLUGIN_PATH`，微信作为 Qt 程序经 ShellExecute/Popen 整份继承、加载到本软件 `qwindows.dll` 版本冲突。新增 `core/child_process_env.py` 统一清洗外部子进程 Qt 环境；微信拉起、`launch_app`、微信重启三条路径全改用干净环境，本进程环境变量与所有闸门不变，回归 8/0（含真实子进程 OS 级隔离证明）。
+- 首启文档纠错：`docs/quickstart/first-run.md` 删除与现行界面矛盾的旧"四场景包"说明，改为统一对话框入口口径。
+- 仅新增可观测日志与升级能力，不改退出判据、确认默认按钮或清理顺序；1.0.14 及历史能力全部保留，门禁不放宽。服务端 `patches[]` 接入与真机升级目视按发布清单后续执行。
+- 版本 1.0.14 → 1.0.15 补丁递增，镜像点同步、历史 tag 只增不改。
+
 ## v1.0.14 (2026-12-11) — 注册入口内嵌官网 + 登录验证码闭环 + 视觉默认开启
 
 - 注册入口改为内嵌官网 `/register` 短信验证码注册页，完成后跳回登录框回填手机号；桌面端不代填、不读表单、不注入 JS，WebEngine 不可用如实降级到系统浏览器。消除官网验证码注册与桌面端密码注册两套体系冲突导致的"注册点不了、登录也进不去"。
