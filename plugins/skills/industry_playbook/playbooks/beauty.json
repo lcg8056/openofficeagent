@@ -1,0 +1,62 @@
+{
+  "id": "beauty",
+  "name": "美业/健身",
+  "version": "1.0.0",
+  "profile": {
+    "audience": "25-45岁注重形象与身材的用户",
+    "pain": "效果不明显、怕踩坑",
+    "selling": "专业手法、可见变化、体验价",
+    "tone": "种草、真实体验、前后对比需谨慎"
+  },
+  "topic_sources": [
+    {
+      "channel": "mkt_hotlist_query",
+      "platform": "xiaohongshu",
+      "seed": "变美"
+    },
+    {
+      "channel": "mkt_keyword_expand",
+      "seed": "同城美发",
+      "platform": "keyword:local"
+    }
+  ],
+  "platform_matrix": [
+    "xiaohongshu",
+    "douyin",
+    "wechat_channels"
+  ],
+  "scripts": [
+    "体验预约：问需求与到店时间→给项目与体验价→确认预约，禁承诺效果",
+    "效果咨询：用真实案例与周期说明，禁绝对化承诺与医疗化用语"
+  ],
+  "publish_rhythm": "工作日午间与晚间各一条，周末主推体验套餐",
+  "kpi": {
+    "primary": "私域加微数",
+    "secondary": [
+      "到店体验预约数",
+      "收藏率"
+    ],
+    "guard": "看留资不看点赞"
+  },
+  "funnel": [
+    "曝光",
+    "点击",
+    "留资",
+    "成交",
+    "复购"
+  ],
+  "forbidden_claims": [
+    "一次见效",
+    "根治",
+    "医疗级/治疗",
+    "绝对安全无副作用"
+  ],
+  "redlines": [
+    "只产出候选事实与草稿，禁当最终结论发布",
+    "对外发布/发送/收款逐次 confirm，默认 dry-run",
+    "不绕登录/验证码/风控，不群控、不概率互动、不规避检测",
+    "数据源三级分级：C级公益聚合永不作事实",
+    "事实观点不改、只改形式（content_adapter 口径）",
+    "禁前后对比夸大、禁医疗化用语"
+  ]
+}

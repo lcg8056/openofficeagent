@@ -1,0 +1,61 @@
+{
+  "id": "b2b_service",
+  "name": "B2B/装修/企业服务",
+  "version": "1.0.0",
+  "profile": {
+    "audience": "有采购/装修决策权的企业与业主",
+    "pain": "服务商难选、报价不透明",
+    "selling": "资质案例、流程透明、可追溯",
+    "tone": "专业、克制、证据优先"
+  },
+  "topic_sources": [
+    {
+      "channel": "mkt_hotlist_query",
+      "platform": "zhihu",
+      "seed": "行业趋势"
+    },
+    {
+      "channel": "mkt_keyword_expand",
+      "seed": "装修报价",
+      "platform": "keyword:local"
+    }
+  ],
+  "platform_matrix": [
+    "wechat_official",
+    "zhihu",
+    "baijiahao"
+  ],
+  "scripts": [
+    "商机咨询：问需求规模与预算→给可验证案例→约面谈，案例数据须真实",
+    "报价说明：列明包含项与边界，价格以正式合同为准，禁口头承诺"
+  ],
+  "publish_rhythm": "工作日上午9:00-11:00，行业干货为主、硬广为辅",
+  "kpi": {
+    "primary": "有效线索数",
+    "secondary": [
+      "商机转化率",
+      "内容停留"
+    ],
+    "guard": "有效线索>泛咨询"
+  },
+  "funnel": [
+    "曝光",
+    "点击",
+    "留资",
+    "成交",
+    "复购"
+  ],
+  "forbidden_claims": [
+    "编造案例数据",
+    "虚假资质",
+    "最低价中标保证"
+  ],
+  "redlines": [
+    "只产出候选事实与草稿，禁当最终结论发布",
+    "对外发布/发送/收款逐次 confirm，默认 dry-run",
+    "不绕登录/验证码/风控，不群控、不概率互动、不规避检测",
+    "数据源三级分级：C级公益聚合永不作事实",
+    "事实观点不改、只改形式（content_adapter 口径）",
+    "禁编造案例、禁虚假资质、报价需confirm"
+  ]
+}

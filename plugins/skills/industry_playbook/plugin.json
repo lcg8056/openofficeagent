@@ -1,0 +1,14 @@
+{
+  "name": "industry_playbook",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "行业可执行方案插件：选行业即得选题接入点/平台矩阵/话术骨架/排期/KPI口径的候选方案，按既定skill执行，只产草稿与排期，发布仍人在环路",
+  "author": "智办",
+  "license": "MIT",
+  "dependencies": [],
+  "entry_point": "main.py:IndustryPlaybookTool",
+  "default_config": {
+    "action": "list",
+    "industry": ""
+  }
+}

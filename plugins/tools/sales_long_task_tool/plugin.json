@@ -1,0 +1,11 @@
+{
+  "name": "sales_long_task",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "全链路销售长任务：一次立项，把获客→入池→订单→收款→交付串成一条链执行；资金/写节点需真人确认",
+  "author": "智办",
+  "license": "MIT",
+  "dependencies": [],
+  "entry_point": "main.py:SalesLongTaskTool",
+  "default_config": {}
+}

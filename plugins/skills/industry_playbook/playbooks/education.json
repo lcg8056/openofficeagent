@@ -1,0 +1,63 @@
+{
+  "id": "education",
+  "name": "教培/知识付费",
+  "version": "1.0.0",
+  "profile": {
+    "audience": "有明确提升诉求的学员与家长",
+    "pain": "选课难、怕无效",
+    "selling": "体系化课程、可试听、名师/沉淀",
+    "tone": "专业、可验证、克制承诺"
+  },
+  "topic_sources": [
+    {
+      "channel": "mkt_hotlist_query",
+      "platform": "zhihu",
+      "seed": "学习方法"
+    },
+    {
+      "channel": "mkt_keyword_expand",
+      "seed": "课程推荐",
+      "platform": "keyword:generic"
+    }
+  ],
+  "platform_matrix": [
+    "wechat_official",
+    "zhihu",
+    "bilibili",
+    "xiaohongshu"
+  ],
+  "scripts": [
+    "试听邀约：问基础与目标→匹配课程→给试听链接，禁承诺提分/包过",
+    "价格咨询：说明包含内容与服务，优惠以官方为准，禁虚假折扣"
+  ],
+  "publish_rhythm": "工作日晚间19:00-21:00，周末上午加推",
+  "kpi": {
+    "primary": "试听留资数",
+    "secondary": [
+      "转化率",
+      "完课率"
+    ],
+    "guard": "留资质量>数量"
+  },
+  "funnel": [
+    "曝光",
+    "点击",
+    "留资",
+    "成交",
+    "复购"
+  ],
+  "forbidden_claims": [
+    "包过/保过",
+    "一定提分",
+    "名校保录",
+    "国家承认(未经核实)"
+  ],
+  "redlines": [
+    "只产出候选事实与草稿，禁当最终结论发布",
+    "对外发布/发送/收款逐次 confirm，默认 dry-run",
+    "不绕登录/验证码/风控，不群控、不概率互动、不规避检测",
+    "数据源三级分级：C级公益聚合永不作事实",
+    "事实观点不改、只改形式（content_adapter 口径）",
+    "禁学科类违规、禁承诺效果、禁虚假师资"
+  ]
+}

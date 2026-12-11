@@ -1,0 +1,62 @@
+{
+  "id": "ecommerce",
+  "name": "电商/带货",
+  "version": "1.0.0",
+  "profile": {
+    "audience": "有明确购物意图的泛人群",
+    "pain": "选品难、怕买错",
+    "selling": "卖点清晰、真实评价、限时权益",
+    "tone": "卖点前置、证据充分、行动明确"
+  },
+  "topic_sources": [
+    {
+      "channel": "mkt_hotlist_query",
+      "platform": "bilibili",
+      "seed": "好物"
+    },
+    {
+      "channel": "mkt_keyword_expand",
+      "seed": "商品推荐",
+      "platform": "keyword:generic"
+    }
+  ],
+  "platform_matrix": [
+    "douyin",
+    "xiaohongshu",
+    "bilibili",
+    "taobao_content"
+  ],
+  "scripts": [
+    "商品咨询：问使用场景→给匹配款与真实参数→说明售后，禁夸大功效",
+    "催单话术：强调库存/活动的真实状态，禁虚假稀缺"
+  ],
+  "publish_rhythm": "按平台黄金时段错峰，单品不重复刷屏",
+  "kpi": {
+    "primary": "成交转化数",
+    "secondary": [
+      "点击率",
+      "退货率(反向)"
+    ],
+    "guard": "看成交与退货不看播放量"
+  },
+  "funnel": [
+    "曝光",
+    "点击",
+    "留资",
+    "成交",
+    "复购"
+  ],
+  "forbidden_claims": [
+    "全网最低价",
+    "百分百正品(无授权)",
+    "虚假销量/评价"
+  ],
+  "redlines": [
+    "只产出候选事实与草稿，禁当最终结论发布",
+    "对外发布/发送/收款逐次 confirm，默认 dry-run",
+    "不绕登录/验证码/风控，不群控、不概率互动、不规避检测",
+    "数据源三级分级：C级公益聚合永不作事实",
+    "事实观点不改、只改形式（content_adapter 口径）",
+    "禁虚假宣传、禁刷单、禁搬运他人素材"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "local_life",
+  "name": "本地生活/餐饮",
+  "version": "1.0.0",
+  "profile": {
+    "audience": "周边3-5公里居民与到店客流",
+    "pain": "不知道吃什么、错过优惠",
+    "selling": "到店体验、同城可达、限时套餐",
+    "tone": "接地气、强本地、带行动指令"
+  },
+  "topic_sources": [
+    {
+      "channel": "mkt_hotlist_query",
+      "platform": "baidu",
+      "seed": "本地美食"
+    },
+    {
+      "channel": "mkt_keyword_expand",
+      "seed": "同城美食",
+      "platform": "keyword:local"
+    }
+  ],
+  "platform_matrix": [
+    "xiaohongshu",
+    "douyin",
+    "wechat_channels",
+    "dianping"
+  ],
+  "scripts": [
+    "到店套餐咨询：先问人数与到店时间，再给团购/到店价，强调有效期与预约方式",
+    "差评回复：先共情致歉→给出补救→引导私信，禁争辩与客户信息外泄"
+  ],
+  "publish_rhythm": "午市前11:00、晚市前17:00各一条；周末加推",
+  "kpi": {
+    "primary": "到店核销数",
+    "secondary": [
+      "私信咨询数",
+      "团购点击率"
+    ],
+    "guard": "别把曝光当结果"
+  },
+  "funnel": [
+    "曝光",
+    "点击",
+    "留资",
+    "成交",
+    "复购"
+  ],
+  "forbidden_claims": [
+    "全网最低",
+    "第一/最好吃",
+    "虚假限时优惠"
+  ],
+  "redlines": [
+    "只产出候选事实与草稿，禁当最终结论发布",
+    "对外发布/发送/收款逐次 confirm，默认 dry-run",
+    "不绕登录/验证码/风控，不群控、不概率互动、不规避检测",
+    "数据源三级分级：C级公益聚合永不作事实",
+    "事实观点不改、只改形式（content_adapter 口径）",
+    "禁刷评、禁虚假到店图"
+  ]
+}

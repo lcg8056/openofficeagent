@@ -1,0 +1,11 @@
+{
+  "name": "wechat_feed_digest",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "微信动态整理汇总：把当前可见的朋友圈/公众号消息整理成候选汇报（只读、脱敏、去重、分类；不读数据库、不发布、不群控）",
+  "author": "智办",
+  "license": "MIT",
+  "dependencies": [],
+  "entry_point": "main.py:WechatFeedDigestTool",
+  "default_config": {}
+}
