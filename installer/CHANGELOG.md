@@ -4,6 +4,14 @@
 `installer/version_history/v<版本>.json`。版本号只增不减（x.y.z 补丁递增），
 已发布的增量条目只增不改，改判据文件必须附带私域书面理由。
 
+## v1.0.16 (2026-12-11) — 稳定性与可交付版（WebView2 P0 修复，draft）
+
+- WebView2 原生崩溃 P0 修复：`core/webview2_embed.py` 新增 STA 线程级消息泵守卫 `_PUMP_THREAD_LOCAL`，嵌套时绝不二次 DispatchMessageW（根因 fault_22296=0x8001010d / fault_23460=access violation）；`ui/main_window.py` 把 `update_title` 内 `_update_nav_buttons` 异步化，切断 loadFinished 直连槽内同步 execute_js 链。
+- 回归 `tests/test_webview2_p0_1211.py` 6/6 PASS（测试先行：修复前 5 FAIL→修复后 6 PASS），verify_browser_route_1207 9/0；真机 WebView2+抖音崩溃未验，如实挂账。
+- 版本线 bump 1.0.15→1.0.16，五处硬镜像点同步、check-version PASS；tag 未打（draft），历史 tag 只增不改。
+- 全链路自动化销售主线口径留痕（营销推广→获客→接待→转化→收款→落地），定为 1.0.17 起持续主线；1.0.16 规划文档列 39 项未处理 bug 全清单。
+- 红线不放宽，1.0.15 及历史能力全部保留；未出包、未上传、未通知。
+
 ## v1.0.15 (2026-12-11) — 关窗留痕 + 增量升级器 + 微信 Qt 修复 + 启动/形态/模型容灾
 
 - 多模型硬故障降级：仅 network/5xx/rate_limit/overload/upstream/timeout 触发候选链切换，合规/鉴权/额度问题绝不重试；后台白名单同档或更低档、cap≤5，config 增 failover 三开关，回归 41/0。

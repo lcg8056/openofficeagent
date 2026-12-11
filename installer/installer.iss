@@ -20,7 +20,7 @@
 
 #define MyAppName "智办"
 #define MyAppShortName "智办"
-#define MyAppVersion "1.0.15"
+#define MyAppVersion "1.0.16"
 #define MyAppPublisher "智办团队"
 #define MyAppExeName "智办.exe"
 #define MyAppAssocName MyAppName + " 工作台"
