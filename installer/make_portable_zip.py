@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "dist" / "智办"
 OUT_DIR = ROOT / "installer" / "Output"
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.0.15"
+VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.0.16"
 
 
 def main() -> int:
