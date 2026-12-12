@@ -2,6 +2,16 @@
 
 一句话：给办公用户的网页效率工作台——一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存。
 
+## 1.0.16 更新（2026-12-12，WebView2 稳定性修复 + 营销全链 W1–W8 与 Agent 执行链扩容 / 尾项收口）
+
+> 本版为**代码收口态**：全部改动已提交纳管、回归与门禁全绿；tag、出包与对外发布按发布清单在逐项确认后执行。1.0.15 及历史能力只增不减，红线与闸门不放宽。
+
+- **P0 修复：WebView2 原生崩溃**。针对安装版打开抖音等页面时出现的 `0x8001010d (RPC_E_CANTCALLOUT_ININPUTSYNCCALL)` 与 access violation，定位为 WebView2 回调派发栈内的嵌套消息泵 / COM 出站重入。`core/webview2_embed.py` 新增 STA 线程级消息泵守卫（同线程已在泵中绝不二次 `DispatchMessageW`，异常时 finally 释放）；`ui/main_window.py` 的 `update_title` 把 `_update_nav_buttons()` 改为异步投递，切断 `loadFinished` 直连槽内的同步重入链。回归 6/6 PASS、浏览器路由 9/0。**真机目视（安装版打开抖音不崩、连续操作不崩）仍待用户在安装版确认，离屏 PASS 不冒充真机通过。**
+- **营销全链 W1–W8 精细化**：新增营销工作流引擎（模板/运行态/闸门/回执/恢复/节点级覆盖率），抖音作为首要平台实例（发布红线：禁 sau 真发、dry-run 默认、逐次 confirm、扫码）；GEO 生成式引擎优化执行链、文章软文/朋友圈发布链、效果可见与体检报告、线索入池与成交回执链按同一纲领落地。候选事实标注、缺数写「未采集」、发布/发送/资金/交付逐次 confirm 全部保留。
+- **Agent 执行链扩容**：口语一整件事→自动分解→跨网页/桌面/微信/插件连续多步→逐步核验的自主执行主链；宿主注入装配打通 GUI/CLI 的 executor/核验闸门/只读态势（此前四注入参数无人传、真机必 fail-closed 的漏洞已修）；成交回执、线索桥接、微信朋友圈/公众号汇总、行业手册等工具插件只增注册。**真机 GUI 目视与多界面时序仍为 VERIFY。**
+- **收口实测**：1.0.16 相关 74 个回归文件全绿；根基门禁 32 文件 / 26 探针 PASS；change-ledger guard PASS（123 项已登记、0 未登记）；version-status check PASS（0 WARN，v1.0.14/v1.0.15 的 status 已按 tag 同步为 released）；version check-version PASS（3 项 WARN，见发布前核对）。
+- **边界与待办**：规划中其余项、真机目视（WebView2+抖音、浏览器布局、口语多界面、销售链 Agent 自主调用、微信自动发）与对外发布（GitHub 上传、服务端 patches[]/ops 登记、通知用户、download_ready）均未执行；tag 未打。离屏回归全绿不等于真机通过，也不等于已发布。
+
 ## 1.0.15 更新（2026-12-11，关窗留痕 + 增量升级器 + 微信 Qt 修复 + 启动/形态/模型容灾）
 
 - **P0 修复：安装版微信不再弹 Qt 插件错误自动退出**。安装版本拉起微信时报「This application failed to start because no Qt platform plugin could be initialized. Available platform plugins are: windows.」并退出，根因是本软件用 PyInstaller 打包时自带的 Qt6 运行钩子会常驻写 `QT_PLUGIN_PATH`，而微信本身也是 Qt 程序——经 `ShellExecuteW` / `subprocess.Popen` 拉起时会整份继承本软件环境，误加载本软件的 `qwindows.dll`（版本/ABI 不符）导致初始化失败。本版新增外部子进程环境清洗单一真源 `core/child_process_env.py`：给微信拉起、`launch_app`、微信重启三条路径的外部进程一份剔除 Qt 定位变量的环境副本，本进程自身环境与所有安全闸门、确认弹窗、派发与发送语义一律不变。行为回归 8/8 PASS（含真实子进程 OS 级隔离证明）。真机安装端到端目视仍需在出包后确认。
