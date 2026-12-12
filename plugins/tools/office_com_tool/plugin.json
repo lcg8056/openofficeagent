@@ -1,0 +1,13 @@
+{
+  "name": "office_com_create",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "用用户电脑已装的 Office 套件（MS Office 或 WPS，经 Word/Excel COM ProgID）创建带内容的 Word/Excel；智办不自带造文件库，COM 不可用即 fail-closed 不回退",
+  "author": "智办",
+  "license": "MIT",
+  "dependencies": [],
+  "entry_point": "main.py:OfficeComTool",
+  "default_config": {
+    "allowed_dirs": []
+  }
+}

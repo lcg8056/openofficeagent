@@ -27,12 +27,13 @@ from __future__ import annotations
 
 from sdk.plugin_base import ToolPlugin
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ACTION = "wechat_feed_digest"
 
 # execute 支持的 op
 OP_DIGEST = "digest"
 OP_DESCRIBE = "describe"
+OP_COLLECT = "collect"  # 从宿主注入的只读快照采集当前可见动态（接 core.wechat_feed_collector）
 
 
 class WechatFeedDigestTool(ToolPlugin):
@@ -56,6 +57,8 @@ class WechatFeedDigestTool(ToolPlugin):
 - {"action":"wechat_feed_digest","params":{"op":"digest","items":[{"source":"朋友圈","author":"某人","text":"内容"}]}}
   items 由宿主从微信当前可见窗口注入；你不自行编造看到的动态。无条目会拒绝并说明。
 - {"action":"wechat_feed_digest","params":{"op":"digest"}} 整理宿主已注入的可见条目
+- {"action":"wechat_feed_digest","params":{"op":"collect","snapshot":{只读快照},"surface_map":{"moments":["朋友圈"],"official_account":["公众号"]}}}
+  从宿主注入的桌面只读快照采集当前可见动态并汇总；snapshot 必须由宿主提供（你自己不截图、不 OCR）。
 - {"action":"wechat_feed_digest","params":{"op":"describe"}} 查看能力边界
 - 输出是候选摘要，未核实，禁止当成事实发布或转发；"需你关注"仅作提示，不执行任何动作。
 - 只读：不读微信数据库、不联网、不发消息、不发朋友圈、不点赞、不群控。
@@ -65,10 +68,14 @@ class WechatFeedDigestTool(ToolPlugin):
         return {
             "type": "object",
             "properties": {
-                "op": {"type": "string", "enum": [OP_DIGEST, OP_DESCRIBE],
-                       "description": "digest=整理汇总；describe=查看边界"},
+                "op": {"type": "string", "enum": [OP_DIGEST, OP_DESCRIBE, OP_COLLECT],
+                       "description": "digest=整理汇总；collect=从宿主只读快照采集可见动态；describe=查看边界"},
                 "items": {"type": "array",
-                          "description": "宿主注入的当前可见动态条目（source/author/text/at/tenant_id）"},
+                          "description": "digest 用：宿主注入的当前可见动态条目（source/author/text/at/tenant_id）"},
+                "snapshot": {"type": "object",
+                             "description": "collect 用：宿主注入的桌面只读快照（build_snapshot 产出），你不自行截图"},
+                "surface_map": {"type": "object",
+                                "description": "collect 用：宿主标注哪个窗口是朋友圈/公众号，如 {moments:[朋友圈],official_account:[公众号]}"},
                 "tenant": {"type": "string", "description": "租户（通常宿主自动补，勿手填）"},
             },
             "required": [],
@@ -93,9 +100,14 @@ class WechatFeedDigestTool(ToolPlugin):
         if op == OP_DESCRIBE:
             desc = wfd.describe()
             desc["plugin"] = {"name": self.get_name(), "version": self.get_version(),
-                              "ops": [OP_DIGEST, OP_DESCRIBE]}
+                              "ops": [OP_DIGEST, OP_DESCRIBE, OP_COLLECT]}
+            try:
+                from core import wechat_feed_collector as wfc
+                desc["collector"] = wfc.describe()
+            except Exception:
+                desc["collector"] = {"available": False}
             return {"success": True, "content": desc}
-        if op != OP_DIGEST:
+        if op not in (OP_DIGEST, OP_COLLECT):
             return {"success": False, "error": f"未知 op：{op}"}
 
         # 租户 fail-closed（未登录拒绝，不臆造租户）
@@ -103,7 +115,46 @@ class WechatFeedDigestTool(ToolPlugin):
         if not tenant:
             return {"success": False, "error": "未登录：微信动态整理拒绝（fail-closed）"}
 
-        # 条目只从宿主注入的参数/配置取；Agent 不得自行编造可见动态。
+        # collect：从宿主注入的只读快照采集当前可见动态。
+        # 🔴 插件自己绝不截图/OCR——快照必须由宿主注入（对象或宿主显式提供的 provider 回调）。
+        if op == OP_COLLECT:
+            try:
+                from core import wechat_feed_collector as wfc
+            except Exception as exc:
+                return {"success": False, "error": f"采集桥不可用：{exc}"}
+            snapshot = params.get("snapshot")
+            if snapshot is None:
+                snapshot = self.config.get("snapshot")
+            surface_map = params.get("surface_map")
+            if surface_map is None:
+                surface_map = self.config.get("surface_map")
+            # 宿主显式注入的只读快照读取回调（如 desktop_tool_runtime.build_snapshot 包装）；
+            # 未注入则绝不自行调用抓屏真源。
+            provider = params.get("snapshot_provider") or self.config.get("snapshot_provider")
+            if snapshot is None and callable(provider):
+                try:
+                    snapshot = provider()
+                except Exception as exc:
+                    return {"success": False,
+                            "error": f"宿主快照读取失败：{type(exc).__name__}: {str(exc)[:120]}"}
+            if snapshot is None:
+                return {"success": False,
+                        "error": "缺宿主注入的只读快照：collect 不自行截图/OCR，"
+                                 "请宿主提供 snapshot 或显式注入 snapshot_provider"}
+            out = wfc.collect(snapshot, tenant_id=tenant, surface_map=surface_map)
+            if not out.get("ok"):
+                return {"success": False, "error": str(out.get("reason") or "采集失败"),
+                        "needs_human": bool(out.get("needs_human"))}
+            return {
+                "success": True, "content": out.get("report", ""),
+                "report": out.get("report", ""), "digest": out.get("digest", {}),
+                "source": out.get("source", ""), "window": out.get("window", ""),
+                "lines_collected": int(out.get("lines_collected") or 0),
+                "candidate_only": True, "needs_human": bool(out.get("needs_human")),
+                "message": "从只读快照采集的候选摘要，未核实，禁当事实发布/转发",
+            }
+
+        # digest：条目只从宿主注入的参数/配置取；Agent 不得自行编造可见动态。
         items = params.get("items")
         if items is None:
             items = self.config.get("items")

@@ -88,6 +88,8 @@ app.config['OOA_LLM_UPGRADE_URL'] = 'https://.../membership'
 app.config['OOA_LLM_TOPUP_URL'] = 'https://.../topup'
 ```
 
+> 🔴 **落地必读（2026-12-12 生产踩坑）**：上面 `app.config[...]` 只是接口契约的**语义示例**，照抄到 jkgj 不会生效——jkgj 的 `create_app()` 只做 `app.config.from_object(Config)`（`app_factory/_01_framework.py`），没有额外注入这两个键。而 `Config` 类（`config/config.py`）原本**没有定义这两个属性**，所以 `cfg.get('OOA_LLM_UPGRADE_URL')` 恒为 `None`、`/quota` 恒返回空串，个人中心始终不显示入口。**正确落地必须两步**：① 在 `config/config.py` 的 `Config` 类加属性映射 `OOA_LLM_UPGRADE_URL = os.environ.get('OOA_LLM_UPGRADE_URL', '')`（TOPUP 同理）；② 在 `.env` 写值（`config.py` 顶部已 `load_dotenv(.env)`）。只加环境变量或只改 app.config 都不够。判据：生产 `from app import app; app.config['OOA_LLM_UPGRADE_URL']` 必须非空。
+
 5. `/chat` **复用 jkgj 既有全站模型凭据**，不另建一把 Key：`services.llm_central.load_doc()` 按 `ooa_llm_models.provider` 精确取对应 provider 的 `api_key` / `chat_completions_url`（哈希文档 → `.env` → 环境变量的既有优先级），Key 只留在服务端，绝不下发。可选覆盖只有 `OOA_LLM_PROXY_TIMEOUT`（秒，5~90）。凭据不可用时 `/chat` 返回 503，不回落用户端明文直连。
 
 6. `systemctl reload jkgj.service`，按契约逐项验证 `/models`、`/quota`、`/usage`、`/reserve`、`/settle`、`/chat` 与管理接口。

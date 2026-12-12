@@ -234,14 +234,35 @@ class CredentialTool(ToolPlugin):
         ]
 
         filled = 0
+        # 🔴 2026-12-12：page.fill 改走 page_adapter.call，穿透 shadow DOM / iframe。
+        try:
+            from core.page_adapter import call as adapter_call
+        except Exception:
+            adapter_call = None
         for sel in user_selectors:
-            if page.fill(sel, username):
-                filled += 1
-                break
+            try:
+                if adapter_call is not None:
+                    r = adapter_call(page, "fill", selector=sel, value=username)
+                    ok = isinstance(r, dict) and r.get("success")
+                else:
+                    ok = page.fill(sel, username)
+                if ok:
+                    filled += 1
+                    break
+            except Exception:
+                continue
         for sel in pass_selectors:
-            if page.fill(sel, password):
-                filled += 1
-                break
+            try:
+                if adapter_call is not None:
+                    r = adapter_call(page, "fill", selector=sel, value=password)
+                    ok = isinstance(r, dict) and r.get("success")
+                else:
+                    ok = page.fill(sel, password)
+                if ok:
+                    filled += 1
+                    break
+            except Exception:
+                continue
         return {
             "success": filled > 0,
             "message": f"已为 {domain} 填充登录表单（{filled} 个输入框）" if filled else f"未找到 {domain} 的表单输入框",

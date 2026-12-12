@@ -46,11 +46,26 @@ class FillTool(ToolPlugin):
         value = kwargs.get("value", "")
         if not selector:
             return {"success": False, "error": "缺少 selector 参数"}
+        # 🔴 2026-12-12：原实现 page.fill(selector, value) 直接调 document.querySelector，
+        # 穿透不了抖音等站点的 shadow DOM。统一走 page_adapter.call。
+        try:
+            from core.page_adapter import call as adapter_call
+        except Exception:
+            adapter_call = None
+        if adapter_call is not None:
+            result = adapter_call(page, "fill", selector=selector, value=value)
+            if isinstance(result, dict) and result.get("success"):
+                return {"success": True,
+                        "message": f"已在 {selector} 填入内容: {str(value)[:30]}",
+                        "selector": result.get("selector"), "by": result.get("by")}
+            return {"success": False,
+                    "error": (result.get("error", "未找到输入框") if isinstance(result, dict) else "未找到输入框")
+                             + f": {selector}"}
         filled = page.fill(selector, value)
         if filled:
             return {
                 "success": True,
-                "message": f"已在 {selector} 填入内容: {value[:30]}",
+                "message": f"已在 {selector} 填入内容: {str(value)[:30]}",
             }
         return {"success": False, "error": f"未找到输入框: {selector}"}
 

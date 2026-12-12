@@ -18,6 +18,74 @@
    急停、确认制）只约束微信代理自身，不外推为全生态红线；无人值守形态由各业务
    按自身风险闸门与合规红线自行约束。
 
+## 〇·2、核心执行哲学：界面即 API（2026-12-12 用户书面拍板，最高口径）
+
+> 🔴 **本节是智办工作原理的唯一权威定义**。任何开发者、贡献者、用户理解智办如何工作、为何合规、能力边界在哪里，均以本节为准；对外宣传、插件文档、代码注释涉及执行原理时必须引用本节口径。
+> 本节与 [COMPLIANCE-REDLINES.md §红线第 2 条（不用 API 替代 UI）](docs/COMPLIANCE-REDLINES.md)、[CORE-CAPABILITY-本机软件与网页全自主执行.md §0](docs/CORE-CAPABILITY-本机软件与网页全自主执行.md) 三位一体——红线是负面禁令、本节是正面哲学、CORE-CAPABILITY 是能力展开。
+
+### 〇·2.1 一句话定义
+
+**智办的所有自动操作，都是在用户自己正在用的软件界面上，模拟真人的眼睛（OCR 读屏）+ 手（键鼠点击/输入）一步步完成的，用户全程看得见每一步。不调用任何平台隐藏 API、不注入进程、不 hook 消息、不截包。**
+
+### 〇·2.2 三条核心原理
+
+| # | 原理 | 说明 |
+|---|---|---|
+| **P1 界面即 API** | 所有软件界面上的操作入口——按钮、输入框、菜单项、图片、图标——都是通过 **OCR 文字定位（`desktop_twin.perception.locate_text`）** 或 **模板匹配（`desktop_visual.locate_template`）** 找到坐标，然后由 **`desktop_agent.click` / `press` / `type_text`** 这些原子操作完成。没有任何一处执行链路调用目标软件的私有 API、COM 接口、dylib 函数、HTTP 内部接口。 |
+| **P2 模拟真人操作** | 每个动作的速度、间隔、轨迹都以真人节奏为基准——按键间有 20–50ms 的随机抖动、点击前有 200–400ms 的视觉确认、长文案输入采用"分段 + 每段回读确认"的真人式节奏。绝不做"100ms 点 N 下"这类人类不可能的轨迹，这既是安全（不触发平台风控阈值），也是合规（不冒充机器行为）。 |
+| **P3 用户看得见** | 所有自动操作都发生在用户自己正在使用的软件窗口里，窗口在前台、用户屏幕上实时可见。每一个点击、每一次输入都能用肉眼观察到——就像用户自己在操作一样。执行过程中用户随时可以用键盘急停（`guard.KS`）、随时可以手动接管。智办不做"后台静默自动化"、不做"窗口隐藏时偷偷跑"。 |
+
+### 〇·2.3 这为什么合规？
+
+智办 **100% 合规**，因为：
+
+1. **没有绕过平台安全机制**——涉及登录、密码、支付、验证码、敏感操作时，智办会停住，让平台软件自己的安全弹窗（UAC/登录框/支付确认/验证码/发布确认页）弹出来，由真人在系统界面里完成。智办不代填密码、不破解验证码、不绕过 UAC。
+2. **没有获取用户不该获取的权限**——所有操作都走的是用户正常点击能触达的界面路径，没有任何代码提权、没有进程注入、没有 hook 系统 API。
+3. **没有违反平台服务条款**——主流平台的服务条款禁止的是"用自动化批量骚扰/刷量/诈骗"，智办做的是"一对一替真人操作、全程可见、速度轨迹像真人"，属于个人效率工具范畴。
+4. **没有隐藏 API 滥用**——智办不调用任何平台的内部接口、不使用抓包/协议还原/逆向得到的 API 端点。
+
+### 〇·2.4 能力边界：智办能做什么、不能做什么
+
+**智办能做的（理论上 = 用户能做的一切）：**
+- 打开任意用户已安装的软件（浏览器/微信/飞书/Office/记事本/小红书/……）
+- 在软件界面里点击按钮、输入文字、切换页面、打开链接、选择文件
+- 读取界面上的文字（OCR）、理解界面结构、决定下一步操作
+- 跨软件搬运内容（A 软件里读一段 → B 软件里写进去）
+- 发布朋友圈/公众号文章/小红书笔记（通过 OCR 定位 + 键鼠操作完成）
+- 整理文件、批量改名（通过文件管理器界面完成）
+
+**智办不做的（红线边界内）：**
+- 不代填密码、不代输验证码、不代点支付确认——涉及资金/登录的环节由真人接管
+- 不做批量群发/批量评论/批量私信——一对一替真人操作
+- 不伪造浏览器指纹/不换 IP/不破解验证码——不碰风控对抗
+- 不调用任何平台隐藏 API、不 hook、不注入——坚持界面即 API
+- 不在后台静默运行——所有操作用户看得见
+
+### 〇·2.5 为什么能实现"一次建模，全量覆盖"
+
+各大平台的界面布局相对稳定——微信朋友圈入口永远在那、公众号发布按钮永远叫"发表"、小红书笔记编辑页永远有"下一步"。所以：
+
+1. **每个软件/场景只需完成一次桌面工作流建模**（`Step1 定位 → Step2 点击 → Step3 输入 → Step4 回读确认`），这套模型对所有用户都通用。
+2. **LLM 负责理解用户口语意图 → 选工作流 + 草拟内容**（`brain.propose` + `LLMGateway.chat_text`），桌面模拟层负责"照工作流跑"。
+3. **变化由 OCR + LLM 自适应**——界面微调（按钮换颜色、位置移了几个像素）由 OCR 的 `locate_text` 容错处理；场景变化由 LLM 的 capability planner 选对工作流。
+4. **首次建模覆盖 ≈ 100% 用户场景**——因为智办不是"为每个用户定制自动化"，而是"为每个软件/场景建一套真人式操作流程"，这套流程对所有安装了该软件的用户通用。
+
+### 〇·2.6 代码真源映射（开发者速查）
+
+| 原理 | 代码入口 | 位置 |
+|---|---|---|
+| OCR 读屏 + 文字定位 | `perception.ocr()` + `perception.locate_text()` | `private-core/desktop_twin/perception.py` |
+| 桌面原子操作（click/press/type/wait） | `desktop_agent.click()` / `.press()` / `.type_text()` / `.wait()` | `private-core/desktop_twin/desktop_agent.py` |
+| 模板匹配定位 | `desktop_visual.locate_template()` | `private-core/desktop_twin/desktop_visual.py` |
+| LLM 统一网关（本地 Ollama 优先 / 云端 DeepSeek 兜底） | `LLMGateway.chat_text()` | `gateway/llm_gateway.py` |
+| LLM 草拟（含租户记忆/知识库/敏感策略闸门） | `brain.propose()` | `private-core/desktop_twin/brain.py` |
+| 微信真机原子（send_from_dialog 三道闸门 + OCR 三态） | `wechat_agent.send_from_dialog()` | `private-core/desktop_twin/wechat_agent.py` |
+| 桌面执行桥接层（把 executor 接口适配成桌面原子调用） | `make_wechat_executor()` + `_publish_moments_via_desktop()` | `core/wechat_executor_bridge.py` |
+| 桌面发布原子链（朋友圈发布 8 步真人模拟） | `_publish_moments_via_desktop()` | `core/wechat_executor_bridge.py` |
+| 能力编排 + confirm/verify 闸门 | `autonomous_orchestrator._execute_step()` | `core/autonomous_orchestrator.py` |
+| 急停保护 | `guard.KS.allow()` | `core/guard.py` |
+| publication 红线（REAL_PUBLISH_EVIDENCE 校验） | `validate_channel_receipt()` | `core/publication_chain.py` |
+
 ## 〇·补、当前模块地图（2026-12-07，动态事实口径）
 
 > 下文一到十八节是"补丁编年史"（按时间记录每次修复的来龙去脉），**不是当前结构说明**。

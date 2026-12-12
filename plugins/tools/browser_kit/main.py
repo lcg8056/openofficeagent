@@ -243,9 +243,29 @@ class BrowserKitTool(ToolPlugin):
         return bool(r.get("success"))
 
     # ---------- 主入口 ----------
+    # 哪些 action 走 playwright_actions 真实 locator（动作语义已在 playwright_actions 完整实现）
+    _PW_ACTIONS = frozenset((
+        "click", "fill", "select", "press", "scroll", "hover", "drag",
+        "extract", "extract_all", "content", "upload", "download",
+        "wait", "screenshot", "read", "fill_form", "form_detect",
+        "inspect",  # inspect 走 page_adapter（已兼容两种引擎）
+    ))
+
     def execute(self, page, **kwargs) -> dict:
         global _LAST_ACTION_SEQ
         action = kwargs.get("action", "inspect")
+        # 🔴 2026-12-12 Playwright 分流（P0-A）：
+        # Playwright page 且 action 在 playwright_actions 支持列表里 → 直接转调 locator 实现，
+        # 跳过 JS 注入 handler。扩展动作（human_type/human_click/network_wait/login 等）
+        # 继续走既有 handler，因为它们带真人模拟、网络响应缓存等 browser_kit 专属增强。
+        try:
+            from core.playwright_actions import is_playwright_page, execute_action as _pw_exec
+            if is_playwright_page(page) and action in self._PW_ACTIONS and action != "inspect":
+                return _pw_exec(page, action, kwargs)
+        except Exception:
+            # playwright_actions 不可用时降级到原路径
+            pass
+
         # 任何动作都先挂网络响应监听（幂等），供后续 network_wait 查询已发生的响应。
         _hook_responses(page)
         # network_wait 自身不是业务动作，不能重置基线；其它动作开始即记录响应序号。

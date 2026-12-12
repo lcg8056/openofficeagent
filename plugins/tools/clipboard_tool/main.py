@@ -98,6 +98,19 @@ class ClipboardTool(ToolPlugin):
                 return {"success": False, "error": f"读取剪贴板失败: {e}"}
         if not selector:
             return {"success": False, "error": "缺少 selector 参数"}
+        # 🔴 2026-12-12：统一走 page_adapter.call 穿透 shadow DOM / iframe。
+        try:
+            from core.page_adapter import call as adapter_call
+        except Exception:
+            adapter_call = None
+        if adapter_call is not None:
+            result = adapter_call(page, "fill", selector=selector, value=text)
+            if isinstance(result, dict) and result.get("success"):
+                return {"success": True, "message": f"已粘贴 {len(text)} 字符到 {selector}",
+                        "selector": result.get("selector"), "by": result.get("by")}
+            return {"success": False,
+                    "error": (result.get("error", "未找到输入框") if isinstance(result, dict) else "未找到输入框")
+                             + f": {selector}"}
         filled = page.fill(selector, text)
         if filled:
             return {"success": True, "message": f"已粘贴 {len(text)} 字符到 {selector}"}
@@ -120,8 +133,14 @@ class ClipboardTool(ToolPlugin):
                 page.set_file_picker_paths([path])
         except Exception:
             pass
-        clicked = page.click(selector)
-        if not clicked:
+        # 🔴 2026-12-12：click 也统一走 page_adapter.call，穿透 shadow DOM / iframe。
+        try:
+            from core.page_adapter import call as adapter_call
+            clicked = adapter_call(page, "click", selector=selector)
+            ok = isinstance(clicked, dict) and clicked.get("success")
+        except Exception:
+            ok = page.click(selector)
+        if not ok:
             return {"success": False, "error": f"未找到文件上传控件: {selector}"}
         return {"success": False, "manual": True,
                 "error": f"GUI 浏览器需在文件对话框手动选择: {path}。静默上传请走 Playwright 的 upload 动作。"}
