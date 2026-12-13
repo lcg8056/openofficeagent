@@ -129,7 +129,7 @@ def get_recommended_model() -> str:
     global RECOMMENDED_MODEL
     if RECOMMENDED_MODEL is None:
         RECOMMENDED_MODEL = detect_and_recommend_model()
-        say(f"  💡 检测到电脑配置（内存/磁盘），推荐本地模型: {RECOMMENDED_MODEL}", C_CYAN)
+        say(f"  检测到电脑配置（内存/磁盘），推荐本地模型: {RECOMMENDED_MODEL}", C_CYAN)
     return RECOMMENDED_MODEL
 
 # Ollama 官方 Windows 安装器（开源项目 ollama/ollama 发布页产物）
@@ -169,7 +169,7 @@ def say(msg, color=""):
 
 
 def ok(msg):
-    say(f"  ✔ {msg}", C_GREEN)
+    say(f"  [OK] {msg}", C_GREEN)
 
 
 def warn(msg):
@@ -177,7 +177,7 @@ def warn(msg):
 
 
 def fail(msg):
-    say(f"  ✘ {msg}", C_RED)
+    say(f"  [FAIL] {msg}", C_RED)
 
 
 def is_windows():
@@ -630,7 +630,7 @@ def _pull_model_from_modelscope(model: str) -> bool:
         return False
     url, filename, size_gb = info
     tmp = Path(tempfile.gettempdir()) / filename
-    say(f"  🇨🇳 使用国内镜像（ModelScope 魔搭）下载 {model}（约 {size_gb} GB，阿里云 CDN 加速）…")
+    say(f"  [CN] 使用国内镜像（ModelScope 魔搭）下载 {model}（约 {size_gb} GB，阿里云 CDN 加速）…")
     if not _download(url, tmp, filename):
         return False
     # 用 ollama create 从本地 GGUF 导入（离线，无需 registry）
@@ -869,7 +869,7 @@ def step_git(force_yes=False):
 def step_asr(force_yes=False):
     """安装字幕能力：pip install faster-whisper + 预置 CTranslate2 模型。
 
-    🔴 上游 README 明确 PyAV 已捆绑 FFmpeg，无需系统装 ffmpeg；
+    注意：上游 README 明确 PyAV 已捆绑 FFmpeg，无需系统装 ffmpeg；
     真正需要下载的是模型（默认按名称加载会联网），随包内置才能离线用。
     """
     say(f"{C_CYAN}[能力 3/5] 字幕生成引擎 faster-whisper（MIT，CPU 可跑，无需 ffmpeg）{C_END}")
