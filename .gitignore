@@ -1,0 +1,11 @@
+# 下载页仓库：禁止提交任何二进制安装包与本地产物
+*.exe
+*.zip
+*.sig
+installer/Output/
+dist/
+build/
+data/
+*.pyc
+__pycache__/
+.venv/
