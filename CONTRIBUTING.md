@@ -35,6 +35,11 @@ openofficeagent/
 
 ## 开发环境
 
+> 🔴 **云端大模型只在服务端配置，开发机不需要、也不允许填 Key / 接口地址 / 模型名。**
+> 本地 `config.json` 的 `llm.api_key` 为空是正确状态，不代表"云端大模型没配置"；
+> 判断能不能用只看：是否登录 + `gateway.enabled` + 服务端模型白名单（见
+> [ARCHITECTURE.md §0·3](ARCHITECTURE.md) 与 [LLM-USAGE-CREDITS-CONTRACT.md](docs/LLM-USAGE-CREDITS-CONTRACT.md)）。
+
 ```bash
 # 1. 克隆并创建虚拟环境
 git clone https://github.com/openofficeagent/ooa.git

@@ -22,10 +22,12 @@
     "api_base_url": "https://www.quannengguanjia.com.cn"
   },
   "llm": {
+    "_notice": "云端大模型只在服务端配置：终端与开发机不填 Key。api_key 为空是正确状态，不代表未配置；能否调用只看是否登录 + gateway.enabled + 服务端模型白名单（见 ARCHITECTURE.md §0·3 与 docs/LLM-USAGE-CREDITS-CONTRACT.md）。base_url/model 仅为兼容旧直连路径保留，生产以服务端白名单为准。",
+    "managed_by_platform": true,
     "provider": "deepseek",
     "providers": {
       "deepseek": {
-        "api_key": "${DEEPSEEK_API_KEY}",
+        "api_key": "",
         "base_url": "https://api.deepseek.com/v1",
         "model": "deepseek-chat"
       },
@@ -64,6 +66,10 @@
     "llm_budget_per_task": 3,
     "llm_budget_per_milestone": 1,
     "llm_budget_ceiling": 12,
+    "uia_observe": true,
+    "_uia_observe_notice": "2026-12-13 REPLAN-1213 P1-a：每步决策注入『UIA 前台窗口只读观察』（1 个前台窗口、≤15 控件、深度≤3，不抢前台/不点击/不输入；微信/企微跳过）。UIA 前台与画面回读前台不一致时显式标 needs_check。设 false 可完全关闭该观察通道（不抓、不枚举）。",
+    "allow_com_office": true,
+    "_allow_com_office_notice": "2026-12-13 红线修订：官方/软件自带的安全 API 允许接入，Word/Excel COM（本机已装、公开文档、无提权/注入）默认允许进 Agent 工具池。设 false 可收紧为隐藏（插件仍保留，人工可用）。抓包还原/逆向私有接口/hook/注入仍一律禁止。",
     "_llm_budget_per_task_notice": "llm_budget_per_task（2026-12-12 真机修复，按进度给思考次数）：起步云端决策预算 0..3（默认 3，原为 1）。起步=1 时 agent 首轮常花在截图/定位窗口，里程碑未推进就耗尽、长任务收口；提到 3 让首轮定位有余量。每推进一个里程碑自动 +llm_budget_per_milestone（默认 1），随进度只增不减，封顶 llm_budget_ceiling（默认 12）。没推进就不加——失败即停/空转熔断/五闸不变；耗尽后只从本地回读取唯一安全候选，无候选即如实收口；急停/确认/授权不受预算影响。"
   },
   "im": {
@@ -93,6 +99,11 @@
   "commander": {
     "_notice": "总指挥多智能体编排的默认开关。目标含 智办 自有引擎、五个板块代理（微信/浏览器/桌面/IM/管家）与外部协议 Agent（Trae/Qoder ACP、WorkBuddy A2A、DSH MCP、UI 兜底）。多用户请到『总指挥 > 智能体搭建』按工作空间自行搭建：配置只存当前工作空间，令牌存 Windows 凭据管理器且界面不显示。这里只放本机默认值，绝不填密钥；WorkBuddy 地址/令牌可用 OOA_WORKBUDDY_A2A_URL / OOA_WORKBUDDY_A2A_TOKEN，DSH MCP 可用 OOA_DSH_MCP_COMMAND。全部走官方通道，权限请求回 UI 逐次批准，不记忆长期授权。",
     "enabled": true,
+    "closed_loop": {
+      "_notice": "2026-12-13 REPLAN-1213：外层多轮闭环（回执→决策→重排→再执行）已默认开启。enabled=true 由 multiround_replan 驱动（≤8 轮；同一步骤跨轮累计失败 2 次即停；写/外发/资金/不可逆失败一律停）。cloud_brain=true 走云端大脑 HTTP（生产 jkgj 已挂 /api/ooa/brain/*）；云端不可用时显式降级 local，不会静默。",
+      "enabled": true,
+      "cloud_brain": true
+    },
     "agents": {
       "ooa": {
         "enabled": true
