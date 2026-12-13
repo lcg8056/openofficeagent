@@ -139,6 +139,11 @@ OLLAMA_INSTALLER = "OllamaSetup.exe"
 # Playwright 浏览器（开源项目 microsoft/playwright）
 PLAYWRIGHT_BROWSERS = "chromium"
 
+# WebView2 Runtime：视频站（抖音/快手/B站）框内播放依赖它。
+# 只读检测 + 明确提示；不自动下载、不静默安装（红线）。
+WEBVIEW2_CLSID = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+WEBVIEW2_INSTALL_URL = "https://developer.microsoft.com/microsoft-edge/webview2/"
+
 # 剪映草稿能力：capcut-cli 官方 Windows 便携包（MIT，免装 Node，33MB）
 # 随包解压到 tools/capcut-cli/，适配器自动探测，实现"装了就能用"
 CAPCUT_VERSION = "0.38.0"
@@ -220,6 +225,9 @@ class EnvReport:
         self.doc_ok = False
         self.ocr_ok = False
         self.enhance_ok = False
+        # WebView2 Runtime：视频站内嵌内核的硬前提（只读检测，缺失只提示不代装）
+        self.webview2_ok = False
+        self.webview2_version = ""
 
     @property
     def all_ok(self):
@@ -229,6 +237,7 @@ class EnvReport:
             and self.ollama_ok
             and self.model_installed
             and self.playwright_ok
+            and self.webview2_ok
         )
 
     def print(self):
@@ -253,6 +262,15 @@ class EnvReport:
             f"  Playwright    : {'已就绪' if self.playwright_ok else '未安装浏览器内核'}",
             C_GREEN if self.playwright_ok else C_YELLOW,
         )
+        say(
+            f"  WebView2 Runtime: {self.webview2_version or '未安装'}",
+            C_GREEN if self.webview2_ok else C_YELLOW,
+        )
+        if not self.webview2_ok:
+            say(
+                f"    视频站（抖音/快手/B站）框内播放需要它，请自行安装：{WEBVIEW2_INSTALL_URL}",
+                C_YELLOW,
+            )
         say(
             f"  剪映草稿能力  : {'已就绪' if self.capcut_ok else '未安装（可在能力面板一键安装）'}",
             C_GREEN if self.capcut_ok else C_YELLOW,
@@ -329,6 +347,11 @@ def detect(env: EnvReport):
     else:
         # playwright 未安装时也检查浏览器缓存目录
         env.playwright_ok = _playwright_browser_installed()
+
+    # 4b) WebView2 Runtime（视频站内核硬前提；只读检测，缺失不代装）
+    env.webview2_ok, env.webview2_version, webview2_reason = _webview2_runtime_info()
+    if not env.webview2_ok and webview2_reason:
+        say(f"  WebView2 Runtime 检测说明：{webview2_reason}", C_YELLOW)
 
     # 5) git
     env.git = which("git")
@@ -417,6 +440,38 @@ def _playwright_browser_installed() -> bool:
             cache = str(Path.home() / ".cache" / "ms-playwright")
     p = Path(cache)
     return p.exists() and any(p.iterdir())
+
+
+def _webview2_runtime_info():
+    """只读检测 WebView2 Runtime；不下载、不安装、不写注册表。
+
+    与 core/webview2_runtime.py 使用同一 CLSID 与注册表位置，但本模块必须保持
+    零项目依赖（setup_environment.exe 是独立轻量产物），因此本地实现。
+    """
+    if not is_windows():
+        return False, "", "非 Windows 平台"
+    try:
+        import winreg
+        locations = (
+            (winreg.HKEY_LOCAL_MACHINE,
+             rf"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{WEBVIEW2_CLSID}"),
+            (winreg.HKEY_LOCAL_MACHINE,
+             rf"SOFTWARE\Microsoft\EdgeUpdate\Clients\{WEBVIEW2_CLSID}"),
+            (winreg.HKEY_CURRENT_USER,
+             rf"Software\Microsoft\EdgeUpdate\Clients\{WEBVIEW2_CLSID}"),
+        )
+        for root, path in locations:
+            try:
+                with winreg.OpenKey(root, path) as key:
+                    value, _ = winreg.QueryValueEx(key, "pv")
+                    text = str(value or "").strip()
+                    if text and text != "0.0.0.0":
+                        return True, text, ""
+            except OSError:
+                continue
+        return False, "", "注册表未发现有效 Runtime 版本"
+    except Exception as exc:  # noqa: BLE001
+        return False, "", f"{type(exc).__name__}: {str(exc)[:120]}"
 
 
 # ---------------------------------------------------------------------------
@@ -785,6 +840,21 @@ def step_tts(force_yes=False):
     return True
 
 
+def step_webview2(force_yes=False):
+    """提示安装 WebView2 Runtime；绝不自动下载/安装，不伪造就绪。"""
+    ok_flag, version, reason = _webview2_runtime_info()
+    if ok_flag:
+        ok(f"WebView2 Runtime {version} 已就绪（视频站内嵌播放可用）")
+        return True
+    warn("未检测到 WebView2 Runtime：视频站（抖音/快手/B站）框内播放不可用，"
+         "软件会退回缺 H.264 的内置内核，视频可能停在占位画面。")
+    say(f"  请到官方页面自行安装 Evergreen Runtime：{WEBVIEW2_INSTALL_URL}")
+    say("  安装后重新运行本检测或重启软件即可；本程序不下载、不静默安装。")
+    if reason:
+        say(f"  检测说明：{reason}")
+    return False
+
+
 def step_git(force_yes=False):
     """git 检测（可选，仅提示）。"""
     if which("git"):
@@ -987,6 +1057,7 @@ def main():
     results.append(("Ollama", step_ollama(args.yes)))
     results.append(("模型", step_model(args.yes)))
     results.append(("浏览器内核", step_playwright(args.yes)))
+    results.append(("WebView2 Runtime", step_webview2(args.yes)))
     step_git(args.yes)
 
     print()

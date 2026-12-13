@@ -1,0 +1,11 @@
+{
+  "name": "platform_workflow_tool",
+  "version": "1.0.0",
+  "type": "tool",
+  "description": "平台级工作流库入口：查看已发布模板(只读)、审阅待发布候选(只读)、发布候选到平台库(须用户拍板+宿主一次性令牌)。只存泛化槽位不存明文；歧义/红线fail-closed；不放宽任何闸门",
+  "author": "智办",
+  "license": "MIT",
+  "dependencies": [],
+  "entry_point": "main.py:PlatformWorkflowTool",
+  "default_config": {}
+}

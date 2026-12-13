@@ -4,6 +4,15 @@
 `installer/version_history/v<版本>.json`。版本号只增不减（x.y.z 补丁递增），
 已发布的增量条目只增不改，改判据文件必须附带私域书面理由。
 
+## v1.0.17 (2026-12-13) — 并线停止后收口封存（draft）
+
+- 版本线 bump 1.0.16→1.0.17：五处硬镜像点（version.json/config.example.json/installer.iss/build.bat GBK/RELEASE_NOTES.md）同步，check-version 由 FAIL 降为 WARN（新版本未打 tag，draft 正常态）。
+- 恢复增量台账纳管：1.0.16 已打 tag 致 change_ledger 无 draft 条目 FAIL；bump 后新建 draft 条目，guard 恢复可登记态。
+- 根基基线 promote：ui/agent_worker.py、ui/main_window.py、ui/task_pages.py 三个 12-12 并线合法增量，经书面理由覆盖固化，30 探针实跑全绿，判据零放宽。
+- 更新提交封存：主仓 3 项 + private-ui-tools/core/state 三私仓在途增量按单会话锁协议精确分仓提交。
+- 打包准备只核对不执行：打 tag/出包/上传/ops/GitHub 登记/通知均待用户逐项确认；真机目视未补，离屏绿不冒充真机通过。
+- tag v1.0.16 指向 657098e、HEAD 已前进，发布历史漂移如实记录为已知偏差，未 reset/move。
+
 ## v1.0.16 (2026-12-11) — 稳定性与可交付版（WebView2 P0 修复，draft）
 
 - WebView2 原生崩溃 P0 修复：`core/webview2_embed.py` 新增 STA 线程级消息泵守卫 `_PUMP_THREAD_LOCAL`，嵌套时绝不二次 DispatchMessageW（根因 fault_22296=0x8001010d / fault_23460=access violation）；`ui/main_window.py` 把 `update_title` 内 `_update_nav_buttons` 异步化，切断 loadFinished 直连槽内同步 execute_js 链。

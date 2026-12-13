@@ -1,0 +1,42 @@
+{
+  "schema": "ooa-increment/1",
+  "version": "1.0.17",
+  "date": "2026-12-13",
+  "status": "draft",
+  "summary": "1.0.17 收口版本线：并线改写全停后，对 12-12 全天的合法迭代增量做根基基线 promote + 更新提交封存，恢复 change_ledger draft 纳管能力。1.0.16 已打 tag（指向 657098e）保留为历史，不 reset/move；tag≠HEAD 漂移如实记录，不作为本版失败项。红线不放宽，历史能力全部保留。",
+  "changes": [
+    "版本线 bump 1.0.16 → 1.0.17：version.json/config.example.json/installer.iss/build.bat(GBK)/RELEASE_NOTES.md 五处硬镜像点同步，check-version 由 FAIL 降为 WARN（新版本未打 tag，属 draft 正常态）。",
+    "恢复增量台账纳管：1.0.16 已打 tag 导致 change_ledger 判为 released、无 draft 条目可登记；bump 1.0.17 建立新 draft 条目，change_ledger guard 恢复可登记态。",
+    "根基基线 promote：ui/agent_worker.py、ui/main_window.py、ui/task_pages.py 三个架构关键文件为 12-12 并线合法增量（一句话多步自动做完/发送按钮/启动回读/平台库确认卡接线等），经书面理由覆盖后固化进 1.0.17 基线，30 探针实跑全绿、无判据放宽。",
+    "更新提交封存：主仓 3 项（微信智聊互通 API 契约同步、快捷路径开发指南、platform_workflow_tool 插件）+ private-ui-tools/core/state 三私仓在途增量，按单会话锁协议精确分仓提交。",
+    "打包准备（只核对不执行）：发布前核对清单/根基门禁/黄金回归/台账/版本守卫就绪核对；打 tag、出包、上传、ops/GitHub 登记、通知均按发布清单待用户逐项确认，未执行。"
+  ],
+  "locks": [
+    "PACKAGE-PREP-1213（version bump + 基线上报 + 更新提交，owner=workbuddy）"
+  ],
+  "unverified": [
+    "真机目视全项未补（WebView2+抖音 P0、浏览器布局、口语主链跨界面、销售链 Agent 自主调用、微信自动发、桌面双击/右键、桌面代理全链路）；离屏绿 ≠ 真机通过，不宣称核心诉求达标。",
+    "tag v1.0.16 指向 657098e、HEAD 已前进（283f956 起）——发布历史漂移如实记录为已知偏差，未 reset/move/回移 tag；本版 draft 不打 tag。",
+    "外部发布（GitHub Releases、服务端 patches[]/ops 登记、通知用户、download_ready）按暂停口径未做。",
+    "v1.0.14/15/16 的 status=draft 与 tag 派生 released 不一致 WARN 仍保留，可用 version_status_sync.py fix 同步，不影响发布判据。"
+  ],
+  "created_at": "2026-12-13T10:35:00+08:00",
+  "change_files": [
+    "installer/version.json",
+    "config.example.json",
+    "installer/installer.iss",
+    "build.bat",
+    "RELEASE_NOTES.md",
+    "installer/CHANGELOG.md",
+    "installer/version_history/v1.0.17.json",
+    "private-state/versioning/foundation_baseline.json",
+    "ui/agent_worker.py",
+    "ui/main_window.py",
+    "ui/task_pages.py",
+    "docs/JKGJ-OOA-API-CONTRACT.md",
+    "docs/SHORTCUT-PATHS-预植平台与快速工作流开发指南.md",
+    "plugins/tools/platform_workflow_tool/main.py",
+    "plugins/tools/platform_workflow_tool/plugin.json"
+  ],
+  "ledger_updated_at": "2026-12-13T10:35:00+08:00"
+}

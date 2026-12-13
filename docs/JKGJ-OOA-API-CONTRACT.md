@@ -182,21 +182,23 @@ Base：`https://www.quannengguanjia.com.cn`
 
 客户端对接：`core/private_snapshot.py` 的 `push_*`（同步写入）与 `enqueue_*`（本地 JSONL 持久队列）；后台线程 `flush_push_queue()` 逐条 flush。**离线或服务端拒绝时事件保留并带原因，不静默丢弃、不谎报已同步**。
 
-### 1.3.5 P2 智聊站内正文加密同步（已实现，待部署）
+### 1.3.5 P2 正文加密同步（智聊站内 + 微信；已部署）
 
 `POST /api/ooa/private/message/upsert`：
 
 ```json
-{"message_uuid":"<本机消息ID>","channel":"im","origin_channel":"im|wecom_kf",
+{"message_uuid":"<本机消息ID>","channel":"im|wechat","origin_channel":"im|wecom_kf|wechat",
  "contact":"<会话对象>","role":"customer|assistant|owner|user","text":"正文",
  "at":1700000123,"actor_type":"human|agent","external_send":false,
  "scenario_kind":"ecommerce","status":"sent"}
 ```
 
+> **2026-12-12 变更（用户书面拍板）**：取消"微信个人号正文永不进智聊正文表"这条内部数据流向红线——`channel=wechat` 的正文允许进服务端字段级加密消息表，`session_ref` 按实际 channel 生成（微信正文挂微信会话，不串到 im 会话）。本变更**仅此一条**：协议 hook / 读微信数据库 / 模拟登录 / 自动加好友 / 群发 / confirm 外发 / 租户隔离 / PII 标记红线全部保留；客户端上传仍须逐次 confirm（`wechat_memory_bridge.upload_to_im_service(confirm=True)`），不自动上传。真源 `private-docs/DECISION-20261212-微信智聊消息互通_接收消息记忆与分类.md`。
+
 红线：
 
-- `channel != "im"` 一律拒绝：微信个人号消息、OCR 截图、窗口特征、凭证永不进正文表。
-- `origin_channel` 只允许 `im` / `wecom_kf`；来源由本机 `bindings.json` 判据决定，消息自称无效。
+- `channel` 只允许 `im` / `wechat`；OCR 截图、窗口特征、凭证等其它来源一律拒绝。
+- `channel=wechat` 时 `origin_channel` 强制 `wechat`（与 session/upsert 既有口径一致）；站内 `im` 的 `origin_channel` 只认 `im` / `wecom_kf`，来源由本机 `bindings.json` 判据决定，消息自称无效。
 - 正文用 `OOA_PRIVATE_DATA_KEY`（hex/base64 32 字节）做 AES-GCM 字段级加密；密钥未配置或格式错返回 503，**不写明文**。
 - AAD 绑定 `uid|session_ref|message_uuid|role|actor_type`；结构化审计字段明文，正文密文。
 - 🔴 这是**服务端字段级加密，不是端到端加密**：服务端在授权服务内可解密；客户端必须明示这一边界，不得宣称"只有用户能看"。
