@@ -2,6 +2,19 @@
 
 一句话：给办公用户的网页效率工作台——一句话描述目标，Agent 自己打开网页、点击、填写、提取、保存。
 
+## 1.0.17 更新（2026-12-13，云端大脑上线 + 多轮闭环默认开 + 安全 API 口径）
+
+- **云端大脑正式挂到生产**：`/api/ooa/brain/*` 已部署到承载 `/api/ooa/*` 的 jkgj 服务（公网 health 401=鉴权正常）；`plan → receipt → summary` 真机验证 `cognitive_owner=cloud`、无降级。多 worker 下运行态按 `OOA_BRAIN_STORE_DIR` 原子落盘（只存目标哈希/步骤元数据/四态布尔，不存正文），跨 worker/重启可续。
+- **总指挥外层多轮闭环默认开启**：`commander.closed_loop.enabled=true`，按回执决策重排再执行；同一步骤跨轮累计失败 2 次即停（不放大到 8 轮）；写/外发/资金/不可逆失败一律不重跑。
+- **回执校正不再是盲重试**：内层 `replan_fn` 真吃回执（剔除已核验、失败步置顶、需真人停住）；失败回执不再毒死末尾核验（同步骤只认最新回执，台账仍保留全部尝试）。
+- **红线口径修订（用户拍板）**：由"不用 API 替代 UI"改为"**优先 UI，允许安全 API**"——官方公开 API、软件自带安全 API（Office COM）、用户显式提供凭据的 API 可接入；抓包还原/逆向协议/hook/注入仍禁止。`office_com_create` 默认进 Agent 工具池，`desktop_twin.allow_com_office=false` 可收紧。
+- **三链统一任务台账**：总指挥 / platform_loop / task_orchestrator 的每步回执写同一份按租户隔离的台账，`summary()` 一次看全成功/失败/需真人/候选与各链计数（控制流仍三条，台账先合一）。
+- **跨天立项接线**：目标 `draft→active` 自动登记唤醒计划；唤醒结果写回 `needs_human/next_due_at/轮次`；总指挥页显示时一次性有界唤醒（每租户每次会话一次，无定时器/无常驻循环）。
+- **看界面/回执补强**：桌面每步注入 UIA 前台只读观察（1 窗口/≤15 控件/深度≤3，微信跳过，冲突标 needs_check）；写类动作前后回读指纹进 effect_receipt（`verified` 不再恒 False）；四态汇总+轮次在总指挥页与任务卡可见。
+- **开发口径入档**：`ARCHITECTURE.md §0·3` 明确云端大模型只在服务端配置，用户端零 Key；`config.example.json` 移除 `${DEEPSEEK_API_KEY}` 误导写法。
+- **打包**：`installer/ooa.spec` 补 10 个动态/插件引用模块（task_ledger/perception_bridge/crossday_driver/multiround_replan/receipt_contract/receipt_feedback/cloud_brain_client/office_com_channel/architecture_alignment/tool_receipt_brief）；`make_portable_zip.py` 未传版本时读 `installer/version.json`，不再写死旧版本。
+- **边界（如实）**：外层多轮 + 跨天的真机连续目视未补；11 个新核心模块已 `git add -f`（被 `/core/*` 忽略）待提交，change ledger 待 `record`；tag v1.0.17、签名、上传/ops 登记待执行。离屏回归全绿，不等于真机通过。
+
 ## 1.0.16 更新（2026-12-12，WebView2 稳定性修复 + 营销全链 W1–W8 与 Agent 执行链扩容 / 尾项收口）
 
 > 本版为**代码收口态**：全部改动已提交纳管、回归与门禁全绿；tag、出包与对外发布按发布清单在逐项确认后执行。1.0.15 及历史能力只增不减，红线与闸门不放宽。

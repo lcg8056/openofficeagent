@@ -128,6 +128,20 @@ hiddenimports = [
     # 用户对话时拿不到桌面态势/分身回执；缺了该模块会降级为"未采集"，但不能让
     # 安装包功能静默缺失。
     "core.commander_live_context",
+    # 🔴 2026-12-13 架构对齐（1.0.17）：这些模块多为函数内 import 或被 datas 黑盒
+    # 插件引用（PyInstaller 扫不到），显式声明防止装出来静默缺能力：
+    # 统一台账 / 视觉+UIA 观察桥 / 跨天唤醒 / 外层多轮重排 / 四态回执契约 /
+    # 回执反馈 / 云端大脑客户端 / 官方 COM 通道 / 架构自检 / 回执压缩。
+    "core.task_ledger",
+    "core.perception_bridge",
+    "core.crossday_driver",
+    "core.multiround_replan",
+    "core.receipt_contract",
+    "core.receipt_feedback",
+    "core.cloud_brain_client",
+    "core.office_com_channel",
+    "core.architecture_alignment",
+    "core.tool_receipt_brief",
     # 能力适配器依赖（requests 被 HTTP 适配器使用）
     "requests",
     "openai",  # LLM 网关按 provider 动态选 adapter，显式声明免依赖模块图顺序

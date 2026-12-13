@@ -10,6 +10,7 @@ Inno Setup 的 exe，zip 从不生成——用户照文档找 zip 永远找不�
 """
 from __future__ import annotations
 
+import json
 import sys
 import time
 import zipfile
@@ -18,7 +19,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "dist" / "智办"
 OUT_DIR = ROOT / "installer" / "Output"
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.0.16"
+
+
+def _default_version() -> str:
+    """未显式传版本时读唯一真源 installer/version.json，避免写死旧版本。"""
+    try:
+        data = json.loads((ROOT / "installer" / "version.json").read_text(encoding="utf-8"))
+        return str(data.get("version") or "")
+    except Exception:
+        return ""
+
+
+VERSION = sys.argv[1] if len(sys.argv) > 1 else _default_version()
+if not VERSION:
+    print("[FAIL] 无法确定版本：请传参或在 installer/version.json 写 version")
+    sys.exit(2)
 
 
 def main() -> int:
